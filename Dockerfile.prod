@@ -1,0 +1,20 @@
+# ---- Build ----
+FROM node:22-bookworm-slim AS build
+
+RUN npm install -g pnpm@10.34.1
+
+WORKDIR /workspace/frontend
+
+COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+
+COPY frontend .
+RUN pnpm run build
+
+# ---- Release ----
+FROM node:22-bookworm-slim AS release
+
+COPY --from=build /workspace/frontend/dist /release/
+COPY frontend/tenants /tenants/
+
+CMD ["sh", "-c", "cp -r /release/. /output/ && cp /tenants/config.${TENANT}.js /output/config.js"]

@@ -1,0 +1,35 @@
+@font-face {
+	font-family: "Inter";
+	src: url("../assets/fonts/Inter-Regular.otf") format("opentype");
+	font-weight: normal;
+	font-style: normal;
+}
+
+@font-face {
+	font-family: "Inter";
+	src: url("../assets/fonts/Inter-SemiBold.otf") format("opentype");
+	font-weight: 600;
+	font-style: normal;
+}
+
+@font-face {
+	font-family: "Inter";
+	src: url("../assets/fonts/Inter-Bold.otf") format("opentype");
+	font-weight: bold;
+	font-style: normal;
+}
+html {
+	overflow-x: auto;
+}
+
+.v-application {
+	font-family: "Inter", sans-serif;
+	list-style: none;
+	min-width: 1000px;
+}
+
+body {
+	font-family: "Inter", sans-serif;
+	list-style: none;
+	min-width: 1000px;
+}

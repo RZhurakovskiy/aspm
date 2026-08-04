@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: DefectsList.vue</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: DefectsList.vue</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>&lt;template>
+	&lt;div class="text-caption">
+		&lt;DefectsListNavbar
+			:area-id="areaId"
+			:accent-background="accentBackground"
+			:accent-background-color="accentBackgroundColor"
+			:card-background="cardBackground"
+			@show-dialog-model-list="showDialogModelList"
+		/>
+		&lt;v-divider class="mt-5 mb-2">&lt;/v-divider>
+		&lt;OperatingTimeControlPanel
+			class="mt-2"
+			:masterCurrentBatch="masterCurrentBatch"
+			:nextWorkBatchArticles="nextWorkBatchArticles"
+			:statusWorkBatchNextArticleArticlesMany="
+				statusWorkBatchNextArticleArticlesMany
+			"
+			:statusLoadingStart="statusLoadingStart"
+			:loader-status-skeleton="loaderStatusSkeleton"
+			:loader-status-button="loaderStatusButton"
+			:statusBtnDisabled="statusBtnDisabled"
+			@start-develop="startDevelop"
+			@complete-develop="completeDevelop"
+			@show-dialog-complete-work-model="showDialogCompleteWorkModel"
+		/>
+		&lt;v-divider class="mt-2 mb-2">&lt;/v-divider>
+		&lt;DefectRegistrationGroupButtons
+			class="mt-5 mb-2"
+			:status-nrft-or-scrap="statusNrftOrScrap"
+			:defects-listone-level="defectsListOneLevel"
+			:final-total-qnt="finalTotalQnt"
+			:loading-defect-card="loadingDefectCard"
+			@change-list-status="changeListStatus"
+			@add-mass-defect="addMassDefect"
+			@reset-defect-qnt="resetDefectQnt"
+		/>
+		&lt;DefectsCards
+			:defects-list-one-level="defectsListOneLevel"
+			:red-card-background="redCardBackground"
+			:accent-background-color1="accentBackgroundColor1"
+			:status-nrft-or-scrap="statusNrftOrScrap"
+			:loading-defect-card="loadingDefectCard"
+			@is-show-fix-defect-dialog="isShowFixDefectDialog"
+		/>
+
+		&lt;DialogCompleteWork
+			:isCompleteWorkDialog.sync="isCompleteWorkDialog"
+			:qntProductionEntrance="qntProductionEntrance"
+			:qntProductionExit="qntProductionExit"
+			:cardBackground="cardBackground"
+			:statusLoadingStart="statusLoadingStart"
+			:dataGetFinalWorkBatchCloseInOut="dataGetFinalWorkBatchCloseInOut"
+			:accentBackgroundColor="accentBackgroundColor"
+			:accentBackground="accentBackground"
+			:buttonCanselBackground="buttonCanselBackground"
+			@save-data-complete-works="saveDataCompleteWorks"
+		/>
+
+		&lt;DialogModelList
+			:is-open-dialog-model-list.sync="isOpenDialogModelList"
+			:next-work-batch-articles-all="nextWorkBatchArticlesAll"
+		/>
+
+		&lt;DialogFixDefect
+			:is-show-dialog-fix-defect.sync="isShowDialogFixDefect"
+			:array-buff="arrayBuff"
+			:master-current-batch="masterCurrentBatch"
+			:defects-list-two-level="defectsListTwoLevel"
+			:accent-background-color="accentBackgroundColor"
+			:button-cansel-background="buttonCanselBackground"
+			:accent-background="accentBackground"
+			:card-background="cardBackground"
+			:buttonCanselBackground="buttonCanselBackground"
+			:accentBackground="accentBackground"
+			@complete-fix-defect="completeFixDefect"
+		/>
+
+		&lt;DialogMassDefect
+			:is-show-mass-defect-dialog.sync="isShowMassDefectDialog"
+			:array-model-list-to-work="arrayModelListToWork"
+			:defects-list-one-level="defectsListOneLevel"
+			:defect-id="defectId"
+			:defect-type-model="defectTypeModel"
+			:qnt-defect-model="qntDefectModel"
+			:type-defect="typeDefect"
+			:array-buff="arrayBuff"
+			:card-background="cardBackground"
+			:accent-background-color="accentBackgroundColor"
+			:accent-background="accentBackground"
+			:button-cansel-background="buttonCanselBackground"
+			@save-mass-defect="saveMassDefect"
+		/>
+	&lt;/div>
+&lt;/template>
+
+&lt;script>
+/**
+ * @module DefectsList
+ * @description Компонент отображает список дефектов и предоставляет функционал управления ими.
+ */
+
+/**
+ * @typedef {Object} DefectData
+ * @property {number|null} savedIdDefect - ID сохраненного дефекта.
+ * @property {number|null} savedIndex - Индекс выбранного дефекта.
+ * @property {number|null} lastSavedIndex - Последний индекс NRFT-дефекта.
+ * @property {number|null} lastIndexScrap - Последний индекс SCRAP-дефекта.
+ * @property {string} nrftOrScrap - Тип последнего зафиксированного дефекта: `'nrft'` или `'scrap'`.
+ * @property {string} backgroundSnackbarMessage - Цвет фона сообщения Snackbar.
+ * @property {string} textSnackbarMessage - Текст сообщения Snackbar.
+ * @property {boolean} statusNrftOrScrap - Флаг выбора между `NRFT` и `SCRAP`.
+ * @property {boolean} loadingDefectCard - Флаг загрузки карточек дефектов.
+ * @property {Array} nextWorkBatchArticles - Массив следующих моделей к работе.
+ * @property {Array} masterCurrentBatch - Текущая партия работы.
+ * @property {Array} masterNextBatch - Следующая партия наработок.
+ * @property {number} statusWorkBatchNextArticle - Статус следующей наработки.
+ * @property {number} statusWorkBatch - Общий статус наработки.
+ * @property {number} statusWorkBatchArticlesMany - Статус связанных наработок.
+ * @property {number} statusWorkBatchNextArticleArticlesMany - Статус следующих наработок.
+ * @property {boolean} loaderStatusSkeleton - Флаг отображения скелетона загрузки.
+ * @property {boolean} loaderStatusButton - Флаг загрузки кнопок.
+ * @property {boolean} statusLoadingStart - Флаг начальной загрузки.
+ * @property {Array} nextWorkBatchArticlesAll - Все модели для работы.
+ * @property {Array} dataGetFinalWorkBatchCloseInOut - Данные по закрытию наработки (вход/выход).
+ * @property {boolean} statusBtnDisabled - Флаг блокировки кнопок.
+ * @property {boolean} shouldContinueRecursion - Флаг продолжения рекурсивных вызовов.
+ * @property {number|null} developmentId - ID текущей наработки.
+ * @property {boolean} isCompleteWorkDialog - Открыт ли диалог завершения работы.
+ * @property {number|null} qntProductionEntrance - Количество изделий на входе.
+ * @property {number|null} qntProductionExit - Количество изделий на выходе.
+ * @property {boolean} isOpenDialogModelList - Открыт ли диалог списка моделей.
+ * @property {boolean} isShowDialogFixDefect - Открыт ли диалог исправления дефекта.
+ * @property {Array} arrayBuff - Список статусов участка (текущий/предыдущий).
+ * @property {Array} defectsListOneLevel - Список дефектов первого уровня.
+ * @property {Array} defectsListTwoLevel - Список дефектов второго уровня.
+ * @property {Array} arrayModelListToWork - Список моделей для работы.
+ * @property {boolean} isShowMassDefectDialog - Открыт ли диалог массового дефекта.
+ * @property {number|null} defectId - ID дефекта.
+ * @property {string|null} defectTypeModel - Тип дефекта ('nrft'/'scrap').
+ * @property {number|null} qntDefectModel - Количество дефектов.
+ * @property {Array} typeDefect - Типы дефектов: ['nrft', 'scrap'].
+ * @property {number|null} intervalId - ID интервала активности.
+ * @property {number|null} intervalIdUpdateStatusActivityArea - ID интервала обновления активности.
+ * @property {number|null} recursiveFunctionIdInterval - ID рекурсивной функции.
+ * @property {*} defectsQuantityData - Данные по количеству дефектов.
+ * @property {number|null} finalTotalQnt - Общее количество дефектов.
+ * @property {axios.CancelTokenSource|null} cancelTokenSource - Источник токена отмены Axios.
+ * @property {boolean} isComponentMounted - Флаг монтирования компонента.
+ * @property {Array&lt;Function>} cleanupFunctions - Функции очистки при размонтировании.
+ *
+ * @returns {DefectData} Возвращает объект с внутренним состоянием компонента.
+ */
+/* импорт переменных цветов */
+import {
+	accentBackground,
+	accentBackgroundColor,
+	accentBackgroundColor1,
+	buttonCanselBackground,
+	cardBackground,
+	redCardBackground,
+} from '@/constans/colors.js'
+
+/* импорты общих UI компонентов */
+import GoBackButton from '@/components/general-ui/GoBackButton.vue'
+import Preloader from '@/components/general-ui/Preloader.vue'
+
+/* импорты дочерних компонентов */
+import DefectRegistrationGroupButtons from '@/components/defects-list/Defect-registration-group-buttons.vue'
+import DefectsCards from '@/components/defects-list/Defects-cards.vue'
+import DefectsListNavbar from '@/components/defects-list/Defects-list-navbar.vue'
+import DialogCompleteWork from '@/components/defects-list/Dialog-complete-work'
+import DialogModelList from '@/components/defects-list/Dialog-model-list.vue'
+import OperatingTimeControlPanel from '@/components/defects-list/Operating-time-control-panel.vue'
+
+import DialogFixDefect from '@/components/defects-list/Dialog-fix-defect.vue'
+
+import DialogMassDefect from '@/components/defects-list/Dialog-mass-defect.vue'
+
+/*  импорт http */
+import { httpServer } from '@/main'
+
+import axios from 'axios'
+
+export default {
+	name: 'DefectsListTestCopy',
+	components: {
+		// Общие UI
+
+		GoBackButton,
+		Preloader,
+
+		// дочерние UI
+		DefectsListNavbar,
+		DefectsCards,
+		DefectRegistrationGroupButtons,
+		OperatingTimeControlPanel,
+		DialogCompleteWork,
+		DialogModelList,
+		DialogFixDefect,
+		DialogMassDefect,
+	},
+	data() {
+		return {
+			/* Переменные для логики подсчета дефектов */
+			savedIdDefect: null,
+			savedIndex: null,
+			lastSavedIndex: null,
+			lastIndexScrap: null,
+			nrftOrScrap: '',
+
+			/* пропсы в компонент --- MessageSnackbar*/
+
+			backgroundSnackbarMessage: '',
+			textSnackbarMessage: '',
+
+			/* пропсы в компонент --- DefectsCards и в --- DefectRegistrationGroupButtons*/
+
+			statusNrftOrScrap: false,
+			loadingDefectCard: false,
+
+			/* пропсы в компонент --- OperatingTimeControlPanel */
+			nextWorkBatchArticles: [],
+			masterCurrentBatch: [],
+			masterNextBatch: null,
+			statusWorkBatchNextArticle: null,
+			statusWorkBatch: null,
+			statusWorkBatchArticlesMany: null,
+			statusWorkBatchNextArticleArticlesMany: null,
+			loaderStatusSkeleton: false,
+			loaderStatusButton: false,
+			statusLoadingStart: false,
+			nextWorkBatchArticlesAll: [],
+			dataGetFinalWorkBatchCloseInOut: [],
+			statusBtnDisabled: false,
+			/* флаг статуса рекурсии */
+			shouldContinueRecursion: true,
+
+			/* ID наработки */
+			developmentId: null,
+
+			/* пропсы в компонент --- DialogCompleteWork*/
+			isCompleteWorkDialog: false,
+			qntProductionEntrance: null,
+			qntProductionExit: null,
+
+			/* пропсы в компонент --- DialogCompleteWork*/
+			isOpenDialogModelList: false,
+
+			/* пропсы в компонент --- DialogFixDefect*/
+			isShowDialogFixDefect: false,
+			arrayBuff: [
+				{
+					title: 'Этот участок',
+					status: 'current',
+				},
+				{
+					title: 'Предыдущий участок',
+					status: 'previous',
+				},
+			],
+			defectsListOneLevel: [],
+			defectsListTwoLevel: [],
+			/* пропсы в компонент --- DialogMassDefect*/
+			arrayModelListToWork: [],
+			isShowMassDefectDialog: false,
+			defectId: null,
+			defectTypeModel: null,
+			qntDefectModel: null,
+			typeDefect: [
+				{
+					title: 'nrft',
+				},
+				{
+					title: 'scrap',
+				},
+			],
+			intervalId: null,
+			intervalIdUpdateStatusActivityArea: null,
+			recursiveFunctionIdInterval: null,
+			defectsQuantityData: null,
+			finalTotalQnt: null,
+
+			cancelTokenSource: null,
+			isComponentMounted: true,
+			cleanupFunctions: [],
+		}
+	},
+
+	mounted() {
+		this.setupIntervals()
+		this.updateStatusActivityArea()
+		this.intervalIdUpdateStatusActivityArea = setInterval(() => {
+			this.updateStatusActivityArea()
+		}, 15000)
+		this.getDefectsList()
+		this.getModelWork()
+		this.getWorkBatchList()
+	},
+
+	/**
+	 * @description Очистка интервала при размонтировании компонента
+	 */
+
+	beforeDestroy() {
+		this.isComponentMounted = false
+		this.shouldContinueRecursion = false
+
+		if (this.cancelTokenSource) {
+			this.cancelTokenSource.cancel('Компонент размонтирован')
+		}
+
+		clearTimeout(this.recursiveFunctionIdInterval)
+		clearInterval(this.intervalIdUpdateStatusActivityArea)
+		this.cleanupFunctions.forEach(cleanup => cleanup())
+	},
+	methods: {
+		/**
+		 * @description API получения списка дефектов первого уровня
+		 */
+
+		getDefectsList() {
+			const requestData = { prod_area_id: this.areaId }
+
+			httpServer
+				.post('/ControlList/list_defects', requestData)
+				.then(({ data }) => {
+					this.defectsListOneLevel = data.defects_1lvl
+				})
+				.catch(err => {
+					console.log(err)
+				})
+		},
+		/**
+		 * @description Отправляет сигнал активности на сервер
+		 */
+		updateStatusActivityArea() {
+			httpServer
+				.post(
+					'/andon/update_status_activity_area',
+					{ id: this.$route.params.id },
+					{
+						headers: {
+							Authorization: `Bearer ${localStorage.jwt}`,
+						},
+					}
+				)
+				.then(async () => {})
+				.catch(error => {
+					console.log('Ошибка ответа с сервера ', error)
+				})
+		},
+
+		/**
+		 * @description API используется в фиксации массовых дефектов
+		 */
+
+		workBatchGet() {
+			this.loadingDefectCard = true
+			httpServer
+				.post('/ControlList/work_batch_get ', {
+					id: this.developmentId,
+				})
+				.then(response => {
+					this.defectsQuantityData = response.data
+					this.finalTotalQnt = response.data.final_total
+					this.defectsListOneLevel.forEach(item => {
+						if (
+							this.defectsQuantityData.final_button_NRFT[item.title] !==
+							undefined
+						) {
+							item.qnt_nrft =
+								this.defectsQuantityData.final_button_NRFT[item.title]
+						}
+						if (
+							this.defectsQuantityData.final_button_SCRAP[item.title] !==
+							undefined
+						) {
+							item.qnt_scrap =
+								this.defectsQuantityData.final_button_SCRAP[item.title]
+						}
+					})
+					this.loadingDefectCard = false
+				})
+		},
+
+		/**
+		 * @description API для получения ID наработки, избыточное API, ID наработки можно получать в рекурсивном вызове API - getModelWork(), нужно поменять логику на серверной части
+		 */
+		getWorkBatchList() {
+			httpServer
+				.post('/ControlList/work_batch_list', {
+					area_id: this.areaId,
+				})
+				.then(response => {
+					if (response.data.length !== 0) {
+						const firstData = response.data[0]
+						this.arrayModelListToWork = firstData.article
+						this.developmentId = firstData.id
+						this.workBatchGet(this.developmentId)
+					}
+				})
+		},
+
+		/**
+		 * @description Функция открытия модального окна при фиксации дефекта. Открывает компонент модального окна - DialogFixDefect
+		 */
+
+		isShowFixDefectDialog(defectId, index) {
+			this.savedId = defectId
+			this.savedIndex = index
+			if (this.masterCurrentBatch.length > 0) {
+				this.isShowDialogFixDefect = true
+				httpServer
+					.post('/ControlList/defects_2lvl_get_area', {
+						area_id: this.$route.params.id,
+						lvl1_id: defectId,
+					})
+					.then(({ data }) => {
+						this.defectsListTwoLevel = data
+					})
+			} else {
+				this.$toast.error('Для фиксации дефекта начните наработку')
+			}
+		},
+
+		/**
+		 * @description Функция завершения фиксации дефекта. Емитится из компонента - DialogFixDefect
+		 */
+		completeFixDefect(selectedCard, selectedCardModel, selectedCardDefect) {
+			if (this.statusNrftOrScrap === false) {
+				this.defectsListOneLevel[this.savedIndex].qnt_nrft++
+				this.lastSavedIndex = this.savedIndex
+				this.nrftOrScrap = 'nrft'
+				this.defectsListOneLevel[this.savedIndex].nrft_scrap = 'nrft'
+			}
+			if (this.statusNrftOrScrap === true) {
+				this.defectsListOneLevel[this.savedIndex].qnt_scrap++
+				this.lastIndexScrap = this.savedIndex
+				this.defectsListOneLevel[this.savedIndex].nrft_scrap = 'scrap'
+				this.nrftOrScrap = 'scrap'
+			}
+
+			let presencentDefectTwoLevel =
+				this.defectsListTwoLevel.length > 0 ? true : false
+			if (presencentDefectTwoLevel) {
+				httpServer
+					.post('/ControlList/scrap_nrft_defect', {
+						checklist_id: this.developmentId,
+						defect_id: selectedCardDefect.id,
+						scrap_nrft: this.nrftOrScrap,
+						status: selectedCard.status,
+						article: selectedCardModel.article,
+					})
+					.then(() => {})
+					.finally(() => {
+						this.workBatchGet()
+						this.isShowDialogFixDefect = false
+					})
+			} else {
+				httpServer
+					.post('/ControlList/scrap_nrft_defect', {
+						checklist_id: this.developmentId,
+						defect_id: this.savedId,
+						scrap_nrft: this.nrftOrScrap,
+						status: selectedCard.status,
+						article: selectedCardModel.article,
+					})
+					.then(() => {})
+					.finally(() => {
+						this.workBatchGet()
+						this.isShowDialogFixDefect = false
+					})
+			}
+		},
+
+		/**
+		 * @description функции компонента DefectRegistrationGroupButtons
+		 */
+
+		resetDefectQnt() {
+			this.loadingDefectCard = true
+			this.defectsListOneLevel.forEach(defect => {
+				defect.qnt_scrap = 0
+				defect.qnt_nrft = 0
+			})
+
+			httpServer
+				.post('/ControlList/delete_maxId_by_checklist_id', {
+					checklist_id: this.developmentId,
+				})
+				.then(() => {
+					this.workBatchGet()
+					this.loadingDefectCard = false
+				})
+				.catch(err => {
+					console.error('Ошибка при сбросе дефектов:', err)
+				})
+		},
+		changeListStatus() {
+			this.statusNrftOrScrap = !this.statusNrftOrScrap
+		},
+
+		/**
+		 * @description функции компонента AddMassDefect
+		 */
+
+		addMassDefect() {
+			this.isShowMassDefectDialog = true
+		},
+		saveMassDefect(
+			selectedCard,
+			selectedCardModel,
+			defectId,
+			defectTypeModel,
+			qntDefectModel
+		) {
+			const tempDefectsList = [...this.defectsListOneLevel]
+
+			tempDefectsList.forEach(item => {
+				if (item) {
+					item.qnt_nrft = 0
+					item.qnt_scrap = 0
+				}
+			})
+			httpServer
+				.post('/ControlList/massive_scrap_nrft_defect', {
+					checklist_id: this.developmentId,
+					defect_id: defectId,
+					scrap_nrft: defectTypeModel,
+					status: selectedCard.status,
+					quantity: qntDefectModel,
+					article: selectedCardModel.article,
+				})
+				.then(() => {
+					this.workBatchGet()
+					this.isShowMassDefectDialog = false
+				})
+				.finally(() => {
+					this.selectedCardModel = null
+					this.selectedCard = null
+				})
+		},
+
+		/**
+		 * @description рекурсивная функция получения ряда данных для корректной работы функциональности начала и завершения наработки и отображения моделей в наработке. Используется long point запрос с отслеживанием изменений в БД.
+		 */
+
+		setupIntervals() {
+			const activityInterval = setInterval(() => {
+				if (this.isComponentMounted) this.updateStatusActivityArea()
+			}, 15000)
+
+			this.cleanupFunctions.push(() => clearInterval(activityInterval))
+		},
+		getModelWork() {
+			this.loaderStatusSkeleton = true
+			this.recursiveState = {}
+
+			const recursionId = Math.random().toString(36).substr(2, 9)
+			this.currentRecursionId = recursionId
+
+			if (this.cancelTokenSource) {
+				this.cancelTokenSource.cancel('Инициализирован новый запрос')
+			}
+			this.cancelTokenSource = axios.CancelToken.source()
+
+			/**
+			 * Рекурсивная функция для получения данных
+			 * @param {Object} res - Данные для отправки в запрос
+			 */
+			const recursiveCall = res => {
+				if (
+					!this.isComponentMounted ||
+					!this.shouldContinueRecursion ||
+					this.currentRecursionId !== recursionId
+				)
+					return
+
+				httpServer
+					.post(
+						'/master_workplace/model_work_2_fix_work_batch_status',
+						{
+							area_id: this.$route.params.id,
+							diff_obj: res,
+						},
+						{
+							cancelToken: this.cancelTokenSource.token,
+						}
+					)
+					.then(response => {
+						if (
+							!this.isComponentMounted ||
+							!this.shouldContinueRecursion ||
+							this.currentRecursionId !== recursionId
+						)
+							return
+
+						this.nextWorkBatchArticles = response.data.next_work_batch_articles
+						this.masterNextBatch = response.data.master_next_batch
+						this.masterCurrentBatch = response.data.curent_work_batch_articles
+						this.statusWorkBatchNextArticle =
+							response.data.status_work_batch_next_article
+						this.statusWorkBatch = response.data.status_work_batch
+						this.statusWorkBatchArticlesMany =
+							response.data.status_work_batch_articles_many
+						this.statusWorkBatchNextArticleArticlesMany =
+							response.data.status_work_batch_next_article_articles_many
+						this.nextWorkBatchArticlesAll =
+							response.data.nex_work_batch_articles_all
+						this.loaderStatusButton = false
+
+						const finalWorkBatchCloseInOut = JSON.parse(
+							JSON.stringify(
+								response.data.data_get_final_work_batch_close_in_out
+							)
+						)
+						this.dataGetFinalWorkBatchCloseInOut = finalWorkBatchCloseInOut.map(
+							el => ({
+								...el,
+								in_value: 0,
+								out_value: 0,
+							})
+						)
+
+						Object.assign(this.recursiveState, response.data)
+
+						if (!response.data || !response.data.next_work_batch_articles) {
+							console.error('Некорректные данные для рекурсии:', response.data)
+							return
+						}
+
+						if (
+							this.cancelTokenSource &amp;&amp;
+							this.currentRecursionId === recursionId
+						) {
+							recursiveCall(response.data)
+						}
+					})
+					.catch(error => {
+						if (axios.isCancel(error)) return
+
+						if (
+							!this.isComponentMounted ||
+							!this.shouldContinueRecursion ||
+							this.currentRecursionId !== recursionId
+						)
+							return
+
+						console.error('Ошибка при вызове API:', error)
+						console.warn('Повторная попытка...')
+
+						this.recursiveFunctionIdInterval = setTimeout(() => {
+							if (
+								this.cancelTokenSource &amp;&amp;
+								this.currentRecursionId === recursionId
+							) {
+								recursiveCall(res)
+							}
+						}, 2000)
+					})
+			}
+
+			if (this.shouldContinueRecursion) {
+				httpServer
+					.post(
+						'/master_workplace/model_work_2_fix_work_batch_status',
+						{
+							area_id: this.$route.params.id,
+						},
+						{
+							cancelToken: this.cancelTokenSource.token,
+						}
+					)
+					.then(res => {
+						if (
+							!this.isComponentMounted ||
+							!this.shouldContinueRecursion ||
+							this.currentRecursionId !== recursionId
+						)
+							return
+
+						this.nextWorkBatchArticles = res.data.next_work_batch_articles
+						this.masterNextBatch = res.data.master_next_batch
+						this.masterCurrentBatch = res.data.curent_work_batch_articles
+						this.statusWorkBatchNextArticle =
+							res.data.status_work_batch_next_article
+						this.statusWorkBatch = res.data.status_work_batch
+						this.statusWorkBatchArticlesMany =
+							res.data.status_work_batch_articles_many
+						this.statusWorkBatchNextArticleArticlesMany =
+							res.data.status_work_batch_next_article_articles_many
+						this.nextWorkBatchArticlesAll = res.data.nex_work_batch_articles_all
+						this.loaderStatusSkeleton = false
+
+						const finalWorkBatchCloseInOut = JSON.parse(
+							JSON.stringify(res.data.data_get_final_work_batch_close_in_out)
+						)
+						this.dataGetFinalWorkBatchCloseInOut = finalWorkBatchCloseInOut.map(
+							el => ({
+								...el,
+								in_value: 0,
+								out_value: 0,
+							})
+						)
+
+						Object.assign(this.recursiveState, res.data)
+
+						if (
+							this.cancelTokenSource &amp;&amp;
+							this.currentRecursionId === recursionId
+						) {
+							recursiveCall(res.data)
+							this.statusBtnDisabled = this.nextWorkBatchArticles.length === 0
+						}
+					})
+					.catch(error => {
+						if (axios.isCancel(error)) return
+
+						if (
+							!this.isComponentMounted ||
+							!this.shouldContinueRecursion ||
+							this.currentRecursionId !== recursionId
+						)
+							return
+
+						console.error('Ошибка при первом вызове API:', error)
+						console.warn('Повторная попытка...')
+
+						this.recursiveFunctionIdInterval = setTimeout(() => {
+							if (
+								this.cancelTokenSource &amp;&amp;
+								this.currentRecursionId === recursionId
+							) {
+								this.getModelWork()
+							}
+						}, 2000)
+					})
+					.finally(() => {
+						this.statusLoadingStart = false
+					})
+			}
+		},
+
+		/**
+		 * @description функции кнопок начала и завершения наработки
+		 */
+
+		startDevelop() {
+			this.loaderStatusButton = true
+			httpServer
+				.post('/ControlList/work_batch_open', {
+					area_id: this.$route.params.id,
+					master_id: this.masterNextBatch,
+					model_id: this.nextWorkBatchArticles,
+				})
+				.then(() => {
+					this.getWorkBatchList()
+				})
+		},
+
+		/**
+		 * @description функция завершения наработки
+		 */
+		completeDevelop() {
+			this.loaderStatusButton = true
+			httpServer
+				.post('/ControlList/work_batch_close', {
+					id: this.developmentId,
+					quantity: '',
+					model_id: this.masterCurrentBatch,
+				})
+				.then(() => {
+					this.defectsListOneLevel = this.defectsListOneLevel.map(el => ({
+						...el,
+						qnt_nrft: 0,
+						qnt_scrap: 0,
+						nrft_scrap: '',
+					}))
+				})
+				.catch(err => {
+					console.log(err)
+				})
+		},
+
+		/**
+		 * @description функции компонента - DialogCompleteWork
+		 */
+
+		showDialogCompleteWorkModel() {
+			this.isCompleteWorkDialog = true
+		},
+		saveDataCompleteWorks(model) {
+			httpServer
+				.post('/master_workplace/close_work_batch_model_in_out', {
+					id: model.article_id,
+					in_value: model.in_value,
+					out_value: model.out_value,
+				})
+				.then(() => {})
+		},
+
+		/**
+		 * @description функции компонента - DefectsListNavbar. Показ модального окна запланированных моделей
+		 */
+
+		showDialogModelList() {
+			this.isOpenDialogModelList = true
+		},
+	},
+	computed: {
+		areaId() {
+			return this.$route.params.id
+		},
+		accentBackground() {
+			return accentBackground
+		},
+		accentBackgroundColor() {
+			return accentBackgroundColor
+		},
+		cardBackground() {
+			return cardBackground
+		},
+
+		accentBackgroundColor1() {
+			return accentBackgroundColor1
+		},
+		redCardBackground() {
+			return redCardBackground
+		},
+		buttonCanselBackground() {
+			return buttonCanselBackground
+		},
+	},
+}
+&lt;/script>
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-DefectsList.html">DefectsList</a></li><li><a href="module-PersonalList.html">PersonalList</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.4</a> on Wed May 07 2025 08:31:09 GMT+0300 (Москва, стандартное время)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

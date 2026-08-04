@@ -1,0 +1,92 @@
+export const equipmentsListStruct = [
+	{
+		id: 12,
+		prod_equipment_title: 'Тележка с вращ. платформами',
+		prod_area_id: 2,
+		status: null,
+	},
+	{
+		id: 13,
+		prod_equipment_title: 'Загрузчик стекла',
+		prod_area_id: 2,
+		status: null,
+	},
+	{
+		id: 14,
+		prod_equipment_title: 'Ременный транспортер',
+		prod_area_id: 2,
+		status: null,
+	},
+	{
+		id: 15,
+		prod_equipment_title: 'Щеточная машина',
+		prod_area_id: 2,
+		status: null,
+	},
+	{
+		id: 16,
+		prod_equipment_title: 'Транспортер с поворотом',
+		prod_area_id: 2,
+		status: null,
+	},
+	{
+		id: 17,
+		prod_equipment_title: 'COMPACT1',
+		prod_area_id: 2,
+		status: null,
+	},
+	{
+		id: 18,
+		prod_equipment_title: 'COMPACT2',
+		prod_area_id: 2,
+		status: null,
+	},
+	{
+		id: 19,
+		prod_equipment_title: 'COMPACT3',
+		prod_area_id: 2,
+		status: null,
+	},
+	{
+		id: 20,
+		prod_equipment_title: 'МОСТ ПЕРЕДАЧИ А49',
+		prod_area_id: 2,
+		status: null,
+	},
+	{
+		id: 21,
+		prod_equipment_title: 'Моечная машина BENTELER',
+		prod_area_id: 2,
+		status: null,
+	},
+	{
+		id: 22,
+		prod_equipment_title: 'Щиты, пульты управления',
+		prod_area_id: 2,
+		status: null,
+	},
+	{
+		id: 23,
+		prod_equipment_title: 'Компьютеры',
+		prod_area_id: 2,
+		status: null,
+	},
+	{
+		id: 24,
+		prod_equipment_title: 'ВАКУУМНЫЕ СТАНЦИИ',
+		prod_area_id: 2,
+		status: null,
+	},
+	{
+		id: 225,
+		prod_equipment_title: 'СТЕКЛОБОЙ ТРАНСПОРТЕРЫ',
+		prod_area_id: 2,
+		status: null,
+	},
+	{
+		id: 226,
+		prod_equipment_title: 'СТЕКЛОБОЙ ЩИТ, ПУЛЬТЫ',
+		prod_area_id: 2,
+		status: null,
+	},
+]

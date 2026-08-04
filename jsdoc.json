@@ -1,0 +1,15 @@
+{
+	"source": {
+		"include": ["src"],
+		"includePattern": ".(js|vue)$",
+		"excludePattern": "(node_modules/|docs)"
+	},
+	"plugins": ["jsdoc-vuejs"],
+	"tags": {
+		"allowUnknownTags": true
+	},
+	"opts": {
+		"destination": "docs",
+		"recurse": true
+	}
+}
