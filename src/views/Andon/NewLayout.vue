@@ -58,6 +58,8 @@
 								background-color="grey lighten-5"
 								dense
 								outlined
+								maxlength="26"
+								counter="26"
 							></v-text-field>
 						</v-col>
 					</v-row>
@@ -189,7 +191,9 @@ export default {
 	},
 	computed: {
 		isFormValid() {
-			return this.title !== '' && this.file !== null
+			return (
+				this.title !== '' && this.title.length <= 26 && this.file !== null
+			)
 		},
 	},
 }

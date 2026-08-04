@@ -9,9 +9,30 @@
 				@load="onImageLoad"
 			/>
 
-			<div class="block-overlay">
-				<div v-for="index in 800" :key="index" class="grid-cell">
-					<div v-for="(station, idx) in stationsByBlock[index]" :key="idx" class="station-layer">
+			<div class="points-overlay">
+				<ControlPointMarker
+					v-for="station in loader_stations_func"
+					:key="station.id"
+					:x-percent="station.x_percent"
+					:y-percent="station.y_percent"
+					class="station-layer"
+				>
+					<div class="station-content">
+						<!-- Иконка со всплывающей подсказкой -->
+						<div class="status-icon-wrapper">
+							<v-tooltip bottom>
+								<template v-slot:activator="{ on, attrs }">
+									<img
+										v-bind="attrs"
+										v-on="on"
+										:src="getIconSrc(station.color)"
+										class="status-icon icon-red"
+									/>
+								</template>
+								<span>{{ station.area_title }}</span>
+							</v-tooltip>
+						</div>
+
 						<v-tooltip bottom v-if="station.color === 'red'">
 							<template v-slot:activator="{ on, attrs }">
 								<div
@@ -52,23 +73,8 @@
 								{{ station.area_title }}: {{ formatStationMessage(station.message) }}
 							</span>
 						</v-tooltip>
-
-						<!-- Иконка со всплывающей подсказкой -->
-						<div class="status-icon-wrapper">
-							<v-tooltip bottom>
-								<template v-slot:activator="{ on, attrs }">
-									<img
-										v-bind="attrs"
-										v-on="on"
-										:src="getIconSrc(station.color)"
-										class="status-icon icon-red"
-									/>
-								</template>
-								<span>{{ station.area_title }}</span>
-							</v-tooltip>
-						</div>
 					</div>
-				</div>
+				</ControlPointMarker>
 			</div>
 		</div>
 
@@ -175,12 +181,14 @@
 <script>
 import { httpServer } from "@/api/httpClient"
 import VueBarcode from "vue-barcode"
+import ControlPointMarker from "@/components/layoutInterface/ControlPointMarker.vue"
 import { baseUri } from "@/config/appEnv"
 
 export default {
 	name: "ChoosenLayout",
 	components: {
 		VueBarcode,
+		ControlPointMarker,
 	},
 	data() {
 		return {
@@ -238,19 +246,14 @@ export default {
 				""
 			return fullname.toLowerCase().includes("погрузчик")
 		},
-		stationsByBlock() {
-			const map = {}
-			this.loader_stations.forEach(station => {
-				if (!map[station.block]) map[station.block] = []
-				map[station.block].push(station)
-			})
-			return map
-		},
 		routeName() {
 			return this.$route.name
 		},
 		loader_stations_func() {
-			return this.loader_stations
+			// точки без x_percent/y_percent (ещё не забэкфилены из старого block) не рендерим
+			return this.loader_stations.filter(
+				station => station.x_percent != null && station.y_percent != null
+			)
 		},
 		selectedMaterialName() {
 			return this.model_info1[0]?.materialname || ""
@@ -485,42 +488,34 @@ export default {
 
 .layout-image {
 	position: absolute;
-	left: -10px;
+	left: 0;
 	right: 0;
 	bottom: 0;
 	top: 0;
 	height: 100vh;
 	width: 100%;
+	/* fill (растяжение без crop/letterbox) — единый режим для всех 4 компонентов
+	   с контрольными точками, чтобы x_percent/y_percent совпадали между редактором
+	   и вьювером на любом соотношении сторон экрана */
+	object-fit: fill;
 }
 
-.block-overlay {
+.points-overlay {
 	position: absolute;
 	top: 0;
 	left: 0;
 	width: 100%;
 	height: 100%;
-	display: grid;
-	grid-template-columns: repeat(40, 1fr);
-	grid-template-rows: repeat(20, 1fr);
 	pointer-events: auto;
-}
-
-.grid-cell {
-	position: relative;
-	width: 100%;
-	height: 100%;
-}
-
-.station-layer {
-	position: absolute;
-	top: 0;
-	left: 0;
-	width: 100%;
-	height: 100%;
 }
 
 .station-layer:hover {
 	z-index: 1000;
+}
+
+.station-content {
+	position: relative;
+	display: inline-block;
 }
 
 .problem-popup {
@@ -627,10 +622,7 @@ export default {
 }
 
 .status-icon-wrapper {
-	position: absolute;
-	top: 50%;
-	left: 50%;
-	transform: translate(-50%, -50%);
+	position: relative;
 	z-index: 5;
 	pointer-events: auto;
 }

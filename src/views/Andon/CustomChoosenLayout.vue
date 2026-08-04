@@ -21,23 +21,17 @@
 				@load="onImageLoad"
 			/>
 
-			<div class="block-overlay">
-				<div
-					v-for="(block, index) in arr"
-					:key="index"
-					class="grid-cell"
-					:style="{
-						width: `${100 / qntX}%`,
-						height: `${100 / qntY}%`,
-						display: 'inline-flex',
-					}"
+			<div class="points-overlay">
+				<ControlPointMarker
+					v-for="station in loader_stations_func"
+					:key="station.id"
+					:x-percent="station.x_percent"
+					:y-percent="station.y_percent"
+					class="station-layer"
 				>
-					<div
-						v-for="(station, station_index) in loader_stations_func"
-						:key="station_index"
-					>
+					<div class="station-content">
 						<div
-							v-if="index === station.block && station.color === 'red'"
+							v-if="station.color === 'red'"
 							class="problem-popup"
 							:style="{ backgroundColor: station.color }"
 						>
@@ -60,7 +54,7 @@
 							</div>
 						</div>
 
-						<div v-if="index === station.block && station.color === 'red'">
+						<div v-if="station.color === 'red'">
 							<v-tooltip bottom>
 								<template v-slot:activator="{ on, attrs }">
 									<v-img
@@ -77,7 +71,7 @@
 							</v-tooltip>
 						</div>
 
-						<div v-if="index === station.block && station.color === 'green'">
+						<div v-if="station.color === 'green'">
 							<v-tooltip bottom>
 								<template v-slot:activator="{ on, attrs }">
 									<v-img
@@ -91,7 +85,7 @@
 							</v-tooltip>
 						</div>
 
-						<div v-if="index === station.block && station.color === 'orange'">
+						<div v-if="station.color === 'orange'">
 							<v-tooltip bottom>
 								<template v-slot:activator="{ on, attrs }">
 									<v-img
@@ -105,7 +99,7 @@
 							</v-tooltip>
 						</div>
 
-						<div v-if="index === station.block && station.color === 'grey'">
+						<div v-if="station.color === 'grey'">
 							<v-tooltip bottom>
 								<template v-slot:activator="{ on, attrs }">
 									<v-img
@@ -119,7 +113,7 @@
 							</v-tooltip>
 						</div>
 					</div>
-				</div>
+				</ControlPointMarker>
 			</div>
 		</div>
 	</div>
@@ -127,10 +121,14 @@
 
 <script>
 import { httpServer } from "@/api/httpClient"
+import ControlPointMarker from "@/components/layoutInterface/ControlPointMarker.vue"
 import { baseUri } from "@/config/appEnv"
 
 export default {
 	name: "CustomChoosenLayout",
+	components: {
+		ControlPointMarker,
+	},
 	data() {
 		return {
 			filename: null,
@@ -166,10 +164,6 @@ export default {
 					src: require("../../../public/sound-project/sound5.mp3"),
 				},
 			],
-			arr: [],
-			qntX: 80, // ← можно менять
-			qntY: 40, // ← можно менять
-			allQnt: 0,
 		}
 	},
 	computed: {
@@ -177,12 +171,14 @@ export default {
 			return this.$route.name
 		},
 		loader_stations_func() {
-			return this.loader_stations
+			// точки без x_percent/y_percent (ещё не забэкфилены из старого block) не рендерим
+			return this.loader_stations.filter(
+				station => station.x_percent != null && station.y_percent != null
+			)
 		},
 	},
 	mounted() {
 		document.body.classList.add("andon-no-scroll")
-		this.initializeGrid()
 		this.getLayoutImage()
 		this.getButtonsListByProduction()
 	},
@@ -201,15 +197,6 @@ export default {
 				filename = image.split("/images/")[1]
 			}
 			return `${baseUrl}/api/files/images/layouts/${filename}?size=${size}`
-		},
-
-		initializeGrid() {
-			this.allQnt = this.qntX * this.qntY
-			this.arr = Array.from({ length: this.allQnt }, (_, index) => ({
-				id: index + 1,
-				cell: "1",
-				color: "",
-			}))
 		},
 
 		async getLayoutImage() {
@@ -347,15 +334,19 @@ export default {
 
 .layout-image {
 	position: absolute;
-	left: -10px;
+	left: 0;
 	right: 0;
 	bottom: 0;
 	top: 0;
 	height: 100vh;
 	width: 100%;
+	/* fill (растяжение без crop/letterbox) — единый режим для всех 4 компонентов
+	   с контрольными точками, чтобы x_percent/y_percent совпадали между редактором
+	   и вьювером на любом соотношении сторон экрана */
+	object-fit: fill;
 }
 
-.block-overlay {
+.points-overlay {
 	position: absolute;
 	top: 0;
 	left: 0;
@@ -365,12 +356,9 @@ export default {
 	overflow: visible;
 }
 
-.grid-cell {
+.station-content {
 	position: relative;
-	display: inline-flex;
-	width: calc(100% / var(--qntX));
-	height: calc(100% / var(--qntY));
-	overflow: visible;
+	display: inline-block;
 }
 
 .problem-popup {
@@ -446,10 +434,7 @@ export default {
 
 /* Иконки */
 .status-icon {
-	position: absolute;
-	top: 50%;
-	left: 50%;
-	transform: translate(-50%, -50%);
+	position: relative;
 	z-index: 5;
 	pointer-events: all;
 }

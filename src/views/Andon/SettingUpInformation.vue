@@ -226,7 +226,8 @@ export default {
 		},
 		saveNewControlPoints(
 			children_layout_id,
-			control_point_block,
+			x_percent,
+			y_percent,
 			area_id,
 			title,
 			problem
@@ -238,7 +239,8 @@ export default {
 						children_layout_id: children_layout_id,
 						area_id: area_id,
 						title: title,
-						block: control_point_block,
+						x_percent: x_percent,
+						y_percent: y_percent,
 						problem: problem,
 					},
 					{

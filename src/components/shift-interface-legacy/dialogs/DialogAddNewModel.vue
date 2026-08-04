@@ -1294,6 +1294,9 @@ export default {
 				}
 
 				if (this.isLocation) {
+					// сброс к дефолтам смены перед подгрузкой бюджета нового артикля,
+					// иначе при отсутствии бюджета у нового артикля остаются цифры предыдущего
+					this.setDefaultValues()
 					this.isLoadingBudget = true
 					try {
 						const budget = await this.$store.dispatch(
@@ -1315,6 +1318,8 @@ export default {
 				if (!this.isLocation) {
 					this.yeld = null
 					this.ku = null
+				} else {
+					this.setDefaultValues()
 				}
 			}
 		},
