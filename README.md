@@ -1,40 +1,108 @@
-# Frontend
+# Андон — Frontend
 
-Vue.js 2 приложение — интерфейс системы андон.
+Клиентское приложение системы Андон: визуализация производственных показателей, дефектов, персонала и техобслуживания для площадок группы компаний.
 
 ## Стек
 
-- Vue 2 + Vuex + Vue Router
-- Vuetify — UI компоненты
-- Chart.js + vue-chartjs — графики
-- vue-native-websocket — real-time обновления
+- Vue 2.7 + Vuex 3 + Vue Router 3
+- Vuetify 2 — UI-компоненты
+- Chart.js 4 + vue-chartjs — графики и дашборды
+- vue-native-websocket — real-time обновления по WebSocket
+- axios — HTTP-клиент
+- zod — валидация
+- pnpm — пакетный менеджер
 
-## Запуск
+## Структура проекта
+
+```
+src/
+├── api/                 # HTTP/WebSocket клиенты, работа с бэкендом
+├── auth/                 # Аутентификация / SSO
+├── components/           # Переиспользуемые Vue-компоненты
+├── config/                # appEnv.js и др. — конфигурация окружения
+├── constants/              # Константы приложения
+├── general-functions/       # Общие утилиты
+├── mock-data/                # Тестовые данные для разработки
+├── plugins/                   # Vue-плагины (Vuetify, toast и т.д.)
+├── router/                     # Маршруты Vue Router
+├── store/                       # Vuex store (модули)
+├── styles/                       # SCSS-стили
+├── views/                         # Страницы приложения
+├── App.vue
+└── main.js
+```
+
+## Мультитенантность
+
+Приложение разворачивается на нескольких площадках (тенантах). Конфигурация каждой площадки лежит в `tenants/config.<TENANT>.js` и подключается в рантайме через `window.APP_CONFIG` — сборка одна на все тенанты, конфиг подставляется при деплое.
+
+Доступные тенанты: `BOR`, `JSS`, `KLG`, `PTRF`, `ALTA_NN`, `ALTA_SPB`, `_DEV` (локальная разработка).
+
+### Как это работает
+
+`public/index.html` подключает `<script src="/config.js"></script>` — этот файл **не хранится в `public/`**, только шаблоны в `tenants/`. При production-сборке (`Dockerfile.prod`) нужный `config.<TENANT>.js` копируется в `config.js` на основании переменной `TENANT`.
+
+`src/config/appEnv.js` читает конфигурацию с приоритетом:
+
+1. `window.APP_CONFIG` (значения из `config.js`, если файл присутствует)
+2. `process.env.VUE_APP_*` (значения из `.env.development` / `.env.production`)
+3. значения по умолчанию в коде
+
+Для локальной разработки `config.js` обычно не нужен — достаточно `.env.development`. Если требуется проверить именно рантайм-конфиг тенанта, скопировать нужный файл вручную:
+
+```powershell
+Copy-Item tenants\config._DEV.js public\config.js
+```
+
+## Установка и запуск
 
 ```powershell
 pnpm install
-pnpm run serve       # dev server :8080
-pnpm run build       # production build → /dist
+pnpm run serve        # dev-сервер :8080
+pnpm run build         # production-сборка -> /dist
 ```
 
-## Тесты
+## Переменные окружения
 
-```powershell
-pnpm test:unit       # Jest unit-тесты
-pnpm test:e2e        # Cypress E2E тесты
-```
-
-## Окружение
-
-```powershell
-Copy-Item .env.example .env.development
-# заполнить значения
-```
+Скопировать `.env.development` (или создать по образцу) и заполнить значения:
 
 | Переменная | Описание |
 |---|---|
 | `VUE_APP_BASE_URI` | URL бэкенда — API, WebSocket, proxy maintenance (`http://localhost:8000` в dev) |
 | `VUE_APP_BASE_DOMAIN` | Базовый домен для sidebar, production-board и ссылок в меню (`agcru.ad`) |
-| `VUE_APP_BASE_LOCATION` | Локация установки (`Jss`, `Bor`, ...) — UI и заголовок `Location-Web` |
+| `VUE_APP_BASE_LOCATION` | Локация установки (`Bor`, `Jss`, ...) — UI и заголовок `Location-Web` |
+| `VUE_APP_SIDEBAR_URL` | URL сервиса sidebar |
 
-Все URL собираются в `src/config/appEnv.js` из этих переменных. Перед prod-сборкой достаточно изменить `.env.production`.
+Все переменные собираются в `src/config/appEnv.js`. Перед prod-сборкой достаточно изменить `.env.production`.
+
+## Тесты
+
+```powershell
+pnpm test:unit              # Jest unit-тесты
+pnpm test:unit:watch        # Jest в watch-режиме
+pnpm test:unit:coverage     # Jest с покрытием
+pnpm test:e2e               # Cypress (интерактивно)
+pnpm test:e2e:run           # Cypress (headless, для CI)
+```
+
+## Фикстуры
+
+```powershell
+pnpm fixtures:generate        # сгенерировать тестовые данные
+pnpm fixtures:interactive     # интерактивный режим
+```
+
+## Документация
+
+```powershell
+pnpm docs   # генерация JSDoc в docs/
+```
+
+## Docker
+
+- `Dockerfile.dev` — dev-контейнер (`pnpm serve`, hot reload)
+- `Dockerfile.prod` — multi-stage prod-сборка; на выходе статика + `config.<TENANT>.js` нужного тенанта (переменная `TENANT` при сборке образа)
+
+## Примечание по стеку
+
+Проект написан на Vue 2 — legacy-стек, не переписывается на React (см. регламент разработки ПК, раздел «Frontend», п. про legacy). Требования по API-контрактам, тестам, безопасности и pre-commit hooks из общего регламента ПК применяются в полном объёме.
