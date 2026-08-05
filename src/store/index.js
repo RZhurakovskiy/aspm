@@ -88,6 +88,33 @@ import updateInformer from "./modules/state-ui/updateInformer";
 
 //defects
 import getTop16Defects from "./modules/operator-workplace/getTop16Defects";
+
+// production-panel (новый объединённый экран Наработка/Простои/Брак/Доработка)
+import addCommentDowntime from "./modules/production-panel/addCommentDowntime";
+import cancelLastDefect from "./modules/production-panel/cancelLastDefect";
+import cancelMaintProblem from "./modules/production-panel/cancelMaintProblem";
+import changeDowntimeStatus from "./modules/production-panel/changeDowntimeStatus";
+import completeWorkBatch from "./modules/production-panel/completeWorkBatch";
+// NB: файл называется getAreaTitle.js (по конвенции — один экшен на файл в своей папке),
+// но импорт и регистрация переименованы в getProductionPanelAreaTitle — в сторе уже есть
+// не связанный с этим экраном модуль general/getAreaTitle под тем же именем.
+import getProductionPanelAreaTitle from "./modules/production-panel/getAreaTitle";
+import getDefectsCatalog from "./modules/production-panel/getDefectsCatalog";
+import getDowntimesList from "./modules/production-panel/getDowntimesList";
+import getEquipmentsListStruct from "./modules/production-panel/getEquipmentsListStruct";
+import getModelProductionData from "./modules/production-panel/getModelProductionData";
+import getShiftTimelineData from "./modules/production-panel/getShiftTimelineData";
+import getWorkBatchStatus from "./modules/production-panel/getWorkBatchStatus";
+import getWorkersByPosition from "./modules/production-panel/getWorkersByPosition";
+import maintProblem from "./modules/production-panel/maintProblem";
+import registerDefect from "./modules/production-panel/registerDefect";
+import registerMassDefect from "./modules/production-panel/registerMassDefect";
+import saveAutoDowntime from "./modules/production-panel/saveAutoDowntime";
+import saveAutoDtWorkPlace from "./modules/production-panel/saveAutoDtWorkPlace";
+import saveRootCauseAndMaintData from "./modules/production-panel/saveRootCauseAndMaintData";
+import setTimeMainStart from "./modules/production-panel/setTimeMainStart";
+import setTimeMainWait from "./modules/production-panel/setTimeMainWait";
+import startWorkBatch from "./modules/production-panel/startWorkBatch";
 Vue.use(Vuex);
 
 export default new Vuex.Store({
@@ -175,6 +202,30 @@ export default new Vuex.Store({
 
     //defects
     getTop16Defects,
+
+    // production-panel
+    getWorkBatchStatus,
+    startWorkBatch,
+    completeWorkBatch,
+    getDowntimesList,
+    changeDowntimeStatus,
+    getDefectsCatalog,
+    registerDefect,
+    registerMassDefect,
+    cancelLastDefect,
+    maintProblem,
+    setTimeMainWait,
+    setTimeMainStart,
+    saveRootCauseAndMaintData,
+    cancelMaintProblem,
+    addCommentDowntime,
+    getProductionPanelAreaTitle,
+    getShiftTimelineData,
+    getModelProductionData,
+    saveAutoDowntime,
+    saveAutoDtWorkPlace,
+    getWorkersByPosition,
+    getEquipmentsListStruct,
 
     // ui-states
     stateModalWindow,

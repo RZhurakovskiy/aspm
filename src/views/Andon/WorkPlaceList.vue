@@ -1537,7 +1537,10 @@ export default {
       }
 
       this.$router.push({
-        name: "OperatorWorkPlace",
+        // Новый объединённый экран (см. UNIFIED_WORKPLACE_MIGRATION_PLAN.md) используется везде,
+        // КРОМЕ локации Bor — там по явной просьбе пользователя остаётся старый интерфейс
+        // (OperatorWorkPlace), его роут/компонент не тронут и продолжает работать как раньше.
+        name: this.isLocation ? "OperatorWorkPlace" : "ProductionPanel",
         params: {
           id: area.id,
           areaTitle: area.area_title,
