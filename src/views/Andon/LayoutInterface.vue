@@ -1,38 +1,21 @@
 <template>
 	<div>
-		<div style="position: fixed; bottom: 1%; z-index: 200">
-			<v-btn text @click="openPdf" small>
-				<v-icon>mdi-help-box-multiple</v-icon>
-			</v-btn>
-		</div>
-
-		<div class="pa-5">
-			<v-row>
-				<v-spacer></v-spacer>
-				<v-col cols="2">
-					<v-btn
-						dark
-						large
-						:style="{ backgroundColor: buttonCanselBackground }"
-						@click="
-							$router.push(`/LayoutsList/ControlPoints/${$route.params.id}`)
-						"
-						>ОТМЕНА</v-btn
-					>
-				</v-col>
-				<v-col cols="2">
-					<v-btn
-						class="text-right"
-						:style="{ backgroundColor: accentBackground }"
-						dark
-						large
-						@click="openDialog()"
-						width="150"
-						>ПОДТВЕРДИТЬ</v-btn
-					>
-				</v-col>
-				<v-spacer></v-spacer>
-			</v-row>
+		<div class="toolbar-overlay">
+			<v-btn
+				dark
+				small
+				class="mx-2 toolbar-btn toolbar-btn--cancel"
+				@click="$router.push(`/LayoutsList/ControlPoints/${$route.params.id}`)"
+				>ОТМЕНА</v-btn
+			>
+			<v-btn
+				dark
+				small
+				class="mx-2 toolbar-btn toolbar-btn--confirm"
+				:style="{ backgroundColor: accentBackground }"
+				@click="openDialog()"
+				>ПОДТВЕРДИТЬ</v-btn
+			>
 
 			<DialogAddControlPoints
 				:block_image.sync="block_image"
@@ -56,28 +39,17 @@
 					alt="Layout"
 					class="layout-image-main"
 					@load="onImageLoad"
+					@click="handleImageClick"
 				/>
 			</div>
 
-			<div
-				v-if="isImageLoaded"
-				style="position: absolute; width: 100%; height: 100%"
+			<ControlPointMarker
+				v-if="hasSelectedPosition"
+				:x-percent="controlPointXPercent"
+				:y-percent="controlPointYPercent"
 			>
-				<div
-					v-for="(elem, value) in arr"
-					:key="value"
-					class="hover-class"
-					style="
-						position: relative;
-						width: 2.5%;
-						height: 5%;
-						display: inline-flex;
-						border-radius: 50%;
-					"
-					:style="{ background: elem.color }"
-					@click="click(value)"
-				></div>
-			</div>
+				<div class="selected-point"></div>
+			</ControlPointMarker>
 		</div>
 	</div>
 </template>
@@ -85,31 +57,27 @@
 <script>
 import { httpServer } from "@/api/httpClient"
 import DialogAddControlPoints from "@/components/layoutInterface/DialogAddControlPoints.vue"
-import { accentBackground, buttonCanselBackground } from "@/constans/colors.js"
+import ControlPointMarker from "@/components/layoutInterface/ControlPointMarker.vue"
+import { accentBackground } from "@/constans/colors.js"
 import { baseUri } from "@/config/appEnv"
 
 export default {
 	name: "LayoutInterface",
 	components: {
 		DialogAddControlPoints,
+		ControlPointMarker,
 	},
 	mixins: [],
 	props: {},
 	data() {
 		return {
 			accentBackground,
-			buttonCanselBackground,
 			control_point_title: "",
-			gridData: [],
 			status: true,
-			arr: [],
-			qntX: 40,
-			qntY: 20,
-			sizeX: 0,
-			sizeY: 0,
-			allQnt: 0,
 
-			control_point_block: 0,
+			controlPointXPercent: null,
+			controlPointYPercent: null,
+
 			control_point_image: "",
 			fullname: "",
 			block_image: [{ color: "" }, { color: "" }, { color: "" }, { color: "" }],
@@ -134,6 +102,11 @@ export default {
 			isImageLoaded: false,
 		}
 	},
+	computed: {
+		hasSelectedPosition() {
+			return this.controlPointXPercent !== null && this.controlPointYPercent !== null
+		},
+	},
 	watch: {
 		production_id() {
 			this.getProductionLinesMaitanence()
@@ -143,22 +116,9 @@ export default {
 		},
 	},
 	mounted() {
-		this.sizeX = 100 / this.qntX
-		this.sizeY = 100 / this.qntY
-		this.allQnt = this.qntX * this.qntY
-		for (let i = 1; i < this.allQnt + 1; i++) {
-			this.arr.push({
-				id: i,
-				cell: "1",
-				color: "",
-			})
-		}
 		this.getLayoutImage()
 	},
 	methods: {
-		openPdf() {
-			window.open("/instruction/add-control-points.pdf", "_blank")
-		},
 		getProductionListMaitanence() {
 			httpServer
 				.post("/maitanence/get_productions_maitanence", {
@@ -255,22 +215,13 @@ export default {
 			this.isImageLoaded = true
 		},
 
-		click(value) {
-			this.arr.forEach((elem, index) => {
-				if (index === value) {
-					if (elem.cell === "2") {
-						elem.color = ""
-						elem.cell = "1"
-					} else if (elem.cell === "1") {
-						elem.cell = "2"
-						elem.color = "green"
-					}
-				} else if (elem.cell === "2") {
-					elem.cell = "1"
-					elem.color = ""
-				}
-			})
-			this.control_point_block = value
+		handleImageClick(event) {
+			const rect = event.currentTarget.getBoundingClientRect()
+			const xPercent = ((event.clientX - rect.left) / rect.width) * 100
+			const yPercent = ((event.clientY - rect.top) / rect.height) * 100
+
+			this.controlPointXPercent = Math.min(100, Math.max(0, Math.round(xPercent * 100) / 100))
+			this.controlPointYPercent = Math.min(100, Math.max(0, Math.round(yPercent * 100) / 100))
 		},
 		confirm_complete(control_point_title, area_id) {
 			httpServer
@@ -278,7 +229,8 @@ export default {
 					"/Andon/saveNewcontrolPoint",
 					{
 						area_title: control_point_title,
-						block: this.control_point_block,
+						x_percent: this.controlPointXPercent,
+						y_percent: this.controlPointYPercent,
 						layout_id: this.$route.params.id,
 						structure_area: area_id,
 					},
@@ -291,7 +243,8 @@ export default {
 				.then(response => {
 					this.message = response.data.message
 					this.control_point_title = ""
-					this.control_point_block = 0
+					this.controlPointXPercent = null
+					this.controlPointYPercent = null
 					this.$router.push({
 						name: "ControlPoints",
 						params: {
@@ -308,6 +261,10 @@ export default {
 			this.block_image[index].color = "#CFD8DC"
 		},
 		openDialog() {
+			if (!this.hasSelectedPosition) {
+				this.$toast.error("Сначала укажите положение точки на схеме")
+				return
+			}
 			this.dialog = true
 			this.getProductionListMaitanence()
 		},
@@ -316,6 +273,31 @@ export default {
 </script>
 
 <style>
+.toolbar-overlay {
+	position: fixed;
+	top: 16px;
+	left: 0;
+	right: 0;
+	z-index: 210;
+	display: flex;
+	justify-content: center;
+}
+
+.toolbar-btn {
+	font-weight: 700;
+	letter-spacing: 0.03em;
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45) !important;
+}
+
+.toolbar-btn--cancel {
+	background-color: rgba(30, 30, 30, 0.6) !important;
+	backdrop-filter: blur(4px);
+}
+
+.toolbar-btn--confirm {
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.15) inset !important;
+}
+
 #layout {
 	width: 100vw;
 	height: 100vh;
@@ -325,6 +307,7 @@ export default {
 .layout-image-container {
 	position: absolute;
 	top: 0;
+	left: 0;
 	width: 100%;
 	height: 100%;
 	overflow: hidden;
@@ -333,15 +316,21 @@ export default {
 .layout-image-main {
 	width: 100%;
 	height: 100%;
-	object-fit: cover;
+	/* fill (растяжение без crop/letterbox) — единый режим для всех 4 компонентов
+	   с контрольными точками, чтобы x_percent/y_percent совпадали между редактором
+	   и вьювером на любом соотношении сторон экрана */
+	object-fit: fill;
 	transition: opacity 0.3s ease-in-out;
+	cursor: crosshair;
 }
 
-.hover-class:hover {
-	cursor: pointer;
-}
-
-.hover-class {
-	z-index: 2;
+.selected-point {
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	background: #4caf50;
+	border: 2px solid #fff;
+	box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
+	pointer-events: none;
 }
 </style>

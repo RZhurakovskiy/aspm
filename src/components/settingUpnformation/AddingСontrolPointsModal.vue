@@ -19,35 +19,21 @@
 				<v-card-text class="pa-0">
 					<div id="layout">
 						<div class="layout-image-container">
-							<img v-if="imageUrl" :src="imageUrl" class="layout-image-main" />
+							<img
+								v-if="imageUrl"
+								:src="imageUrl"
+								class="layout-image-main"
+								@click="handleImageClick"
+							/>
 						</div>
 
-						<div
-							style="
-								position: absolute;
-								left: 0;
-								right: 0;
-								top: 7%;
-								bottom: 0;
-								width: 100%;
-								height: 100%;
-							"
+						<ControlPointMarker
+							v-if="hasSelectedPosition"
+							:x-percent="controlPointXPercent"
+							:y-percent="controlPointYPercent"
 						>
-							<div
-								v-for="(elem, value) in arr"
-								:key="value"
-								class="hover-class"
-								style="
-									position: relative;
-									width: 1.25%;
-									height: 2.5%;
-									display: inline-flex;
-									border-radius: 50%;
-								"
-								:style="{ background: elem.color, border: elem.border }"
-								@click="click(value)"
-							></div>
-						</div>
+							<div class="selected-point"></div>
+						</ControlPointMarker>
 					</div>
 				</v-card-text>
 			</v-card>
@@ -75,9 +61,11 @@ import {
 	buttonCanselBackground,
 } from '@/constans/colors.js'
 import CompleteAddingСontrolPointsModal from './CompleteAddingСontrolPointsModal.vue'
+import ControlPointMarker from '@/components/layoutInterface/ControlPointMarker.vue'
 export default {
 	components: {
 		CompleteAddingСontrolPointsModal,
+		ControlPointMarker,
 	},
 	props: {
 		add_dialog: {
@@ -96,16 +84,12 @@ export default {
 			accentBackgroundColor,
 			internalStateAddDialog: this.add_dialog,
 			isDialogOpen: false,
-			arr: [],
 
-			qntX: 80,
-			qntY: 40,
-			sizeX: 0,
-			sizeY: 0,
-			allQnt: 0,
+			controlPointXPercent: null,
+			controlPointYPercent: null,
+
 			dialog: false,
 			control_point_title: '',
-			control_point_block: 0,
 			control_point_image: '',
 			fullname: '',
 			block_image: [
@@ -133,8 +117,10 @@ export default {
 			selectedItemsDowntime: [],
 		}
 	},
-	mounted() {
-		this.initializeGrid()
+	computed: {
+		hasSelectedPosition() {
+			return this.controlPointXPercent !== null && this.controlPointYPercent !== null
+		},
 	},
 	watch: {
 		add_dialog(newVal) {
@@ -151,18 +137,6 @@ export default {
 		},
 	},
 	methods: {
-		initializeGrid() {
-			this.sizeX = 100 / this.qntX
-			this.sizeY = 100 / this.qntY
-			this.allQnt = this.qntX * this.qntY
-
-			this.arr = Array.from({ length: this.allQnt }, (_, index) => ({
-				id: index + 1,
-				cell: '1',
-				color: '',
-				border: '1px solid rgba(0 0 0 / 0.05)',
-			}))
-		},
 		async getLayoutList() {
 			try {
 				const parentId = this.$route.params.id
@@ -220,22 +194,15 @@ export default {
 			}
 		},
 
-		click(value) {
-			this.arr.forEach((elem, index) => {
-				if (index === value) {
-					if (elem.cell === '1') {
-						this.isDialogOpen = true
-						elem.cell = '2'
-						elem.color = 'green'
-					}
-				} else if (elem.cell === '2') {
-					elem.cell = '1'
-					elem.color = ''
-				}
-			})
+		handleImageClick(event) {
+			const rect = event.currentTarget.getBoundingClientRect()
+			const xPercent = ((event.clientX - rect.left) / rect.width) * 100
+			const yPercent = ((event.clientY - rect.top) / rect.height) * 100
 
-			this.control_point_block = value
+			this.controlPointXPercent = Math.min(100, Math.max(0, Math.round(xPercent * 100) / 100))
+			this.controlPointYPercent = Math.min(100, Math.max(0, Math.round(yPercent * 100) / 100))
 
+			this.isDialogOpen = true
 			this.getLayoutList() // инциализация функции запроса к API перечня лэйаутов
 		},
 
@@ -245,7 +212,7 @@ export default {
 			this.$emit('input', val)
 		},
 		completeAddControlPoints() {
-			this.$emit('completeAddControlPoints', this.arr)
+			this.$emit('completeAddControlPoints')
 			this.internalStateAddDialog = false
 			this.$emit('input', false)
 		},
@@ -260,19 +227,15 @@ export default {
 			this.$emit('input', false)
 
 			// удаление отмечекнной контрольной точки если диалоговое окно закрыли
-			this.arr.forEach(point => {
-				if (point.cell === '2') {
-					point.cell = 1
-					point.color = ''
-				}
-			})
-			this.control_point_block = 0
+			this.controlPointXPercent = null
+			this.controlPointYPercent = null
 		},
 		saveNewControlPoints(children_layout_id, area_id, title, problem) {
 			this.$emit(
 				'saveNewControlPoints',
 				children_layout_id,
-				this.control_point_block,
+				this.controlPointXPercent,
+				this.controlPointYPercent,
 				area_id,
 				title,
 				problem
@@ -280,27 +243,14 @@ export default {
 
 			this.isDialogOpen = false
 			// удаление отмечекнной контрольной точки если диалоговое окно закрыли
-			this.arr.forEach(point => {
-				if (point.cell === '2') {
-					point.cell = 1
-					point.color = ''
-				}
-			})
-			this.control_point_block = 0
+			this.controlPointXPercent = null
+			this.controlPointYPercent = null
 		},
 	},
 }
 </script>
 
 <style scoped>
-.hover-class:hover {
-	cursor: pointer;
-}
-
-.hover-class {
-	z-index: 2;
-}
-
 #layout {
 	width: 100%;
 	height: 100vh;
@@ -310,6 +260,7 @@ export default {
 .layout-image-container {
 	position: absolute;
 	top: 0;
+	left: 0;
 	width: 100%;
 	height: 100%;
 	overflow: hidden;
@@ -318,6 +269,21 @@ export default {
 .layout-image-main {
 	width: 100%;
 	height: 100%;
+	/* fill (растяжение без crop/letterbox) — единый режим для всех 4 компонентов
+	   с контрольными точками, чтобы x_percent/y_percent совпадали между редактором
+	   и вьювером на любом соотношении сторон экрана */
+	object-fit: fill;
 	transition: opacity 0.3s ease-in-out;
+	cursor: crosshair;
+}
+
+.selected-point {
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background: #4caf50;
+	border: 2px solid #fff;
+	box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
+	pointer-events: none;
 }
 </style>

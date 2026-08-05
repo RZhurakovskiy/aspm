@@ -4,15 +4,18 @@
 		<v-spacer></v-spacer>
 
 		<v-card class="pa-2 rounded-lg">
+			<div v-if="controlPointsLoading" class="text-center pa-6">
+				<v-progress-circular indeterminate color="#2d2d2d" />
+			</div>
 			<PageMessage
 				message="Список пуст"
 				class="red--text font-weight-bold"
-				v-if="!filteredPoints.length"
+				v-else-if="!filteredPoints.length"
 			/>
 			<v-card
 				class="card mt-5 logo"
 				v-for="(point, index) in filteredPoints"
-				:key="index"
+				:key="point.id"
 				:class="{
 					'not-active-card':
 						point.flag !== true && point.clickIndicator === false,
@@ -35,53 +38,57 @@
 							<span class="text-caption" v-if="point.switch_value == false"
 								>ВЫКЛ.</span
 							>
-							<v-switch
-								color="#A79B64"
-								@click="switchValueToggle(point.id, point.status)"
-								v-model="point.switch_value"
-							></v-switch>
+							<div
+								class="switch-wrapper"
+								:class="{ 'switch-wrapper--loading': togglingPointId === point.id }"
+							>
+								<v-switch
+									color="#A79B64"
+									:disabled="togglingPointId === point.id"
+									@click="switchValueToggle(point.id, point.status)"
+									v-model="point.switch_value"
+								></v-switch>
+								<v-progress-circular
+									v-if="togglingPointId === point.id"
+									indeterminate
+									size="18"
+									width="2"
+									color="#A79B64"
+									class="switch-loader"
+								/>
+							</div>
 						</div>
 					</div>
 
 					<div class="card-row__images">
-						<div>
-							<div
-								text
-								@click="showProblemListByArea(point.id, index)"
-								title="Типы простоев"
-								class="d-flex flex-column align-center justify-center"
-								style="min-width: auto; padding: 8px"
+						<div
+							class="d-flex flex-column align-center justify-center"
+							style="min-width: auto; padding: 4px; cursor: pointer"
+							@click="showProblemListByArea(point.id, index)"
+							title="Типы простоев"
+						>
+							<v-icon
+								color="black"
+								class="pa-1"
+								:class="{
+									'active-icon-background':
+										activeTab === 'type-downtime' &&
+										activePointId === point.id,
+								}"
+								>mdi-list-box</v-icon
 							>
-								<div
-									class="d-flex flex-column align-center"
-									style="min-width: auto; padding: 8px; cursor: pointer"
-								>
-									<v-icon
-										color="black"
-										class="pa-2"
-										:class="{
-											'active-icon-background':
-												activeTab === 'type-downtime' &&
-												activePointId === point.id,
-										}"
-										>mdi-list-box</v-icon
-									>
-									<span class="caption mt-1 font-weight-bold"
-										>Типы простоев</span
-									>
-								</div>
-							</div>
+							<span class="caption mt-1 font-weight-bold">Типы простоев</span>
 						</div>
 
 						<div
 							class="d-flex flex-column align-center justify-center"
-							style="min-width: auto; padding: 8px; cursor: pointer"
+							style="min-width: auto; padding: 4px; cursor: pointer"
 							@click="showProblemByAreaList(point.id, index)"
 							title="Ответственный"
 						>
 							<v-icon
 								color="black"
-								class="pa-2"
+								class="pa-1"
 								:class="{
 									'active-icon-background':
 										activeTab === 'responsible' && activePointId === point.id,
@@ -93,13 +100,13 @@
 
 						<div
 							class="d-flex flex-column align-center justify-center"
-							style="min-width: auto; padding: 8px; cursor: pointer"
+							style="min-width: auto; padding: 4px; cursor: pointer"
 							@click="showDefectsListByArea(point.id, index)"
 							title="Типы дефектов"
 						>
 							<v-icon
 								color="black"
-								class="pa-2"
+								class="pa-1"
 								:class="{
 									'active-icon-background':
 										activeTab === 'types-downtime' &&
@@ -112,13 +119,13 @@
 
 						<div
 							class="d-flex flex-column align-center justify-center"
-							style="min-width: auto; padding: 8px; cursor: pointer"
+							style="min-width: auto; padding: 4px; cursor: pointer"
 							@click="showAdminEmailList(point.id, index)"
 							title="Рассылка"
 						>
 							<v-icon
 								color="#2d2d2d"
-								class="pa-2"
+								class="pa-1"
 								:class="{
 									'active-icon-background':
 										activeTab === 'email-list' && activePointId === point.id,
@@ -130,13 +137,13 @@
 
 						<div
 							class="d-flex flex-column align-center justify-center"
-							style="min-width: auto; padding: 8px; cursor: pointer"
+							style="min-width: auto; padding: 4px; cursor: pointer"
 							@click="showDowntimeMailingList(point.id, index)"
 							title="Рассылка простоев"
 						>
 							<v-icon
 								color="#2d2d2d"
-								class="pa-2"
+								class="pa-1"
 								:class="{
 									'active-icon-background':
 										activeTab === 'downtime-mailing' &&
@@ -149,13 +156,13 @@
 
 						<div
 							class="d-flex flex-column align-center justify-center"
-							style="min-width: auto; padding: 8px; cursor: pointer"
+							style="min-width: auto; padding: 4px; cursor: pointer"
 							@click="showShiftWorkingHoursPanel(point.id, index)"
 							title="Время смены"
 						>
 							<v-icon
 								color="#2d2d2d"
-								class="pa-2"
+								class="pa-1"
 								:class="{
 									'active-icon-background':
 										activeTab === 'shift-working-hours' &&
@@ -183,10 +190,12 @@
 					</div>
 				</div>
 
-				<v-alert v-if="problemByAreaList[index].value">
+				<v-alert v-if="activeTab === 'responsible' && activePointId === point.id">
 					<v-data-table
 						:headers="headers"
 						:items="problems_data"
+						:loading="tabContentLoading"
+						loading-text="Загрузка..."
 						class="elevation-1 text-subtitle-2 ma-5 align-start"
 						hide-default-footer
 					>
@@ -211,13 +220,15 @@
 				</v-alert>
 
 				<DefectsCard
-					:key="`defects-${point.id}-${showListDefectsArea[index].value}`"
-					:showListDefectsArea="showListDefectsArea"
-					:index="index"
+					:key="`defects-${point.id}`"
+					:is-active="activeTab === 'types-downtime' && activePointId === point.id"
 					:activePointId="activePointId"
 				/>
 
-				<v-alert class="pa-5 ml-3 mb-2" v-if="showProblems[index].value">
+				<v-alert
+					class="pa-5 ml-3 mb-2"
+					v-if="activeTab === 'type-downtime' && activePointId === point.id"
+				>
 					<div
 						class="downtime-button mb-5"
 						@click="showDialogSimple(point.id, index)"
@@ -228,7 +239,10 @@
 							width="25"
 						></v-img>
 					</div>
-					<div v-if="problems_area.length" class="downtime-card__row">
+					<div v-if="tabContentLoading" class="text-center pa-4">
+						<v-progress-circular indeterminate color="#2d2d2d" />
+					</div>
+					<div v-else-if="problems_area.length" class="downtime-card__row">
 						<v-card
 							class="downtime-card"
 							v-for="(problem, ind) in problems_area"
@@ -288,7 +302,7 @@
 					</div>
 				</v-alert>
 
-				<v-alert v-if="showEmailList[index].value">
+				<v-alert v-if="activeTab === 'email-list' && activePointId === point.id">
 					<div class="d-flex align-center justify-end">
 						<v-btn text @click="isShowDialogAddEmail()">
 							<span class="mr-2">добавить email</span>
@@ -301,6 +315,8 @@
 					<v-data-table
 						:headers="headersEmailAdministration"
 						:items="emailList"
+						:loading="tabContentLoading"
+						loading-text="Загрузка..."
 						class="elevation-1 text-subtitle-2 ma-5 align-start"
 						no-data-text="Данные отсутствуют"
 						hide-default-footer
@@ -311,10 +327,12 @@
 					</v-data-table>
 				</v-alert>
 
-				<v-alert v-if="showDowntimeMailing[index].value">
+				<v-alert v-if="activeTab === 'downtime-mailing' && activePointId === point.id">
 					<v-data-table
 						:headers="headersDowntimeMailing"
 						:items="downtime_mailing_data"
+						:loading="tabContentLoading"
+						loading-text="Загрузка..."
 						class="elevation-1 text-subtitle-2 ma-5 align-start"
 						hide-default-footer
 						no-data-text="Данные отсутствуют"
@@ -346,7 +364,10 @@
 					</v-data-table>
 				</v-alert>
 
-				<v-alert v-if="showShiftWorkingHours[index].value" class="pa-5 ml-3 mb-2">
+				<v-alert
+					v-if="activeTab === 'shift-working-hours' && activePointId === point.id"
+					class="pa-5 ml-3 mb-2"
+				>
 					<div
 						v-if="hasSavedShiftWorkingHours && !shiftWorkingHoursEditing"
 						class="d-flex align-center flex-wrap"
@@ -693,6 +714,8 @@ export default {
 	},
 	data() {
 		return {
+			controlPointsLoading: true,
+			togglingPointId: null,
 			confrimDeleteDialog: false,
 			saveIdCP: null,
 			saveTitleCP: "",
@@ -736,10 +759,7 @@ export default {
 			options_list: [],
 			layout: {},
 			control_points: [],
-			showInputLine: [],
-			showProblems: [],
-			showListDefectsArea: [],
-			problemByAreaList: [],
+			tabContentLoading: false,
 
 			alert_message: "",
 			alert: false,
@@ -878,9 +898,6 @@ export default {
 				},
 			],
 			emailList: [],
-			showEmailList: [],
-			showDowntimeMailing: [],
-			showShiftWorkingHours: [],
 			shiftWorkingHoursValue: "",
 			shiftWorkingHoursEditing: false,
 			shiftWorkingHoursSaving: false,
@@ -1220,7 +1237,6 @@ export default {
 				)
 
 				this.showDefectsListByArea(this.activePointId, this.save_index)
-				this.showListDefectsArea[this.save_index].value = true
 
 				this.showSnackbar = true
 				this.backgroundSnackbarMessage = "success"
@@ -1272,8 +1288,12 @@ export default {
 				.catch(error => {
 					console.log(error)
 				})
+				.finally(() => {
+					this.tabContentLoading = false
+				})
 		},
-		async getControlPoints() {
+		async getControlPoints({ silent = false } = {}) {
+			if (!silent) this.controlPointsLoading = true
 			try {
 				const response = await httpServer.post(
 					"/andon/getControlPoinsByLayoutId",
@@ -1289,19 +1309,14 @@ export default {
 				this.initializeControlPoints(this.control_points)
 			} catch (error) {
 				console.error("Error fetching control points:", error)
+			} finally {
+				this.controlPointsLoading = false
 			}
 		},
 
 		initializeControlPoints(controlPoints) {
 			controlPoints.forEach(element => {
 				element.switch_value = element.status === "active"
-				this.showInputLine.push({ value: false })
-				this.showProblems.push({ value: false })
-				this.problemByAreaList.push({ value: false })
-				this.showListDefectsArea.push({ value: false })
-				this.showEmailList.push({ value: false })
-				this.showDowntimeMailing.push({ value: false })
-				this.showShiftWorkingHours.push({ value: false })
 			})
 		},
 		getAppsUsers() {
@@ -1317,21 +1332,12 @@ export default {
 				})
 		},
 
-		resetStates() {
-			this.showProblems.forEach(item => (item.value = false))
-			this.problemByAreaList.forEach(item => (item.value = false))
-			this.showListDefectsArea.forEach(item => (item.value = false))
-			this.showEmailList.forEach(item => (item.value = false))
-			this.showDowntimeMailing.forEach(item => (item.value = false))
-			this.showShiftWorkingHours.forEach(item => (item.value = false))
-		},
-
 		showProblemListByArea(id, index) {
-			this.resetStates()
 			this.activeTab = "type-downtime"
 			this.activePointId = id
 			this.save_index = index
-			this.showProblems[index].value = true
+			this.problems_area = []
+			this.tabContentLoading = true
 
 			httpServer
 				.post("/andon/getProblemListByArea", { point_id: id })
@@ -1339,24 +1345,24 @@ export default {
 					this.problems_area = res.data
 				})
 				.catch(error => console.log(error))
+				.finally(() => {
+					this.tabContentLoading = false
+				})
 		},
 		showAdminEmailList(id, index) {
 			this.activeTab = "email-list"
-			this.resetStates()
-			this.fetchEmailList(id)
-			this.showEmailList[index].value = true
 			this.activePointId = id
 			this.save_index = index
+			this.emailList = []
+			this.fetchEmailList(id)
 		},
 
 		showShiftWorkingHoursPanel(id, index) {
 			this.activeTab = "shift-working-hours"
-			this.resetStates()
 			const point = this.control_points.find(point => point.id === id)
 			this.shiftWorkingHoursValue =
 				point?.shift_working_hours != null ? String(point.shift_working_hours) : ""
 			this.shiftWorkingHoursEditing = false
-			this.showShiftWorkingHours[index].value = true
 			this.activePointId = id
 			this.save_index = index
 		},
@@ -1438,22 +1444,20 @@ export default {
 			this.selectedDefects = [...new Set(visibleDefects)]
 		},
 		showDefectsListByArea(id, index) {
-			this.resetStates()
 			this.activeTab = "types-downtime"
 			this.activePointId = id
 			this.save_index = index
-			this.showListDefectsArea[index].value = true
 
 			this.$store.dispatch("getDefectsArea/fetchDefectsArea", id)
 		},
 
 		showProblemByAreaList(id, index) {
-			this.resetStates()
 			this.activeTab = "responsible"
 			this.activePointId = id
 			this.save_id = id
 			this.save_index = index
-			this.problemByAreaList[index].value = true
+			this.problems_data = []
+			this.tabContentLoading = true
 
 			httpServer
 				.post("/andon/getProblemListByArea", { point_id: id })
@@ -1461,7 +1465,10 @@ export default {
 					this.problems_area = res.data
 					this.getResponsibleArea()
 				})
-				.catch(error => console.log(error))
+				.catch(error => {
+					console.log(error)
+					this.tabContentLoading = false
+				})
 		},
 
 		showDialogSimple(id, index) {
@@ -1515,7 +1522,7 @@ export default {
 					status: status,
 				})
 				.then(() => {
-					this.getControlPoints()
+					this.getControlPoints({ silent: true })
 
 					this.showSnackbar = true
 					this.backgroundSnackbarMessage = "success"
@@ -1561,40 +1568,31 @@ export default {
 			this.dialog = false
 			this.selectedUsers = []
 		},
-		switchValueToggle(id, status) {
-			this.filteredPoints.forEach(el => {
-				if (id == el.id) {
-					if (el.switch_value === false) {
-						status = "not_active"
-						this.switch_value = true
-					}
-					if (el.switch_value === true) {
-						status = "active"
-					}
-				}
-			})
-			let all_true = this.filteredPoints.every(el => el.switch_value === true)
-			if (all_true) {
-				this.switch_value = false
-			}
+		switchValueToggle(id, currentStatus) {
+			if (this.togglingPointId === id) return // запрос уже в процессе — игнорируем повторный клик
+
+			const newStatus = currentStatus === "active" ? "not_active" : "active"
+			this.togglingPointId = id
+
 			httpServer
 				.post("/andon/changePointStatus", {
 					id: id,
-					status: status,
+					status: newStatus,
 				})
 				.then(() => {
-					this.getControlPoints()
+					this.getControlPoints({ silent: true })
 					this.showSnackbar = true
 					this.backgroundSnackbarMessage = "success"
 					this.textSnackbarMessage = "Статус контрольной точки успешно изменен"
-
-					this.switch_value = true
 				})
 				.catch(() => {
 					this.showSnackbar = true
 					this.backgroundSnackbarMessage = "error"
 					this.textSnackbarMessage =
 						"Ошибка изменения статуса контрольной точки"
+				})
+				.finally(() => {
+					this.togglingPointId = null
 				})
 		},
 		confrimDelete(id, title) {
@@ -1612,7 +1610,7 @@ export default {
 					status: "delete",
 				})
 				.then(() => {
-					this.getControlPoints()
+					this.getControlPoints({ silent: true })
 
 					this.showSnackbar = true
 					this.backgroundSnackbarMessage = "success"
@@ -1676,11 +1674,6 @@ export default {
 
 					this.new_problem_title = ""
 					this.selectedUsers = []
-					this.control_points.forEach(element => {
-						this.showInputLine.push({
-							value: false,
-						})
-					})
 
 					this.showSnackbar = true
 					this.backgroundSnackbarMessage = "success"
@@ -1759,7 +1752,7 @@ export default {
 				)
 
 				this.$toast.success("Успешное изменение")
-				this.getControlPoints()
+				this.getControlPoints({ silent: true })
 			} catch (error) {
 				this.$toast.error("Ошибка изменения")
 			} finally {
@@ -1781,7 +1774,7 @@ export default {
 				)
 
 				this.$toast.success("Успешное изменение количества потоков")
-				this.getControlPoints()
+				this.getControlPoints({ silent: true })
 			} catch (error) {
 				this.$toast.error("Ошибка изменения количества потоков")
 			} finally {
@@ -1903,6 +1896,7 @@ export default {
 			const payload = {
 				area_id: id,
 			}
+			this.tabContentLoading = true
 			try {
 				const response = await httpServer.post(
 					"/andon/mailing_MW_get2area",
@@ -1911,6 +1905,8 @@ export default {
 				this.emailList = response.data.mailing_list
 			} catch (err) {
 				console.log(err)
+			} finally {
+				this.tabContentLoading = false
 			}
 		},
 		isShowDialogAddEmail() {
@@ -1952,19 +1948,21 @@ export default {
 			}
 		},
 		showDowntimeMailingList(id, index) {
-			this.resetStates()
 			this.activeTab = "downtime-mailing"
 			this.activePointId = id
 			this.save_index = index
-			this.showDowntimeMailing[index].value = true
+			this.downtime_mailing_data = []
 			this.fetchDowntimeMailingByArea(id)
 		},
 		async fetchDowntimeMailingByArea(areaId) {
+			this.tabContentLoading = true
 			try {
 				const response = await httpServer.post("/andon/downtimeMailingGetByArea", { area_id: areaId })
 				this.downtime_mailing_data = response.data
 			} catch (err) {
 				this.$toast.error("Ошибка загрузки рассылки простоев")
+			} finally {
+				this.tabContentLoading = false
 			}
 		},
 		showDialogAddDowntimeMailing(problemId) {
@@ -2098,7 +2096,7 @@ export default {
 }
 
 .card {
-	margin-bottom: 1rem;
+	margin-bottom: 0.5rem;
 }
 
 .card-title__item {
@@ -2124,11 +2122,11 @@ export default {
 
 	&__title {
 		color: #fff;
-		height: 70px;
+		height: 72px;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 400px;
+		width: 320px;
 		clip-path: polygon(0 0, 100% 0, 90% 100%, 0 100%);
 	}
 
@@ -2212,5 +2210,26 @@ export default {
 
 .not-active-card {
 	opacity: 0.6;
+}
+
+.switch-wrapper {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+}
+
+.switch-wrapper--loading {
+	pointer-events: none;
+}
+
+.switch-wrapper--loading .v-input--switch {
+	opacity: 0.35;
+}
+
+.switch-loader {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
 }
 </style>

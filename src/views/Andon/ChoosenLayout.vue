@@ -9,9 +9,33 @@
 				@load="onImageLoad"
 			/>
 
-			<div class="block-overlay">
-				<div v-for="index in 800" :key="index" class="grid-cell">
-					<div v-for="(station, idx) in stationsByBlock[index]" :key="idx" class="station-layer">
+			<div class="points-overlay">
+				<ControlPointMarker
+					v-for="station in loader_stations_func"
+					:key="station.id"
+					:x-percent="station.x_percent"
+					:y-percent="station.y_percent"
+					:draggable="canEditPositions && isEditMode"
+					class="station-layer"
+					:class="{ 'station-layer--edit-mode': canEditPositions && isEditMode }"
+					@drag="onStationDrag(station, $event)"
+				>
+					<div class="station-content">
+						<!-- Иконка со всплывающей подсказкой -->
+						<div class="status-icon-wrapper">
+							<v-tooltip bottom>
+								<template v-slot:activator="{ on, attrs }">
+									<img
+										v-bind="attrs"
+										v-on="on"
+										:src="getIconSrc(station.color)"
+										class="status-icon icon-red"
+									/>
+								</template>
+								<span>{{ station.area_title }}</span>
+							</v-tooltip>
+						</div>
+
 						<v-tooltip bottom v-if="station.color === 'red'">
 							<template v-slot:activator="{ on, attrs }">
 								<div
@@ -52,23 +76,8 @@
 								{{ station.area_title }}: {{ formatStationMessage(station.message) }}
 							</span>
 						</v-tooltip>
-
-						<!-- Иконка со всплывающей подсказкой -->
-						<div class="status-icon-wrapper">
-							<v-tooltip bottom>
-								<template v-slot:activator="{ on, attrs }">
-									<img
-										v-bind="attrs"
-										v-on="on"
-										:src="getIconSrc(station.color)"
-										class="status-icon icon-red"
-									/>
-								</template>
-								<span>{{ station.area_title }}</span>
-							</v-tooltip>
-						</div>
 					</div>
-				</div>
+				</ControlPointMarker>
 			</div>
 		</div>
 
@@ -169,21 +178,58 @@
 		>
 			<v-icon>mdi-arrow-left</v-icon>
 		</v-btn>
+
+		<v-btn
+			v-if="canEditPositions"
+			class="edit-mode-button"
+			fab
+			dark
+			small
+			:loading="isSavingPositions"
+			:disabled="isSavingPositions"
+			:color="isEditMode ? accentBackground : '#2d2d2d'"
+			@click="toggleEditMode"
+		>
+			<v-icon>{{ isEditMode ? "mdi-check" : "mdi-pencil" }}</v-icon>
+		</v-btn>
+
+		<div v-if="canEditPositions && isEditMode" class="edit-mode-hint">
+			Режим редактирования: перетащите точки мышью или пальцем
+		</div>
+
+		<div v-if="stationsLoading" class="stations-loading-hint">
+			<span class="stations-loading-hint__label">Загрузка контрольных точек…</span>
+			<div class="stations-loading-hint__bar">
+				<div
+					class="stations-loading-hint__bar-fill"
+					:style="{ width: loadingProgress + '%' }"
+				></div>
+			</div>
+			<span class="stations-loading-hint__percent">{{ loadingProgress }}%</span>
+		</div>
 	</div>
 </template>
 
 <script>
 import { httpServer } from "@/api/httpClient"
 import VueBarcode from "vue-barcode"
+import ControlPointMarker from "@/components/layoutInterface/ControlPointMarker.vue"
 import { baseUri } from "@/config/appEnv"
+import { accentBackground } from "@/constans/colors.js"
+import { mapState } from "vuex"
 
 export default {
 	name: "ChoosenLayout",
 	components: {
 		VueBarcode,
+		ControlPointMarker,
 	},
 	data() {
 		return {
+			accentBackground,
+			isEditMode: false,
+			isSavingPositions: false,
+			movedStationIds: new Set(),
 			fork_lift: false,
 			shcode: false,
 			model_info1: [],
@@ -202,6 +248,9 @@ export default {
 			layoutImageOriginal: null,
 			isImageLoaded: false,
 			loader_stations: [],
+			stationsLoading: true,
+			loadingProgress: 0,
+			fakeProgressInterval: null,
 			pollTimeoutId: null,
 			isActive: true,
 			abortController: null,
@@ -230,6 +279,10 @@ export default {
 		}
 	},
 	computed: {
+		...mapState("auth", ["role"]),
+		canEditPositions() {
+			return ["администратор", "менеджер"].includes(this.role)
+		},
 		isForkliftUser() {
 			const fullname =
 				this.$store.getters["auth/fullname"] ||
@@ -238,19 +291,14 @@ export default {
 				""
 			return fullname.toLowerCase().includes("погрузчик")
 		},
-		stationsByBlock() {
-			const map = {}
-			this.loader_stations.forEach(station => {
-				if (!map[station.block]) map[station.block] = []
-				map[station.block].push(station)
-			})
-			return map
-		},
 		routeName() {
 			return this.$route.name
 		},
 		loader_stations_func() {
-			return this.loader_stations
+			// точки без x_percent/y_percent (ещё не забэкфилены из старого block) не рендерим
+			return this.loader_stations.filter(
+				station => station.x_percent != null && station.y_percent != null
+			)
 		},
 		selectedMaterialName() {
 			return this.model_info1[0]?.materialname || ""
@@ -295,6 +343,7 @@ export default {
 	},
 	mounted() {
 		document.body.classList.add("andon-no-scroll")
+		this.startFakeProgress()
 		this.getLayoutImage()
 		this.getButtonsListByProduction()
 	},
@@ -304,6 +353,7 @@ export default {
 		if (this.pollTimeoutId) clearTimeout(this.pollTimeoutId)
 		if (this.articleSearchTimeoutId) clearTimeout(this.articleSearchTimeoutId)
 		if (this.abortController) this.abortController.abort()
+		if (this.fakeProgressInterval) clearInterval(this.fakeProgressInterval)
 	},
 	methods: {
 		normalizeForkliftResponse(payload) {
@@ -366,6 +416,24 @@ export default {
 			this.text_code = qrData || ""
 			this.shcode = Boolean(this.text_code)
 		},
+		// имитация прогресса загрузки точек — реального прогресса у одного POST-запроса
+		// нет, это чисто визуальная анимация, и она остаётся так даже после появления
+		// бэкенда — не временная затычка
+		startFakeProgress() {
+			this.loadingProgress = 0
+			this.fakeProgressInterval = setInterval(() => {
+				if (this.loadingProgress >= 90) return
+				const step = Math.max(1, (90 - this.loadingProgress) / 10)
+				this.loadingProgress = Math.min(90, Math.round(this.loadingProgress + step))
+			}, 200)
+		},
+		stopFakeProgress() {
+			if (this.fakeProgressInterval) {
+				clearInterval(this.fakeProgressInterval)
+				this.fakeProgressInterval = null
+			}
+			this.loadingProgress = 100
+		},
 		boardImageSrc(image, size = "small") {
 			const baseUrl = baseUri
 			if (image.startsWith("http")) return image
@@ -407,6 +475,8 @@ export default {
 						}
 					)
 					.then(response => {
+						// в режиме редактирования не затираем позиции, которые двигает пользователь
+						if (this.isEditMode) return
 						this.loader_stations = response.data
 						if (this.loader_stations.some(s => s.color === "red"))
 							this.soundClick()
@@ -417,6 +487,8 @@ export default {
 						}
 					})
 					.finally(() => {
+						this.stopFakeProgress()
+						this.stationsLoading = false
 						if (this.isActive) {
 							this.pollTimeoutId = setTimeout(() => {
 								if (this.isActive) this.getButtonsListByProduction()
@@ -435,6 +507,42 @@ export default {
 					}
 				})
 			})
+		},
+		onStationDrag(station, { xPercent, yPercent }) {
+			station.x_percent = xPercent
+			station.y_percent = yPercent
+			this.movedStationIds.add(station.id)
+		},
+		async toggleEditMode() {
+			if (this.isEditMode) {
+				await this.saveMovedStationPositions()
+			}
+			this.isEditMode = !this.isEditMode
+		},
+		async saveMovedStationPositions() {
+			if (this.movedStationIds.size === 0) return
+
+			this.isSavingPositions = true
+			try {
+				const idsToSave = [...this.movedStationIds]
+				await Promise.all(
+					idsToSave.map(id => {
+						const station = this.loader_stations.find(s => s.id === id)
+						if (!station) return Promise.resolve()
+						return httpServer.post("/andon/updateControlPointPosition", {
+							id: station.id,
+							x_percent: station.x_percent,
+							y_percent: station.y_percent,
+						})
+					})
+				)
+				this.movedStationIds.clear()
+				this.$toast.success("Расположение точек сохранено")
+			} catch (error) {
+				this.$toast.error("Ошибка сохранения расположения точек")
+			} finally {
+				this.isSavingPositions = false
+			}
 		},
 		getIconSrc(color) {
 			return (
@@ -485,42 +593,67 @@ export default {
 
 .layout-image {
 	position: absolute;
-	left: -10px;
+	left: 0;
 	right: 0;
 	bottom: 0;
 	top: 0;
 	height: 100vh;
 	width: 100%;
+	/* fill (растяжение без crop/letterbox) — единый режим для всех 4 компонентов
+	   с контрольными точками, чтобы x_percent/y_percent совпадали между редактором
+	   и вьювером на любом соотношении сторон экрана */
+	object-fit: fill;
 }
 
-.block-overlay {
+.points-overlay {
 	position: absolute;
 	top: 0;
 	left: 0;
 	width: 100%;
 	height: 100%;
-	display: grid;
-	grid-template-columns: repeat(40, 1fr);
-	grid-template-rows: repeat(20, 1fr);
 	pointer-events: auto;
-}
-
-.grid-cell {
-	position: relative;
-	width: 100%;
-	height: 100%;
-}
-
-.station-layer {
-	position: absolute;
-	top: 0;
-	left: 0;
-	width: 100%;
-	height: 100%;
 }
 
 .station-layer:hover {
 	z-index: 1000;
+}
+
+.station-layer--edit-mode::before,
+.station-layer--edit-mode::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 46px;
+	height: 46px;
+	border-radius: 50%;
+	pointer-events: none;
+}
+
+.station-layer--edit-mode::before {
+	transform: translate(-50%, -50%);
+	box-shadow: 0 0 0 3px rgba(113, 136, 150, 0.75), 0 0 10px 2px rgba(113, 136, 150, 0.55);
+}
+
+.station-layer--edit-mode::after {
+	border: 2px solid rgba(113, 136, 150, 0.65);
+	animation: edit-mode-pulse 1.8s ease-out infinite;
+}
+
+@keyframes edit-mode-pulse {
+	0% {
+		transform: translate(-50%, -50%) scale(0.85);
+		opacity: 0.9;
+	}
+	100% {
+		transform: translate(-50%, -50%) scale(1.5);
+		opacity: 0;
+	}
+}
+
+.station-content {
+	position: relative;
+	display: inline-block;
 }
 
 .problem-popup {
@@ -627,10 +760,7 @@ export default {
 }
 
 .status-icon-wrapper {
-	position: absolute;
-	top: 50%;
-	left: 50%;
-	transform: translate(-50%, -50%);
+	position: relative;
 	z-index: 5;
 	pointer-events: auto;
 }
@@ -654,6 +784,74 @@ export default {
 	top: 20px;
 	left: 20px;
 	z-index: 9999;
+}
+
+.edit-mode-button {
+	position: absolute;
+	top: 20px;
+	left: 76px;
+	z-index: 9999;
+}
+
+.edit-mode-hint {
+	position: fixed;
+	top: 20px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 9999;
+	background: rgba(113, 136, 150, 0.15);
+	border: 1px solid rgba(113, 136, 150, 0.55);
+	color: #fff;
+	padding: 6px 18px;
+	border-radius: 20px;
+	font-size: 13px;
+	font-weight: 600;
+	backdrop-filter: blur(4px);
+	pointer-events: none;
+	white-space: nowrap;
+}
+
+.stations-loading-hint {
+	position: fixed;
+	bottom: 24px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 9999;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	background: rgba(20, 20, 20, 0.45);
+	color: #fff;
+	padding: 10px 18px;
+	border-radius: 4px;
+	font-size: 12px;
+	font-weight: 600;
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	backdrop-filter: blur(14px);
+	-webkit-backdrop-filter: blur(14px);
+	box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+	pointer-events: none;
+	white-space: nowrap;
+}
+
+.stations-loading-hint__bar {
+	width: 100px;
+	height: 4px;
+	background: rgba(255, 255, 255, 0.2);
+	border-radius: 2px;
+	overflow: hidden;
+}
+
+.stations-loading-hint__bar-fill {
+	height: 100%;
+	background: rgba(255, 255, 255, 0.9);
+	transition: width 0.2s ease-out;
+}
+
+.stations-loading-hint__percent {
+	font-variant-numeric: tabular-nums;
+	min-width: 30px;
+	text-align: right;
 }
 
 .forklift-circle {

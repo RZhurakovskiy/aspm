@@ -1,5 +1,5 @@
 <template>
-	<v-card v-if="showListDefectsArea[index].value" class="pa-4">
+	<v-card v-if="isActive" class="pa-4">
 		<div class="d-flex align-center justify-end mb-4">
 			<template v-if="!isShowSettings">
 				<v-btn color="#718896" class="white--text mr-2" @click="enterTop16Mode">
@@ -308,8 +308,7 @@ export default {
 		SystemPreloader,
 	},
 	props: {
-		showListDefectsArea: { type: Array, required: true },
-		index: { type: Number, required: true },
+		isActive: { type: Boolean, required: true },
 		activePointId: { type: Number, default: null },
 	},
 	data() {

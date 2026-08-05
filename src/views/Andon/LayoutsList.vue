@@ -49,10 +49,18 @@
 
 					<v-sheet
 						height="40"
-						class="font-weight-bold pt-4 text-subtitle-1 d-flex align-center pr-3 pl-5 pb-5"
+						class="font-weight-bold text-subtitle-1 d-flex align-center pr-3 pl-5 py-2"
 					>
-						<div class="d-flex flex-grow-1 justify-space-between align-center">
-							<span class="mx-auto">{{ item.title }}</span>
+						<div
+							class="d-flex flex-grow-1 justify-space-between align-center"
+							style="min-width: 0"
+						>
+							<span
+								class="text-truncate"
+								:title="item.title"
+								style="min-width: 0; flex: 1 1 auto; text-align: center"
+								>{{ item.title }}</span
+							>
 							<div v-if="role != 'сотрудник' && role != 'наблюдатель'">
 								<v-img
 									class="cursot-pointer"
@@ -131,6 +139,8 @@
 								background-color="grey lighten-5"
 								dense
 								outlined
+								maxlength="26"
+								counter="26"
 							></v-text-field>
 						</v-col>
 					</v-row>
