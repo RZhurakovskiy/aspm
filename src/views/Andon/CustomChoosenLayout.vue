@@ -12,7 +12,7 @@
 		</v-btn>
 
 		<v-btn
-			v-if="isAdmin"
+			v-if="canEditPositions"
 			class="edit-mode-button"
 			fab
 			dark
@@ -25,7 +25,7 @@
 			<v-icon>{{ isEditMode ? "mdi-check" : "mdi-pencil" }}</v-icon>
 		</v-btn>
 
-		<div v-if="isAdmin && isEditMode" class="edit-mode-hint">
+		<div v-if="canEditPositions && isEditMode" class="edit-mode-hint">
 			Режим редактирования: перетащите точки мышью или пальцем
 		</div>
 
@@ -56,9 +56,9 @@
 					:key="station.id"
 					:x-percent="station.x_percent"
 					:y-percent="station.y_percent"
-					:draggable="isAdmin && isEditMode"
+					:draggable="canEditPositions && isEditMode"
 					class="station-layer"
-					:class="{ 'station-layer--edit-mode': isAdmin && isEditMode }"
+					:class="{ 'station-layer--edit-mode': canEditPositions && isEditMode }"
 					@drag="onStationDrag(station, $event)"
 				>
 					<div class="station-content">
@@ -209,8 +209,8 @@ export default {
 	},
 	computed: {
 		...mapState("auth", ["role"]),
-		isAdmin() {
-			return this.role === "администратор"
+		canEditPositions() {
+			return ["администратор", "менеджер"].includes(this.role)
 		},
 		routeName() {
 			return this.$route.name
