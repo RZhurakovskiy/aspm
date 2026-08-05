@@ -11,6 +11,35 @@
 			<v-icon>mdi-arrow-left</v-icon>
 		</v-btn>
 
+		<v-btn
+			v-if="isAdmin"
+			class="edit-mode-button"
+			fab
+			dark
+			small
+			:loading="isSavingPositions"
+			:disabled="isSavingPositions"
+			:color="isEditMode ? accentBackground : '#2d2d2d'"
+			@click="toggleEditMode"
+		>
+			<v-icon>{{ isEditMode ? "mdi-check" : "mdi-pencil" }}</v-icon>
+		</v-btn>
+
+		<div v-if="isAdmin && isEditMode" class="edit-mode-hint">
+			Режим редактирования: перетащите точки мышью или пальцем
+		</div>
+
+		<div v-if="stationsLoading" class="stations-loading-hint">
+			<span class="stations-loading-hint__label">Загрузка контрольных точек…</span>
+			<div class="stations-loading-hint__bar">
+				<div
+					class="stations-loading-hint__bar-fill"
+					:style="{ width: loadingProgress + '%' }"
+				></div>
+			</div>
+			<span class="stations-loading-hint__percent">{{ loadingProgress }}%</span>
+		</div>
+
 		<div class="layout-wrapper">
 			<img
 				v-if="layoutImage"
@@ -27,7 +56,10 @@
 					:key="station.id"
 					:x-percent="station.x_percent"
 					:y-percent="station.y_percent"
+					:draggable="isAdmin && isEditMode"
 					class="station-layer"
+					:class="{ 'station-layer--edit-mode': isAdmin && isEditMode }"
+					@drag="onStationDrag(station, $event)"
 				>
 					<div class="station-content">
 						<div
@@ -123,6 +155,8 @@
 import { httpServer } from "@/api/httpClient"
 import ControlPointMarker from "@/components/layoutInterface/ControlPointMarker.vue"
 import { baseUri } from "@/config/appEnv"
+import { accentBackground } from "@/constans/colors.js"
+import { mapState } from "vuex"
 
 export default {
 	name: "CustomChoosenLayout",
@@ -131,6 +165,10 @@ export default {
 	},
 	data() {
 		return {
+			accentBackground,
+			isEditMode: false,
+			isSavingPositions: false,
+			movedStationIds: new Set(),
 			filename: null,
 			layoutImage: null,
 			layoutImageSmall: null,
@@ -139,6 +177,9 @@ export default {
 			isImageLoaded: false,
 
 			loader_stations: [],
+			stationsLoading: true,
+			loadingProgress: 0,
+			fakeProgressInterval: null,
 			pollTimeoutId: null,
 			isActive: true,
 			abortController: null,
@@ -167,6 +208,10 @@ export default {
 		}
 	},
 	computed: {
+		...mapState("auth", ["role"]),
+		isAdmin() {
+			return this.role === "администратор"
+		},
 		routeName() {
 			return this.$route.name
 		},
@@ -179,6 +224,7 @@ export default {
 	},
 	mounted() {
 		document.body.classList.add("andon-no-scroll")
+		this.startFakeProgress()
 		this.getLayoutImage()
 		this.getButtonsListByProduction()
 	},
@@ -186,9 +232,28 @@ export default {
 		document.body.classList.remove("andon-no-scroll")
 		this.isActive = false
 		if (this.pollTimeoutId) clearTimeout(this.pollTimeoutId)
+		if (this.fakeProgressInterval) clearInterval(this.fakeProgressInterval)
 		if (this.abortController) this.abortController.abort()
 	},
 	methods: {
+		// имитация прогресса загрузки точек — реального прогресса у одного POST-запроса
+		// нет, это чисто визуальная анимация, и она остаётся так даже после появления
+		// бэкенда — не временная затычка
+		startFakeProgress() {
+			this.loadingProgress = 0
+			this.fakeProgressInterval = setInterval(() => {
+				if (this.loadingProgress >= 90) return
+				const step = Math.max(1, (90 - this.loadingProgress) / 10)
+				this.loadingProgress = Math.min(90, Math.round(this.loadingProgress + step))
+			}, 200)
+		},
+		stopFakeProgress() {
+			if (this.fakeProgressInterval) {
+				clearInterval(this.fakeProgressInterval)
+				this.fakeProgressInterval = null
+			}
+			this.loadingProgress = 100
+		},
 		boardImageSrc(image, size = "small") {
 			const baseUrl = baseUri
 			if (image.startsWith("http")) return image
@@ -264,6 +329,8 @@ export default {
 						}
 					)
 					.then(response => {
+						// в режиме редактирования не затираем позиции, которые двигает пользователь
+						if (this.isEditMode) return
 						this.loader_stations = response.data
 						const hasRed = this.loader_stations.some(s => s.color === "red")
 						if (hasRed) this.soundClick()
@@ -274,12 +341,51 @@ export default {
 						}
 					})
 					.finally(() => {
+						this.stopFakeProgress()
+						this.stationsLoading = false
 						if (this.isActive) {
 							this.pollTimeoutId = setTimeout(() => {
 								if (this.isActive) this.getButtonsListByProduction()
 							}, 10000)
 						}
 					})
+			}
+		},
+
+		onStationDrag(station, { xPercent, yPercent }) {
+			station.x_percent = xPercent
+			station.y_percent = yPercent
+			this.movedStationIds.add(station.id)
+		},
+		async toggleEditMode() {
+			if (this.isEditMode) {
+				await this.saveMovedStationPositions()
+			}
+			this.isEditMode = !this.isEditMode
+		},
+		async saveMovedStationPositions() {
+			if (this.movedStationIds.size === 0) return
+
+			this.isSavingPositions = true
+			try {
+				const idsToSave = [...this.movedStationIds]
+				await Promise.all(
+					idsToSave.map(id => {
+						const station = this.loader_stations.find(s => s.id === id)
+						if (!station) return Promise.resolve()
+						return httpServer.post("/andon/updateControlPointPosition_parent", {
+							id: station.id,
+							x_percent: station.x_percent,
+							y_percent: station.y_percent,
+						})
+					})
+				)
+				this.movedStationIds.clear()
+				this.$toast.success("Расположение точек сохранено")
+			} catch (error) {
+				this.$toast.error("Ошибка сохранения расположения точек")
+			} finally {
+				this.isSavingPositions = false
 			}
 		},
 
@@ -454,5 +560,106 @@ export default {
 	top: 20px;
 	left: 20px;
 	z-index: 9999;
+}
+
+.edit-mode-button {
+	position: absolute;
+	top: 20px;
+	left: 76px;
+	z-index: 9999;
+}
+
+.edit-mode-hint {
+	position: fixed;
+	top: 20px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 9999;
+	background: rgba(113, 136, 150, 0.15);
+	border: 1px solid rgba(113, 136, 150, 0.55);
+	color: #fff;
+	padding: 6px 18px;
+	border-radius: 20px;
+	font-size: 13px;
+	font-weight: 600;
+	backdrop-filter: blur(4px);
+	pointer-events: none;
+	white-space: nowrap;
+}
+
+.stations-loading-hint {
+	position: fixed;
+	bottom: 24px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 9999;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	background: rgba(20, 20, 20, 0.45);
+	color: #fff;
+	padding: 10px 18px;
+	border-radius: 4px;
+	font-size: 12px;
+	font-weight: 600;
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	backdrop-filter: blur(14px);
+	-webkit-backdrop-filter: blur(14px);
+	box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+	pointer-events: none;
+	white-space: nowrap;
+}
+
+.stations-loading-hint__bar {
+	width: 100px;
+	height: 4px;
+	background: rgba(255, 255, 255, 0.2);
+	border-radius: 2px;
+	overflow: hidden;
+}
+
+.stations-loading-hint__bar-fill {
+	height: 100%;
+	background: rgba(255, 255, 255, 0.9);
+	transition: width 0.2s ease-out;
+}
+
+.stations-loading-hint__percent {
+	font-variant-numeric: tabular-nums;
+	min-width: 30px;
+	text-align: right;
+}
+
+.station-layer--edit-mode::before,
+.station-layer--edit-mode::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 46px;
+	height: 46px;
+	border-radius: 50%;
+	pointer-events: none;
+}
+
+.station-layer--edit-mode::before {
+	transform: translate(-50%, -50%);
+	box-shadow: 0 0 0 3px rgba(113, 136, 150, 0.75), 0 0 10px 2px rgba(113, 136, 150, 0.55);
+}
+
+.station-layer--edit-mode::after {
+	border: 2px solid rgba(113, 136, 150, 0.65);
+	animation: edit-mode-pulse 1.8s ease-out infinite;
+}
+
+@keyframes edit-mode-pulse {
+	0% {
+		transform: translate(-50%, -50%) scale(0.85);
+		opacity: 0.9;
+	}
+	100% {
+		transform: translate(-50%, -50%) scale(1.5);
+		opacity: 0;
+	}
 }
 </style>
