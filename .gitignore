@@ -1,26 +1,46 @@
+# =============================
+# ОБЩИЕ
+# =============================
 .DS_Store
 node_modules/
+.pnpm-store/
+.build/
+/package-lock.json
 /dist
 /dist-*
 
-# local env files
-.env.local
-.env.*.local
+# jsdoc-выхлоп, генерится по `pnpm run docs` — не коммитим (руками написанное — в pc_andon_dev/frontend_docs)
+/docs
 
-# Log files
+# =============================
+# ENV
+# =============================
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# =============================
+# ТЕСТЫ
+# =============================
+/coverage
+cypress/videos/
+cypress/screenshots/
+
+# =============================
+# ЛОГИ
+# =============================
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# Testing
-/coverage
-cypress/videos/
-cypress/screenshots/
-
-# Editor directories and files
-.idea
-.vscode
+# =============================
+# РЕДАКТОРЫ
+# =============================
+.idea/
+.vscode/
+.claude/
 *.suo
 *.ntvs*
 *.njsproj

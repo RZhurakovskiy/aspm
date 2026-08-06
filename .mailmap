@@ -1,0 +1,15 @@
+# .mailmap — нормализует имена и email авторов в истории git.
+# Используется в git log, git shortlog, git blame.
+# Формат:
+#   Правильное Имя <правильный@email>  Старое Имя <старый@email>
+#   Правильное Имя <правильный@email>  <старый@email>
+#
+# Пример: человек коммитил с рабочего и личного email — склеиваем в одного:
+#   Ivan Petrov <ivan@company.com>  <ivan@gmail.com>
+#   Ivan Petrov <ivan@company.com>  Ivan <ivan@gmail.com>
+#
+# После изменения файла пересчитать shortlog:
+#   git shortlog -sn
+
+
+# НЕ ИСПОЛЬЗУЕТСЯ ПОСТО КАК НАПОМИНАНИЕ ЧТО ТАКАЯ ТЕХНОЛОГИЯ ЕСТЬ ЛОЛ КЕК

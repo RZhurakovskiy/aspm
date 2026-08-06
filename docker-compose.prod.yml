@@ -1,0 +1,14 @@
+name: andon_prodject
+
+services:
+  frontend:
+    image: andon-frontend-build:latest
+    container_name: andon-frontend
+    restart: "no"
+    environment:
+      BASE_URI: ${BASE_URI}
+      BASE_DOMAIN: ${BASE_DOMAIN}
+      BASE_LOCATION: ${BASE_LOCATION}
+      SIDEBAR_URL: ${SIDEBAR_URL}
+    volumes:
+      - /opt/pc_andon_frontend/dist:/output

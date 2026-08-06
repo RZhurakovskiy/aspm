@@ -34,13 +34,16 @@ src/
 
 ## Мультитенантность
 
-Приложение разворачивается на нескольких площадках (тенантах). Конфигурация каждой площадки лежит в `tenants/config.<TENANT>.js` и подключается в рантайме через `window.APP_CONFIG` — сборка одна на все тенанты, конфиг подставляется при деплое.
-
-Доступные тенанты: `BOR`, `JSS`, `KLG`, `PTRF`, `ALTA_NN`, `ALTA_SPB`, `_DEV` (локальная разработка).
+Приложение разворачивается на нескольких площадках (тенантах). Сборка одна на все площадки —
+рантайм-конфиг (`window.APP_CONFIG`) подставляется при деплое из переменных окружения.
 
 ### Как это работает
 
-`public/index.html` подключает `<script src="/config.js"></script>` — этот файл **не хранится в `public/`**, только шаблоны в `tenants/`. При production-сборке (`Dockerfile.prod`) нужный `config.<TENANT>.js` копируется в `config.js` на основании переменной `TENANT`.
+`public/index.html` подключает `<script src="/config.js"></script>` — этот файл **не хранится в
+репозитории**. В `docker-compose.prod.yml` контейнеру `frontend` передаются четыре переменные —
+`BASE_URI`, `BASE_DOMAIN`, `BASE_LOCATION`, `SIDEBAR_URL` — а `scripts/generate-config.sh` (см.
+`Dockerfile.prod`) собирает из них `config.js` при каждом запуске контейнера. Значения для каждой
+площадки — в `pc_andon_dev/DEPLOY_FRONT_ENV.md`.
 
 `src/config/appEnv.js` читает конфигурацию с приоритетом:
 
@@ -48,11 +51,8 @@ src/
 2. `process.env.VUE_APP_*` (значения из `.env.development` / `.env.production`)
 3. значения по умолчанию в коде
 
-Для локальной разработки `config.js` обычно не нужен — достаточно `.env.development`. Если требуется проверить именно рантайм-конфиг тенанта, скопировать нужный файл вручную:
-
-```powershell
-Copy-Item tenants\config._DEV.js public\config.js
-```
+Для локальной разработки `config.js` не нужен — достаточно `.env.development` (`VUE_APP_BASE_URI` и
+т.д.).
 
 ## Установка и запуск
 
@@ -101,7 +101,9 @@ pnpm docs   # генерация JSDoc в docs/
 ## Docker
 
 - `Dockerfile.dev` — dev-контейнер (`pnpm serve`, hot reload)
-- `Dockerfile.prod` — multi-stage prod-сборка; на выходе статика + `config.<TENANT>.js` нужного тенанта (переменная `TENANT` при сборке образа)
+- `Dockerfile.prod` — multi-stage prod-сборка; на выходе статика + `config.js`, собранный из
+  `BASE_URI`/`BASE_DOMAIN`/`BASE_LOCATION`/`SIDEBAR_URL` (`scripts/generate-config.sh`, значения — из
+  `docker-compose.prod.yml`)
 
 ## Примечание по стеку
 
