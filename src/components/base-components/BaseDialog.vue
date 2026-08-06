@@ -11,12 +11,13 @@
 		>
 			<div
 				class="modal-content"
-				:style="{
-					width: resolvedWidth,
-					maxWidth: resolvedMaxWidth,
+				:class="{
+					'modal-content--minimal': minimalHeader,
+					'modal-content--fullscreen': fullscreen,
 				}"
+				:style="fullscreen ? {} : { width: resolvedWidth, maxWidth: resolvedMaxWidth }"
 			>
-				<div class="modal-header d-flex align-center">
+				<div v-if="!minimalHeader" class="modal-header d-flex align-center">
 					<div class="modal-title">
 						<slot name="header"></slot>
 					</div>
@@ -38,7 +39,22 @@
 						</div>
 					</div>
 				</div>
-				<div v-if="$slots.default" class="modal-body">
+
+				<button
+					v-else-if="!hideCloseButton"
+					type="button"
+					class="close-button close-button--floating"
+					@click="close"
+					aria-label="Закрыть"
+				>
+					×
+				</button>
+
+				<div
+					v-if="$slots.default"
+					class="modal-body"
+					:class="{ 'modal-body--minimal': minimalHeader }"
+				>
 					<slot></slot>
 				</div>
 				<div v-if="$slots.footer" class="modal-footer">
@@ -66,6 +82,28 @@ export default {
 			type: [String, Number],
 			default: "1920px",
 		},
+		/**
+		 * Убирает тёмную плашку-заголовок, оставляя только плавающий крестик закрытия.
+		 */
+		minimalHeader: {
+			type: Boolean,
+			default: false,
+		},
+		/**
+		 * Диалог занимает весь вьюпорт (100vw × 100vh, без скруглений и внешних отступов).
+		 */
+		fullscreen: {
+			type: Boolean,
+			default: false,
+		},
+		/**
+		 * Работает только вместе с minimalHeader - убирает и плавающий крестик тоже.
+		 * Esc продолжает закрывать диалог в любом случае.
+		 */
+		hideCloseButton: {
+			type: Boolean,
+			default: false,
+		},
 	},
 
 	computed: {
@@ -88,6 +126,10 @@ export default {
 					}
 				})
 			}
+
+			if (this.fullscreen) {
+				document.body.classList.toggle("base-dialog-fullscreen-open", newVal)
+			}
 		},
 	},
 
@@ -98,10 +140,22 @@ export default {
 					this.$refs.dialog.focus()
 				}
 			})
+			if (this.fullscreen) {
+				document.body.classList.add("base-dialog-fullscreen-open")
+			}
+		}
+	},
+
+	beforeDestroy() {
+		if (this.fullscreen) {
+			document.body.classList.remove("base-dialog-fullscreen-open")
 		}
 	},
 
 	methods: {
+		/**
+		 * @returns {void}
+		 */
 		close() {
 			this.$emit("input", false)
 			this.$emit("closeDialog")
@@ -110,6 +164,12 @@ export default {
 }
 </script>
 
+<style>
+.base-dialog-fullscreen-open {
+	overflow: hidden;
+}
+</style>
+
 <style scoped>
 .base-dialog {
 	position: fixed;
@@ -117,7 +177,7 @@ export default {
 	left: 0;
 	width: 100vw;
 	height: 100vh;
-	z-index: 1000;
+	z-index: 20000;
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -135,6 +195,7 @@ export default {
 }
 
 .modal-content {
+	position: relative;
 	max-height: 90vh;
 	overflow: visible;
 	display: flex;
@@ -143,6 +204,20 @@ export default {
 	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 	background: #fff;
 	outline: none;
+}
+
+.modal-content--minimal {
+	border-radius: 8px;
+	overflow: hidden;
+}
+
+.modal-content--fullscreen {
+	width: 100vw;
+	height: 100vh;
+	max-width: 100vw;
+	max-height: 100vh;
+	border-radius: 0;
+	overflow: hidden;
 }
 
 .modal-header {
@@ -196,11 +271,34 @@ export default {
 	color: #aaa;
 }
 
+.close-button--floating {
+	position: absolute;
+	top: 18px;
+	right: 18px;
+	z-index: 20;
+	width: 34px;
+	height: 34px;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.55);
+	backdrop-filter: blur(2px);
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+	margin-bottom: 0;
+}
+
+.close-button--floating:hover {
+	background: rgba(0, 0, 0, 0.75);
+	color: #fff;
+}
+
 .modal-body {
 	flex: 1 1 auto;
 	min-height: 0;
 	padding: 16px;
 	overflow-y: auto;
+}
+
+.modal-body--minimal {
+	padding: 0;
 }
 
 .modal-footer {
