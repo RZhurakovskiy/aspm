@@ -17,7 +17,11 @@
 				}"
 				:style="fullscreen ? {} : { width: resolvedWidth, maxWidth: resolvedMaxWidth }"
 			>
-				<div v-if="!minimalHeader" class="modal-header d-flex align-center">
+				<div
+					v-if="!minimalHeader"
+					class="modal-header d-flex align-center"
+					:class="{ 'modal-header--compact': compactHeader }"
+				>
 					<div class="modal-title">
 						<slot name="header"></slot>
 					</div>
@@ -104,6 +108,14 @@ export default {
 			type: Boolean,
 			default: false,
 		},
+		/**
+		 * Уменьшает высоту и шрифт тёмной плашки-заголовка - для диалогов, где
+		 * заголовок не несёт много информации (например список/справочник).
+		 */
+		compactHeader: {
+			type: Boolean,
+			default: false,
+		},
 	},
 
 	computed: {
@@ -128,7 +140,7 @@ export default {
 			}
 
 			if (this.fullscreen) {
-				document.body.classList.toggle("base-dialog-fullscreen-open", newVal)
+				this.toggleFullscreenScrollLock(newVal)
 			}
 		},
 	},
@@ -141,18 +153,36 @@ export default {
 				}
 			})
 			if (this.fullscreen) {
-				document.body.classList.add("base-dialog-fullscreen-open")
+				this.toggleFullscreenScrollLock(true)
 			}
 		}
 	},
 
 	beforeDestroy() {
 		if (this.fullscreen) {
-			document.body.classList.remove("base-dialog-fullscreen-open")
+			this.toggleFullscreenScrollLock(false)
 		}
 	},
 
 	methods: {
+		/**
+		 * Блокирует/снимает блокировку скролла на время открытого fullscreen-диалога.
+		 * Класс вешается и на <body>, и на <html> — глобальный `html { overflow-x:
+		 * auto }` (src/styles/global.css) не даёт браузеру пробросить overflow с
+		 * <body> на вьюпорт (правило CSS-проброса срабатывает только пока overflow
+		 * у <html> не задан явно), поэтому одного only-body было недостаточно, чтобы
+		 * убрать полосу прокрутки позади диалога.
+		 * @param {boolean} isOpen
+		 * @returns {void}
+		 */
+		toggleFullscreenScrollLock(isOpen) {
+			document.body.classList.toggle("base-dialog-fullscreen-open", isOpen)
+			document.documentElement.classList.toggle(
+				"base-dialog-fullscreen-open",
+				isOpen
+			)
+		},
+
 		/**
 		 * @returns {void}
 		 */
@@ -231,6 +261,24 @@ export default {
 	border-top-right-radius: 4px;
 }
 
+.modal-header--compact {
+	padding: 10px 14px;
+}
+
+.modal-header--compact .modal-title {
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.modal-header--compact .close-button {
+	font-size: 18px;
+	margin-bottom: 2px;
+}
+
+.modal-header--compact .esc-hint {
+	font-size: 10px;
+}
+
 .modal-title {
 	flex: 1;
 	min-width: 0;
@@ -295,6 +343,14 @@ export default {
 	min-height: 0;
 	padding: 16px;
 	overflow-y: auto;
+}
+
+/* Fullscreen-содержимое (сейчас — картинка кастомного лейаута в
+   ControlPointAuditView.vue) всегда точно 100%×100% модалки — скроллить
+   там нечего, а overflow-y: auto из обычного режима иногда рисует
+   бесполезный скроллбар из-за субпиксельного округления. */
+.modal-content--fullscreen .modal-body {
+	overflow: hidden;
 }
 
 .modal-body--minimal {

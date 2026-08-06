@@ -353,6 +353,12 @@ export default {
 			isLoadingConfirmations: false,
 			page: 1,
 
+			/** Фильтр текущей WS-подписки на журнал - для отписки при уходе с экрана. */
+			currentAuditFilter: null,
+			/** Id таймеров ожидания открытия сокета при монтировании, см. subscribeWhenSocketOpen. */
+			socketOpenRetryIntervalId: null,
+			socketOpenRetryTimeoutId: null,
+
 			selectedStatus: null,
 			isStatusDropdownOpen: false,
 			statusFilterOptions: [
@@ -444,11 +450,47 @@ export default {
 	},
 	mounted() {
 		this.loadParentLayoutTitle()
-		this.loadConfirmations()
+		this.subscribeWhenSocketOpen()
 		document.addEventListener("click", this.handleOutsideClick)
 	},
 	beforeDestroy() {
 		document.removeEventListener("click", this.handleOutsideClick)
+		if (this.socketOpenRetryIntervalId) clearInterval(this.socketOpenRetryIntervalId)
+		if (this.socketOpenRetryTimeoutId) clearTimeout(this.socketOpenRetryTimeoutId)
+		this.unsubscribeFromAudit()
+	},
+	sockets: {
+		/**
+		 * WebSocket-соединение общее на всё приложение (см. src/utils/websocket.js) —
+		 * сюда прилетают события и от других экранов, поэтому реагируем только на своё
+		 * (`controlPointAudit`), остальное молча игнорируем.
+		 * @param {MessageEvent} event - сырое сообщение WebSocket, `data` — JSON-строка
+		 * @returns {void}
+		 */
+		onmessage(event) {
+			let message
+			try {
+				message = JSON.parse(event.data)
+			} catch (error) {
+				return
+			}
+
+			if (message.event === "controlPointAudit") {
+				this.applyAuditUpdate(message.data)
+			}
+		},
+
+		/**
+		 * Открытие (и переоткрытие после разрыва — `reconnection: true` в конфиге сокета)
+		 * WebSocket-соединения. Подписки живут на стороне сервера привязанными к
+		 * конкретному соединению — при реконнекте это технически новое соединение,
+		 * поэтому подписку нужно оформлять заново при каждом onopen, а не только один
+		 * раз в mounted.
+		 * @returns {void}
+		 */
+		onopen() {
+			this.subscribeToAudit()
+		},
 	},
 	methods: {
 		/**
@@ -488,26 +530,144 @@ export default {
 		},
 
 		/**
-		 * Загружает текущую страницу заявок этого кастомного лейаута с бэкенда —
-		 * пагинация и фильтр по статусу выполняются на сервере
-		 * (`POST /andon-control-point-audit/list`).
+		 * Собирает фильтр текущей страницы/статуса журнала — те же параметры, что раньше
+		 * уходили в REST `/andon-control-point-audit/list`, теперь это фильтр WS-подписки.
+		 * @returns {Object}
+		 */
+		buildAuditFilter() {
+			return {
+				parentLayoutId: this.$route.params.id,
+				status: this.selectedStatus || undefined,
+				page: this.page,
+				pageSize: PAGE_SIZE,
+			}
+		},
+
+		/**
+		 * Подписывается по WebSocket на текущую страницу/фильтр журнала заявок — замена
+		 * REST-поллинга (раньше — отдельный запрос при каждой смене страницы/фильтра) на
+		 * серверный поллинг с мгновенной рассылкой при появлении новых событий (заявка
+		 * подтверждена/отклонена/принудительно добавлена с любого другого экрана — без
+		 * перезагрузки страницы). Смена страницы/статуса — это просто повторная подписка:
+		 * сервер сам снимает предыдущий фильтр этого же события у клиента
+		 * (см. ws-subscriptions.js#subscribe).
+		 * @returns {void}
+		 */
+		subscribeToAudit() {
+			if (!this.$socket || this.$socket.readyState !== WebSocket.OPEN) return
+
+			this.currentAuditFilter = this.buildAuditFilter()
+			this.isLoadingConfirmations = true
+			this.$socket.sendObj({
+				action: "subscribe",
+				event: "controlPointAudit",
+				data: this.currentAuditFilter,
+			})
+		},
+
+		/**
+		 * Отписывается от текущей подписки на журнал при уходе с экрана.
+		 * @returns {void}
+		 */
+		unsubscribeFromAudit() {
+			if (!this.$socket || this.$socket.readyState !== WebSocket.OPEN || !this.currentAuditFilter) {
+				return
+			}
+
+			this.$socket.sendObj({
+				action: "unsubscribe",
+				event: "controlPointAudit",
+				data: this.currentAuditFilter,
+			})
+		},
+
+		/**
+		 * Ждёт, пока WebSocket-соединение реально откроется, и только тогда оформляет
+		 * первую подписку — тот же приём и то же обоснование, что в
+		 * CustomChoosenLayout.vue#subscribeWhenSocketOpen (гонка mounted()/onopen, если
+		 * JS-чанк этого роута уже в браузерном кэше).
+		 * @returns {void}
+		 */
+		subscribeWhenSocketOpen() {
+			if (this.$socket && this.$socket.readyState === WebSocket.OPEN) {
+				this.subscribeToAudit()
+				return
+			}
+
+			this.socketOpenRetryIntervalId = setInterval(() => {
+				if (!this.$socket || this.$socket.readyState !== WebSocket.OPEN) return
+
+				this.subscribeToAudit()
+				if (this.socketOpenRetryIntervalId) {
+					clearInterval(this.socketOpenRetryIntervalId)
+					this.socketOpenRetryIntervalId = null
+				}
+			}, 200)
+
+			this.socketOpenRetryTimeoutId = setTimeout(() => {
+				if (this.socketOpenRetryIntervalId) {
+					clearInterval(this.socketOpenRetryIntervalId)
+					this.socketOpenRetryIntervalId = null
+				}
+			}, 10000)
+		},
+
+		/**
+		 * Применяет пришедший по WebSocket список заявок текущей страницы/фильтра — тот же
+		 * формат, что раньше отдавал REST-эндпоинт `/andon-control-point-audit/list`.
+		 * Дополнительно обновляет уже развёрнутую хронологию заявок, чьи данные изменились
+		 * (см. refreshChangedExpandedTrails) — без этого разворачиваемая строка молча
+		 * показывала бы устаревшее «последнее событие» до ручного сворачивания/разворачивания.
+		 * @param {{ confirmations: Array<Object>, total: number }} data
+		 * @returns {void}
+		 */
+		applyAuditUpdate(data) {
+			const previousConfirmations = this.confirmations
+
+			this.confirmations = data.confirmations
+			this.totalConfirmations = data.total
+			this.isLoadingConfirmations = false
+
+			this.refreshChangedExpandedTrails(previousConfirmations, data.confirmations)
+		},
+
+		/**
+		 * Для уже развёрнутых строк, чьи данные реально изменились с прошлого обновления,
+		 * перезапрашивает хронологию заново — иначе после закрытия/повторного открытия
+		 * панели там осталась бы устаревшая версия из кэша trailByConfirmationId.
+		 * @param {Array<Object>} previousConfirmations
+		 * @param {Array<Object>} newConfirmations
+		 * @returns {void}
+		 */
+		refreshChangedExpandedTrails(previousConfirmations, newConfirmations) {
+			newConfirmations.forEach(confirmation => {
+				if (!this.isRowExpanded(confirmation.id)) return
+
+				const previous = previousConfirmations.find(item => item.id === confirmation.id)
+				if (previous && JSON.stringify(previous) === JSON.stringify(confirmation)) return
+
+				this.loadConfirmationTrail(confirmation.id)
+			})
+		},
+
+		/**
+		 * Загружает полную хронологию событий одной заявки и кладёт её в кэш
+		 * `trailByConfirmationId` — вынесено отдельно от toggleRowExpanded, чтобы этим же
+		 * запросом мог переиспользоваться refreshChangedExpandedTrails.
+		 * @param {number} confirmationId
 		 * @returns {Promise<void>}
 		 */
-		async loadConfirmations() {
-			this.isLoadingConfirmations = true
+		async loadConfirmationTrail(confirmationId) {
+			this.isLoadingTrailConfirmationId = confirmationId
 			try {
-				const response = await httpServer.post("/andon-control-point-audit/list", {
-					parentLayoutId: this.$route.params.id,
-					status: this.selectedStatus || undefined,
-					page: this.page,
-					pageSize: PAGE_SIZE,
+				const response = await httpServer.post("/andon-control-point-audit/trail", {
+					confirmation_id: confirmationId,
 				})
-				this.confirmations = response.data.confirmations
-				this.totalConfirmations = response.data.total
+				this.$set(this.trailByConfirmationId, confirmationId, response.data)
 			} catch (error) {
-				this.$toast.error("Ошибка загрузки журнала заявок")
+				this.$toast.error("Ошибка загрузки хронологии")
 			} finally {
-				this.isLoadingConfirmations = false
+				this.isLoadingTrailConfirmationId = null
 			}
 		},
 
@@ -541,7 +701,7 @@ export default {
 			this.selectedStatus = option.value
 			this.isStatusDropdownOpen = false
 			this.page = 1
-			this.loadConfirmations()
+			this.subscribeToAudit()
 		},
 
 		/**
@@ -552,7 +712,7 @@ export default {
 		goToPage(newPage) {
 			if (newPage < 1 || newPage > this.totalPages) return
 			this.page = newPage
-			this.loadConfirmations()
+			this.subscribeToAudit()
 		},
 
 		/**
@@ -585,17 +745,7 @@ export default {
 			this.expandedConfirmationIds = [...this.expandedConfirmationIds, confirmation.id]
 			if (this.trailByConfirmationId[confirmation.id]) return
 
-			this.isLoadingTrailConfirmationId = confirmation.id
-			try {
-				const response = await httpServer.post("/andon-control-point-audit/trail", {
-					confirmation_id: confirmation.id,
-				})
-				this.$set(this.trailByConfirmationId, confirmation.id, response.data)
-			} catch (error) {
-				this.$toast.error("Ошибка загрузки хронологии")
-			} finally {
-				this.isLoadingTrailConfirmationId = null
-			}
+			await this.loadConfirmationTrail(confirmation.id)
 		},
 
 		/**
@@ -727,8 +877,8 @@ export default {
 		 * Принудительно добавляет точку на кастомный лейаут в обход ранее принятой
 		 * рядовым пользователем отмены
 		 * (`POST /andon-control-point-audit/force-confirm`), на позицию, выбранную кликом
-		 * по картинке. После успеха перечитывает текущую страницу заявок, чтобы обновить
-		 * статус и последнее событие.
+		 * по картинке. После успеха переподписывается на журнал — это форсирует
+		 * немедленный повторный опрос сервера, не дожидаясь следующего цикла поллинга.
 		 * @returns {Promise<void>}
 		 */
 		async submitForceConfirm() {
@@ -746,7 +896,7 @@ export default {
 				this.$toast.success("Точка принудительно добавлена на кастомный лейаут")
 				this.isForceConfirmDialogOpen = false
 				this.$delete(this.trailByConfirmationId, this.forceConfirmTarget.id)
-				await this.loadConfirmations()
+				this.subscribeToAudit()
 			} catch (error) {
 				this.$toast.error("Ошибка принудительного добавления точки")
 			} finally {
@@ -1330,6 +1480,16 @@ export default {
 		word-break: keep-all;
 		max-width: 100%;
 		line-height: 1.3;
+	}
+}
+
+/* На больших экранах статус-бейджи чуть крупнее — тот же порог 1400px,
+   что и в NavigationToInterface.vue (подобран по факту: на 14" ноуте
+   должно оставаться компактно, увеличение — только на широких мониторах). */
+@media (min-width: 1400px) {
+	.status-badge {
+		padding: 5px 14px;
+		font-size: 0.85rem;
 	}
 }
 </style>

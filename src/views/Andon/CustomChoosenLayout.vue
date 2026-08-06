@@ -107,6 +107,18 @@
 				</ControlPointMarker>
 
 				<ControlPointMarker
+					v-for="pendingPlacement in pendingPlacements"
+					:key="`pending-placement-${pendingPlacement.areaId}`"
+					:x-percent="pendingPlacement.x_percent"
+					:y-percent="pendingPlacement.y_percent"
+				>
+					<div class="placement-pending-point">
+						<span class="placement-pending-point__dot"></span>
+						<span class="placement-pending-point__spinner"></span>
+					</div>
+				</ControlPointMarker>
+
+				<ControlPointMarker
 					v-for="station in loader_stations_func"
 					:key="station.id"
 					:x-percent="station.x_percent"
@@ -221,6 +233,15 @@ import { baseUri } from "@/config/appEnv"
 import { accentBackground, buttonCanselBackground } from "@/constans/colors.js"
 import { mapState } from "vuex"
 
+/**
+ * Сколько ждать появления только что сохранённой точки в WS-рассылке
+ * `customLayoutControlPoints`, прежде чем убрать «призрачный» маркер и без этого -
+ * запас в разы больше интервала опроса (5 сек, см. `websocket/config.js`), чтобы
+ * переживать пропущенный цикл, но не висеть вечно, если что-то пошло не так.
+ * @type {number}
+ */
+const PENDING_PLACEMENT_TIMEOUT_MS = 20000
+
 export default {
 	name: "CustomChoosenLayout",
 	components: {
@@ -258,6 +279,13 @@ export default {
 			/** Выбранная кликом позиция для placingConfirmation, ещё не отправленная на сервер. */
 			placementPreview: null,
 			isSavingPlacement: false,
+			/**
+			 * Точки, уже сохранённые на сервере (`confirm`), но ещё не пришедшие в
+			 * WS-рассылке `customLayoutControlPoints` - показываются «призрачным»
+			 * маркером со спиннером, пока не появится настоящая точка (или не истечёт
+			 * PENDING_PLACEMENT_TIMEOUT_MS). Элемент: { areaId, x_percent, y_percent, timeoutId }.
+			 */
+			pendingPlacements: [],
 			audios: [
 				{
 					name: "Аудио 1",
@@ -307,6 +335,7 @@ export default {
 		if (this.fakeProgressInterval) clearInterval(this.fakeProgressInterval)
 		if (this.socketOpenRetryIntervalId) clearInterval(this.socketOpenRetryIntervalId)
 		if (this.socketOpenRetryTimeoutId) clearTimeout(this.socketOpenRetryTimeoutId)
+		this.pendingPlacements.forEach(pendingPlacement => clearTimeout(pendingPlacement.timeoutId))
 		this.unsubscribeFromCustomLayoutControlPoints()
 		this.unsubscribeFromControlPointConfirmations()
 	},
@@ -509,6 +538,8 @@ export default {
 		 * Применяет пришедший по WebSocket список точек кастомного лейаута - тот же
 		 * формат, что раньше отдавал REST-эндпоинт getControlPoinsByLayoutIdWithColor_parent.
 		 * В режиме редактирования не затирает позиции, которые двигает пользователь.
+		 * Заодно убирает «призрачные» маркеры уже сохранённых точек, которые теперь
+		 * пришли по-настоящему (см. pendingPlacements).
 		 * @param {Array<Object>} controlPoints
 		 * @returns {void}
 		 */
@@ -522,6 +553,13 @@ export default {
 			if (this.stationsLoading) {
 				this.stopFakeProgress()
 				this.stationsLoading = false
+			}
+
+			if (this.pendingPlacements.length > 0) {
+				const arrivedAreaIds = new Set(controlPoints.map(station => station.area_id))
+				this.pendingPlacements
+					.filter(pendingPlacement => arrivedAreaIds.has(pendingPlacement.areaId))
+					.forEach(pendingPlacement => this.removePendingPlacement(pendingPlacement.areaId))
 			}
 		},
 
@@ -612,21 +650,27 @@ export default {
 		/**
 		 * Отправляет выбранную позицию на сервер — точка окончательно сохраняется на
 		 * кастомном лейауте (Backend-сервис confirm,
-		 * `POST /andon/controlPointConfirmations/confirm`).
+		 * `POST /andon/controlPointConfirmations/confirm`). До прихода настоящей точки
+		 * по WebSocket на её месте остаётся «призрачный» маркер со спиннером
+		 * (см. addPendingPlacement).
 		 * @returns {Promise<void>}
 		 */
 		async savePlacement() {
 			if (!this.placingConfirmation || !this.placementPreview) return
 
+			const areaId = this.placingConfirmation.area_id
+			const position = this.placementPreview
+
 			this.isSavingPlacement = true
 			try {
 				await httpServer.post("/andon/controlPointConfirmations/confirm", {
 					id: this.placingConfirmation.id,
-					x_percent: this.placementPreview.x_percent,
-					y_percent: this.placementPreview.y_percent,
+					x_percent: position.x_percent,
+					y_percent: position.y_percent,
 				})
 				this.handleConfirmationResolved(this.placingConfirmation.id)
 				this.$toast.success("Точка добавлена на кастомный лейаут")
+				this.addPendingPlacement(areaId, position)
 				this.placingConfirmation = null
 				this.placementPreview = null
 			} catch (error) {
@@ -634,6 +678,47 @@ export default {
 			} finally {
 				this.isSavingPlacement = false
 			}
+		},
+
+		/**
+		 * Заводит «призрачный» маркер уже сохранённой точки на месте клика - до её
+		 * появления в WS-рассылке (applyCustomLayoutControlPoints) или истечения
+		 * PENDING_PLACEMENT_TIMEOUT_MS, смотря что раньше.
+		 * @param {number} areaId
+		 * @param {{ x_percent: number, y_percent: number }} position
+		 * @returns {void}
+		 */
+		addPendingPlacement(areaId, position) {
+			const timeoutId = setTimeout(() => {
+				this.removePendingPlacement(areaId)
+			}, PENDING_PLACEMENT_TIMEOUT_MS)
+
+			this.pendingPlacements = [
+				...this.pendingPlacements,
+				{
+					areaId,
+					x_percent: position.x_percent,
+					y_percent: position.y_percent,
+					timeoutId,
+				},
+			]
+		},
+
+		/**
+		 * Убирает «призрачный» маркер точки по id участка-источника.
+		 * @param {number} areaId
+		 * @returns {void}
+		 */
+		removePendingPlacement(areaId) {
+			const pendingPlacement = this.pendingPlacements.find(
+				candidate => candidate.areaId === areaId
+			)
+			if (!pendingPlacement) return
+
+			clearTimeout(pendingPlacement.timeoutId)
+			this.pendingPlacements = this.pendingPlacements.filter(
+				candidate => candidate.areaId !== areaId
+			)
 		},
 
 		/**
@@ -937,6 +1022,41 @@ export default {
 	border: 2px solid #fff;
 	box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
 	pointer-events: none;
+}
+
+.placement-pending-point {
+	position: relative;
+	width: 14px;
+	height: 14px;
+	pointer-events: none;
+}
+
+.placement-pending-point__dot {
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	background: #4caf50;
+	border: 2px solid #fff;
+	box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
+	opacity: 0.85;
+}
+
+.placement-pending-point__spinner {
+	position: absolute;
+	top: -7px;
+	left: -7px;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	border: 2px solid rgba(255, 255, 255, 0.35);
+	border-top-color: #fff;
+	animation: placement-pending-spin 0.8s linear infinite;
+}
+
+@keyframes placement-pending-spin {
+	to {
+		transform: rotate(360deg);
+	}
 }
 
 .stations-loading-hint {

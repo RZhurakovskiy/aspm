@@ -181,7 +181,9 @@ export default {
 }
 .burger-button {
   position: absolute;
-  top: 20px;
+  /* Центр по вертикали в компактном баре NavigationToInterface.vue
+     (высота 52px): (52px - 38px) / 2 = 7px. */
+  top: 7px;
   left: 15px;
   width: 38px;
   height: 38px;
