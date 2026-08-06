@@ -411,4 +411,60 @@ export default {
 	color: #2d2d2d;
 	border: 1px solid #b0b0b0;
 }
+
+/*
+ * На небольших планшетах горизонтальный ряд из фиксированных блоков (пункт 27-29) не помещается
+ * и переносится вразнобой — отдельные блоки переносятся каждый на свою строку, карточка действия
+ * обрезается по ширине, а «ЗАВЕРШЁННЫЕ МОДЕЛИ» (с `margin-left: auto`) «отрывается» и уезжает к
+ * правому краю в одиночестве.
+ *
+ * Первая версия этой правки (пункт 32) сворачивала всё в один вертикальный столбец — но
+ * большинство целевых планшетов 7-дюймовые: у них в landscape вполне достаточно ширины, а вот
+ * высота экрана в дефиците, и пять полноширинных строк подряд «съедали» слишком много места
+ * (пункт 34). Поэтому вместо одной колонки — сетка 2×2 (участок/смена + текущая модель, затем
+ * следующая модель + кнопка старта/завершения), и только кнопка «ЗАВЕРШЁННЫЕ МОДЕЛИ» отдельной
+ * строкой на всю ширину — итого 3 строки вместо 5, при этом обе колонки используются.
+ */
+@media (max-width: 1024px) {
+	.work-batch-panel {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 10px;
+	}
+
+	.work-batch-panel__blocks {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 8px 16px;
+		width: 100%;
+	}
+
+	.work-batch-panel__block {
+		flex-basis: auto;
+		min-width: 0;
+		width: auto;
+		border-left: none;
+		padding: 0;
+	}
+
+	.work-batch-panel__block--shift,
+	.work-batch-panel__block--model {
+		flex-basis: auto;
+		min-width: 0;
+	}
+
+	.work-batch-panel__block--action {
+		flex-basis: auto;
+		min-width: 0;
+	}
+
+	.work-batch-panel__actions {
+		margin-left: 0;
+		width: 100%;
+	}
+
+	.work-batch-panel__actions .pp-button {
+		width: 100%;
+	}
+}
 </style>
