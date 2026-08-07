@@ -124,13 +124,16 @@ an SSH tunnel first: `ssh -L 20007:localhost:20007 user@10.25.9.65`.
   registry-tagged local aliases (the un-prefixed `andon-frontend-build:<VERSION>` build tag stays) —
   run this on the prod server
 - `make load-local` — same, but to `REGISTRY_LOCAL` — run this from a dev laptop (needs the SSH tunnel above)
-- `make prod` — `docker compose -f docker-compose.prod.yml pull` then `up -d --force-recreate` (pulls
-  `latest` from `REGISTRY_PROD`) — run this on the prod server
-- `make deploy` — `load` + `prod` (on the prod server)
+- `make prod-mgc` / `make prod-bor` — `docker compose -f docker-compose.prod.yml pull` then
+  `up -d --force-recreate` (pulls `latest` from `REGISTRY_PROD`) — run this on the prod server. The
+  frontend image is tenant-agnostic (same `dist` for every site, `config.js` is generated from
+  `BASE_URI`/etc. at container start — see below), so `prod-bor` is just an alias for `prod-mgc`; both
+  names exist only to match `pc_andon_backend`'s `mgc`/`bor` split.
+- `make deploy-mgc` / `make deploy-bor` — `load` + the matching `prod-*` (on the prod server)
 
 No tarball/`docker save`/`.build/` step anymore — the image travels through the registry instead.
 
-Deploying both frontend and backend means running `make deploy` in each repo separately (see
+Deploying both frontend and backend means running `make deploy-<mgc|bor>` in each repo separately (see
 `pc_andon_backend/CLAUDE.md`).
 
 ## Coding & Commit Conventions

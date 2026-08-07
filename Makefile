@@ -12,15 +12,16 @@ ifeq ($(OS),Windows_NT)
     SHELL := sh
 endif
 
-.PHONY: build load load-local prod deploy help
+.PHONY: build load load-local prod-mgc prod-bor deploy-mgc deploy-bor help
 
 help:
 	@echo Usage:
 	@echo "  make build       -- docker compose build, image tagged $(IMAGE):VERSION (from package.json)"
 	@echo "  make load        -- tag + push to REGISTRY_PROD ($(REGISTRY_PROD)) -- run on the prod server"
 	@echo "  make load-local  -- tag + push to REGISTRY_LOCAL ($(REGISTRY_LOCAL)) -- run from a dev laptop, needs SSH tunnel to prod on :20007"
-	@echo "  make prod        -- docker pull $(REGISTRY_PROD)/$(IMAGE):latest, start frontend prod stack -- run on the prod server"
-	@echo "  make deploy      -- load + prod (on prod server)"
+	@echo "  make prod-mgc    -- docker pull $(REGISTRY_PROD)/$(IMAGE):latest, start frontend prod stack -- run on the prod server (prod-bor is the same, one image for all tenants)"
+	@echo "  make deploy-mgc  -- load + prod-mgc (on prod server)"
+	@echo "  make deploy-bor  -- load + prod-bor (on prod server)"
 	@echo   -- backend is separate, its own make build/deploy in pc_andon_backend
 
 build:
@@ -41,10 +42,13 @@ load:
 load-local: REGISTRY := $(REGISTRY_LOCAL)
 load-local: load
 
-prod:
+prod-mgc:
 	@echo -- Pulling latest and starting prod stack: frontend
 	REGISTRY=$(REGISTRY) docker compose -f docker-compose.prod.yml pull frontend
 	REGISTRY=$(REGISTRY) docker compose -f docker-compose.prod.yml up -d --force-recreate
 	@echo -- Stack is up.
 
-deploy: load prod
+prod-bor: prod-mgc
+
+deploy-mgc: load prod-mgc
+deploy-bor: load prod-bor
