@@ -11,4 +11,4 @@ services:
       BASE_LOCATION: ${BASE_LOCATION}
       SIDEBAR_URL: ${SIDEBAR_URL}
     volumes:
-      - /opt/pc_andon_frontend/dist:/output
+      - ./dist:/output

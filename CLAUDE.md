@@ -93,7 +93,7 @@ Two compose files, both here (none in `pc_andon_dev`):
 | File | Purpose |
 |------|---------|
 | `docker-compose.build.yml` | Builds `frontend-build` via `Dockerfile.prod` |
-| `docker-compose.prod.yml` | One-shot `frontend` service: copies built `dist` + tenant config to the host (`/opt/pc_andon_frontend/dist:/output`), then exits. No `profiles:` — always runs on `up` |
+| `docker-compose.prod.yml` | One-shot `frontend` service: copies built `dist` + tenant config to the host (`./dist:/output`, relative to this repo's own checkout — resolves to `/opt/andon/pc_andon_frontend/dist` on the prod server), then exits. No `profiles:` — always runs on `up` |
 
 `Dockerfile.prod` is shared with whatever process builds the prod image on the actual build server —
 that process `git clone`s this same repo directly (flat, same layout as local; no monorepo wrapping
