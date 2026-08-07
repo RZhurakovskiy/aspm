@@ -13,89 +13,33 @@
 				<LayoutCard
 					v-for="(item, index) in parent_layouts"
 					:key="index"
-				>
-					<v-sheet color="#D5CABB" class="pa-2 pb-0 elevation-2">
-						<v-img
-							:src="boardImageSrc(item.path)"
-							style="border-radius: 20px; height: 200px"
-							:id="'id' + index"
-							class="text-left"
-							@click="goToLayout(item.id)"
-						></v-img>
-					</v-sheet>
-
-					<v-sheet
-						height="40"
-						class="font-weight-bold pt-4 d-flex text-subtitle-1 align-center pr-3 pl-5 pb-5"
-					>
-						<div class="d-flex flex-grow-1 justify-space-between align-center">
-							<span class="mx-auto">{{ item.title }}</span>
-
-							<div>
-								<v-img
-									class="cursot-pointer"
-									width="25"
-									height="25"
-									@click="editLayout(item.id, index)"
-									src="../../../public/mgc/icons/square-edit-outline.png"
-								></v-img>
-							</div>
-						</div>
-					</v-sheet>
-
-					<v-row dense v-if="role != 'сотрудник'">
-						<v-col class="px-4">
-							<v-btn
-								v-if="role != 'сотрудник'"
-								width="100%"
-								:style="{ backgroundColor: accentBackground }"
-								class="white--text mb-1"
-								small
-								@click="goToLayout(item.id)"
-								>Просмотр</v-btn
-							>
-						</v-col>
-					</v-row>
-					<v-row dense v-if="role != 'сотрудник' && role != 'наблюдатель'">
-						<v-col class="px-4">
-							<v-btn
-								v-if="role != 'сотрудник' && role != 'наблюдатель'"
-								width="100%"
-								:style="{ backgroundColor: accentBackground }"
-								class="white--text mb-1"
-								small
-								@click="goToControlPoints(item.id)"
-								>Перечень ИТ
-							</v-btn>
-						</v-col>
-					</v-row>
-					<v-row dense v-if="role != 'наблюдатель'">
-						<v-col class="px-4">
-							<v-btn
-								v-if="role != 'наблюдатель'"
-								width="100%"
-								:style="{ backgroundColor: accentBackground }"
-								class="white--text mb-1"
-								small
-								@click="goToSettingInformation(item.id)"
-								>Настройка ИТ</v-btn
-							>
-						</v-col>
-					</v-row>
-					<v-row dense v-if="role != 'сотрудник' && role != 'наблюдатель'" class="pb-3">
-						<v-col class="px-4">
-							<v-btn
-								v-if="role != 'сотрудник' && role != 'наблюдатель'"
-								width="100%"
-								:style="{ backgroundColor: accentBackground }"
-								class="white--text"
-								small
-								@click="goToControlPointAudit(item.id)"
-								>Аудит подтверждений</v-btn
-							>
-						</v-col>
-					</v-row>
-				</v-card>
+					:image-src="boardImageSrc(item.path)"
+					:title="item.title"
+					:actions="[
+						{
+							label: 'Просмотр',
+							visible: role != 'сотрудник',
+							handler: () => goToLayout(item.id),
+						},
+						{
+							label: 'Перечень ИТ',
+							visible: role != 'сотрудник' && role != 'наблюдатель',
+							handler: () => goToControlPoints(item.id),
+						},
+						{
+							label: 'Настройка ИТ',
+							visible: role != 'наблюдатель',
+							handler: () => goToSettingInformation(item.id),
+						},
+						{
+							label: 'Аудит подтверждений',
+							visible: role != 'сотрудник' && role != 'наблюдатель',
+							handler: () => goToControlPointAudit(item.id),
+						},
+					]"
+					@image-click="goToLayout(item.id)"
+					@edit="editLayout(item.id, index)"
+				/>
 			</div>
 		</v-card>
 

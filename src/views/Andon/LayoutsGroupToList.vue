@@ -3,42 +3,17 @@
     <v-row dense>
       <v-col class="text-uppercase mt-2">
         <div class="pa-3">
-          <v-row dense>
-            <v-col cols="1">
-              <v-btn class="text-caption" text @click="$router.go(-1)">
-                &lt; &lt; вернуться</v-btn
-              >
-            </v-col>
-            <v-col cols="11" class="text-left pl-10 pt-2">
-              <v-sheet
-                class="white--text elevation-2 pl-2 mb-5"
-                color="#2D2D2D"
-                rounded="lg"
-              >
-                <h4>Перечень информационных табло</h4>
-              </v-sheet>
-            </v-col>
-          </v-row>
+          <PageHeader title="Перечень информационных табло">
+            <template #actions>
+              <AddButton
+                v-if="role != 'сотрудник' && role != 'наблюдатель'"
+                label="Добавить лейаут"
+                @click="isAddLayoutDialogOpen = true"
+              />
+            </template>
+          </PageHeader>
 
-          <v-btn
-            v-if="role != 'сотрудник' && role != 'наблюдатель'"
-            @click="isAddLayoutDialogOpen = true"
-            text
-            class="d-flex align-content-space-around ml-auto mb-5"
-          >
-            <span>Добавить лейаут</span>
-            <v-img
-              src="../../../public/icon-project/add-downtime-icon.svg"
-              width="25"
-              class="ml-5"
-            ></v-img>
-          </v-btn>
-
-          <PageMessage
-            message="Список пуст"
-            class="red--text font-weight-bold"
-            v-if="!children.length"
-          />
+          <EmptyState message="Список пуст" v-if="!children.length" />
 
           <div class="cards-grid">
             <LayoutCard
@@ -148,10 +123,12 @@
     </v-snackbar>
   </div>
 </template>
-W
 
 <script>
-import PageMessage from "@/components/general-ui/PageMessage.vue";
+import EmptyState from "@/components/general-ui/EmptyState.vue";
+import LayoutCard from "@/components/general-ui/LayoutCard.vue";
+import PageHeader from "@/components/general-ui/PageHeader.vue";
+import AddButton from "@/components/general-ui/AddButton.vue";
 import AddLayoutToGroupDialog from "@/components/layoutsGroup/AddLayoutToGroupDialog.vue";
 
 import { httpServer } from "@/api/httpClient";
@@ -165,7 +142,10 @@ import { mapState } from "vuex";
 
 export default {
   components: {
-    PageMessage,
+    EmptyState,
+    LayoutCard,
+    PageHeader,
+    AddButton,
     AddLayoutToGroupDialog,
   },
   data() {
