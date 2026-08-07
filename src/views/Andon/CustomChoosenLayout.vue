@@ -142,6 +142,9 @@
 										</span>
 									</div>
 								</div>
+								<div v-if="station.area_title" class="popup-area-title">
+									{{ station.area_title }}
+								</div>
 								<div class="downtime-static">
 									{{
 										Math.floor(
@@ -151,6 +154,14 @@
 									мин.
 								</div>
 							</div>
+							<button
+								type="button"
+								class="popup-goto-button"
+								title="Открыть участок в новой вкладке"
+								@click.stop="goToWorkplace(station)"
+							>
+								<v-icon size="12" color="white">mdi-open-in-new</v-icon>
+							</button>
 						</div>
 
 						<div v-if="station.color === 'red'">
@@ -229,7 +240,7 @@
 import { httpServer } from "@/api/httpClient"
 import ControlPointMarker from "@/components/layoutInterface/ControlPointMarker.vue"
 import PendingControlPointConfirmationsPanel from "@/components/layoutInterface/PendingControlPointConfirmationsPanel.vue"
-import { baseUri } from "@/config/appEnv"
+import { baseUri, BASE_LOCATION } from "@/config/appEnv"
 import { accentBackground, buttonCanselBackground } from "@/constans/colors.js"
 import { mapState } from "vuex"
 
@@ -339,12 +350,61 @@ export default {
 		this.unsubscribeFromCustomLayoutControlPoints()
 		this.unsubscribeFromControlPointConfirmations()
 	},
+	/**
+	 * Роут `/LayoutsGroup/CustomChoosenLayout/:id` использует один и тот же экземпляр
+	 * компонента при смене `:id` (это одна и та же route-запись, Vue Router по
+	 * умолчанию не пересоздаёт для неё компонент) - mounted()/beforeDestroy() при этом
+	 * НЕ срабатывают повторно. Без этого хука WS-подписка и картинка молча оставались
+	 * бы привязанными к старому лейауту - на экране показывались бы чужие точки и
+	 * простои того лейаута, с которого ушли (баг: точки старого лейаута видны на
+	 * новом сразу после перехода).
+	 * @param {import('vue-router').Route} to
+	 * @param {import('vue-router').Route} from
+	 * @param {Function} next
+	 * @returns {void}
+	 */
+	beforeRouteUpdate(to, from, next) {
+		if (to.params.id === from.params.id) {
+			next()
+			return
+		}
+
+		this.unsubscribeFromCustomLayoutControlPoints(from.params.id)
+		this.unsubscribeFromControlPointConfirmations(from.params.id)
+
+		this.pendingPlacements.forEach(pendingPlacement => clearTimeout(pendingPlacement.timeoutId))
+		this.pendingPlacements = []
+		this.loader_stations = []
+		this.stationsLoading = true
+		this.layoutImage = null
+		this.layoutImageSmall = null
+		this.layoutImageMedium = null
+		this.layoutImageOriginal = null
+		this.pendingConfirmations = []
+		this.isEditMode = false
+		this.movedStationIds = new Set()
+		this.placingConfirmation = null
+		this.placementPreview = null
+
+		this.startFakeProgress()
+		this.getLayoutImage(to.params.id)
+		this.subscribeToCustomLayoutControlPoints(to.params.id)
+		if (this.canEditPositions) {
+			this.subscribeToControlPointConfirmations(to.params.id)
+		}
+
+		next()
+	},
 	sockets: {
 		/**
 		 * WebSocket-соединение общее на всё приложение (см. src/utils/websocket.js) —
 		 * сюда прилетают события и от других экранов, поэтому реагируем только на свои
 		 * (`customLayoutControlPoints`/`controlPointConfirmations`), остальное молча
-		 * игнорируем.
+		 * игнорируем. Дополнительно сверяем `message.filter.parentLayoutId` с текущим
+		 * `$route.params.id` - защита от редкой гонки при смене лейаута (сообщение по
+		 * старому фильтру ещё летит, когда подписка уже переоформлена на новый), чтобы
+		 * данные чужого лейаута точно не попали на экран, даже если что-то в подписках
+		 * пошло не по плану.
 		 * @param {MessageEvent} event - сырое сообщение WebSocket, `data` — JSON-строка
 		 * @returns {void}
 		 */
@@ -356,9 +416,14 @@ export default {
 				return
 			}
 
+			const isForThisLayout =
+				String(message.filter?.parentLayoutId) === String(this.$route.params.id)
+
 			if (message.event === "customLayoutControlPoints") {
+				if (!isForThisLayout) return
 				this.applyCustomLayoutControlPoints(message.data)
 			} else if (message.event === "controlPointConfirmations") {
+				if (!isForThisLayout) return
 				this.pendingConfirmations = message.data
 			}
 		},
@@ -410,11 +475,11 @@ export default {
 			return `${baseUrl}/api/files/images/layouts/${filename}?size=${size}`
 		},
 
-		async getLayoutImage() {
+		async getLayoutImage(parentLayoutId = this.$route.params.id) {
 			if (this.routeName === "CustomChoosenLayout") {
 				try {
 					const res = await httpServer.post("/andon/getImageGroup", {
-						id: this.$route.params.id,
+						id: parentLayoutId,
 					})
 					const filename = res.data.path
 					this.filename = filename
@@ -508,13 +573,15 @@ export default {
 		 * замена REST-поллинга (раньше — отдельный HTTP-запрос от каждого открытого
 		 * экрана раз в 10 сек) на серверный поллинг с рассылкой всем подписчикам
 		 * одним запросом к БД.
+		 * @param {string|number} [parentLayoutId] - по умолчанию берётся из текущего роута;
+		 *   явно передаётся из beforeRouteUpdate, где $route ещё не обновился на новый id
 		 * @returns {void}
 		 */
-		subscribeToCustomLayoutControlPoints() {
+		subscribeToCustomLayoutControlPoints(parentLayoutId = this.$route.params.id) {
 			this.$socket.sendObj({
 				action: "subscribe",
 				event: "customLayoutControlPoints",
-				data: { parentLayoutId: this.$route.params.id },
+				data: { parentLayoutId },
 			})
 		},
 
@@ -522,15 +589,16 @@ export default {
 		 * Отписывается от статусов/цвета точек этого кастомного лейаута при уходе
 		 * с экрана — иначе сервер продолжит опрашивать БД по этому фильтру для
 		 * никого не слушающего экрана.
+		 * @param {string|number} [parentLayoutId] - см. subscribeToCustomLayoutControlPoints
 		 * @returns {void}
 		 */
-		unsubscribeFromCustomLayoutControlPoints() {
+		unsubscribeFromCustomLayoutControlPoints(parentLayoutId = this.$route.params.id) {
 			if (!this.$socket || this.$socket.readyState !== WebSocket.OPEN) return
 
 			this.$socket.sendObj({
 				action: "unsubscribe",
 				event: "customLayoutControlPoints",
-				data: { parentLayoutId: this.$route.params.id },
+				data: { parentLayoutId },
 			})
 		},
 
@@ -568,27 +636,29 @@ export default {
 		 * этот кастомный лейаут, ожидающие решения (индикатор в правом нижнем углу).
 		 * Вызывается только когда `canEditPositions` - рядовым сотрудникам эта
 		 * подписка не нужна.
+		 * @param {string|number} [parentLayoutId] - см. subscribeToCustomLayoutControlPoints
 		 * @returns {void}
 		 */
-		subscribeToControlPointConfirmations() {
+		subscribeToControlPointConfirmations(parentLayoutId = this.$route.params.id) {
 			this.$socket.sendObj({
 				action: "subscribe",
 				event: "controlPointConfirmations",
-				data: { parentLayoutId: this.$route.params.id },
+				data: { parentLayoutId },
 			})
 		},
 
 		/**
 		 * Отписывается от заявок на подтверждение при уходе с экрана.
+		 * @param {string|number} [parentLayoutId] - см. subscribeToCustomLayoutControlPoints
 		 * @returns {void}
 		 */
-		unsubscribeFromControlPointConfirmations() {
+		unsubscribeFromControlPointConfirmations(parentLayoutId = this.$route.params.id) {
 			if (!this.$socket || this.$socket.readyState !== WebSocket.OPEN) return
 
 			this.$socket.sendObj({
 				action: "unsubscribe",
 				event: "controlPointConfirmations",
-				data: { parentLayoutId: this.$route.params.id },
+				data: { parentLayoutId },
 			})
 		},
 
@@ -768,6 +838,25 @@ export default {
 			}
 		},
 
+		/**
+		 * Открывает в новой вкладке экран простоев участка-источника этой точки - чтобы
+		 * можно было сразу проверить, действительно ли простой ещё активен, не покидая
+		 * само табло. Экран выбирается той же развилкой по локации, что и в
+		 * WorkPlaceList.vue#navigateToWorkPlaceInterface - Бор всё ещё на старом
+		 * OperatorWorkPlace, остальные локации уже на новом ProductionPanel.
+		 * @param {Object} station
+		 * @returns {void}
+		 */
+		goToWorkplace(station) {
+			if (!station.area_id) return
+
+			const route = this.$router.resolve({
+				name: BASE_LOCATION === "Bor" ? "OperatorWorkPlace" : "ProductionPanel",
+				params: { id: station.area_id },
+			})
+			window.open(route.href, "_blank")
+		},
+
 		soundClick() {
 			this.loader_stations.forEach(station => {
 				station.melodu.forEach(melodyName => {
@@ -871,6 +960,8 @@ export default {
 	align-items: center;
 	text-align: center;
 	white-space: nowrap;
+	user-select: none;
+	-webkit-user-select: none;
 	opacity: 0.7;
 	transition: opacity 0.2s ease, width 0.2s ease, transform 0.2s ease;
 	pointer-events: auto;
@@ -888,6 +979,38 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
+	padding-right: 16px;
+}
+
+.popup-area-title {
+	font-size: 9px;
+	font-weight: 600;
+	opacity: 0.85;
+	text-transform: uppercase;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.popup-goto-button {
+	position: absolute;
+	top: 2px;
+	right: 2px;
+	width: 16px;
+	height: 16px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 0, 0.25);
+	border: none;
+	border-radius: 3px;
+	padding: 0;
+	cursor: pointer;
+	z-index: 1;
+}
+
+.popup-goto-button:hover {
+	background: rgba(0, 0, 0, 0.45);
 }
 
 .marquee-wrapper {

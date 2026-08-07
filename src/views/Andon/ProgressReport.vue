@@ -507,6 +507,7 @@ import GraphicsNsl from "@/components/chartsDefects/GraphicsNsl.vue"
 import CardGraphicsTableScrap from "@/components/reportsHeader/CardGraphicsTableScrap.vue"
 import ReportsFilter from "@/components/reportsHeader/ReportsFilter.vue"
 import { buttonBackground, cardBackground } from "@/constans/colors.js"
+import PageHeader from "@/components/general-ui/PageHeader.vue"
 ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale)
 
 export default {
@@ -666,6 +667,7 @@ export default {
 		}
 	},
 	components: {
+		PageHeader,
 		Bar,
 
 		TimeChart,
