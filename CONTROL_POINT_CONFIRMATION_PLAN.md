@@ -336,9 +336,9 @@ Backend (1–10), затем, после его приёмки и пуша, от
 
 ---
 
-## Возможные доработки (не согласовано, план не включает — зафиксировано для обсуждения)
+## Возможные доработки
 
-- [ ] 1. **Удаление точки на обычном лейауте не распространяется на кастомный.** Кнопка
+- [x] 1. **Удаление точки на обычном лейауте не распространяется на кастомный.** Кнопка
      «Удалить» на обычном лейауте (`ControlPoints.vue`) — это мягкое удаление:
      `POST /andon/changePointStatus` ставит `andon.andon_areas.status = 'delete'`
      ([package.js:363](pc_andon_backend/backend/modules/Andon/package.js#L363)). Список
@@ -347,18 +347,20 @@ Backend (1–10), затем, после его приёмки и пуша, от
      точка пропадает. Но список точек кастомного лейаута
      (`getControlPoinsByLayoutId_parent`, [package.js:470](pc_andon_backend/backend/modules/Andon/package.js#L470))
      читает `andon.children_layouts_areas` независимо и статус источника не проверяет вообще —
-     точка остаётся висеть на кастомном лейауте навсегда. Связь между записями —
+     точка оставалась висеть на кастомном лейауте навсегда. Связь между записями —
      `children_layouts_areas.area_id → andon_areas.id`
      ([package.js:914](pc_andon_backend/backend/modules/Andon/package.js#L914),
      `innerJoin` в другом запросе этой же таблицы).
-     Нужные функции для починки уже существуют, просто не вызываются в сценарии удаления:
-     `delChildren_areas(id)` — жёсткое удаление строки `children_layouts_areas` по её `id`
-     ([package.js:465](pc_andon_backend/backend/modules/Andon/package.js#L465)), либо
-     `edit_status_Children_areas(id, status)` — мягкий перевод статуса этой же строки
-     ([package.js:467](pc_andon_backend/backend/modules/Andon/package.js#L467)). Решение —
-     обсудить с тимлидом: при `changePointStatus(id, 'delete')` дополнительно находить все
-     строки `children_layouts_areas` с `area_id = id` и либо удалять, либо переводить в
-     нерабочий статус.
+
+     **Решение (согласовано с руководителем):** без жёсткого удаления и без изменений схемы
+     БД — точки с удалённым (или отсутствующим) источником просто не попадают в выдачу.
+     Реализовано в `customLayoutControlPointsService.getControlPointsWithStatus()`
+     ([customLayoutControlPointsService.js](pc_andon_backend/backend/modules/Andon/customLayoutControlPointsService.js)) —
+     единственном источнике данных и для REST (`getControlPoinsByLayoutIdWithColor_parent`),
+     и для WS-события `customLayoutControlPoints`, так что правки в одном месте достаточно.
+     Побочный эффект: если статус источника вернуть обратно на `active`, точка на кастомном
+     лейауте появится снова сама, без ручной синхронизации. Строка `children_layouts_areas`
+     при этом не трогается вообще.
 
 ---
 
