@@ -243,7 +243,6 @@ import {
 } from "@/constans/colors.js"
 
 /* импорты общих UI компонентов */
-import GoBackButton from "@/components/general-ui/GoBackButton.vue"
 import Preloader from "@/components/general-ui/Preloader.vue"
 import ShiftExit from "@/components/general-ui/ShiftExit.vue"
 import WorkpieceDetail from "@/components/general-ui/WorkpieceDetail.vue"
@@ -297,7 +296,6 @@ export default {
 	components: {
 		// Общие UI
 
-		GoBackButton,
 		Preloader,
 
 		// дочерние UI

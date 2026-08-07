@@ -2,14 +2,7 @@
 	<div>
 		<!-- Копмонент кнопки возврата на предыдущую страницу -->
 
-		<v-row class="d-flex align-center">
-			<v-col cols="1">
-				<GoBackButton class="d-flex align-left ml-5 mt-5 mb-2" />
-			</v-col>
-			<v-col cols="11">
-				<PageTitle title="Тестовый интерфейс" />
-			</v-col>
-		</v-row>
+		<PageHeader title="Тестовый интерфейс" class="mt-5" />
 
 		<!-- Копмонент таблицы -->
 		<DataTable
@@ -38,9 +31,7 @@
 // Импорты компонентов
 import DataTable from '@/components/detailed-info/DataTable.vue'
 import EditDialog from '@/components/detailed-info/EditDialog.vue'
-import GoBackButton from '@/components/general-ui/GoBackButton'
-
-import PageTitle from '@/components/general-ui/PageTitle'
+import PageHeader from '@/components/general-ui/PageHeader.vue'
 
 // Импор переменных color
 import {
@@ -50,8 +41,7 @@ import {
 } from '@/constans/colors.js'
 export default {
 	components: {
-		PageTitle,
-		GoBackButton,
+		PageHeader,
 		DataTable,
 		EditDialog,
 	},

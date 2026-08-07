@@ -2,19 +2,7 @@
 	<div class="text-subtitle-2">
 		<v-row>
 			<v-col class="text-subtitle-2 text-uppercase">
-				<div class="d-flex">
-					<v-btn class="text-caption pa-0 mr-5" text @click="$router.go(-1)">
-						&lt;&lt; вернуться</v-btn
-					>
-					<v-sheet
-						class="white--text text-left elevation-2 pl-2 mb-5 mt-1"
-						color="#2D2D2D"
-						rounded="lg"
-						width="90%"
-					>
-						<h4>Отчет по простоям</h4>
-					</v-sheet>
-				</div>
+				<PageHeader title="Отчет по простоям" />
 
 				<div class="d-flex">
 					<span class="text-caption mr-3 mt-3">Выберите период дат:</span>
@@ -262,6 +250,7 @@ import {
 
 // импорт компонентов
 import CalendarLine from '@/components/CalendarLine.vue'
+import PageHeader from '@/components/general-ui/PageHeader.vue'
 import MainChartAreas from '@/components/charts/MainChartAreas.vue'
 import MainChartProblems from '@/components/charts/MainChartProblems.vue'
 import QntChart from '@/components/charts/QntChart.vue'
@@ -281,6 +270,7 @@ export default {
 	components: {
 		Bar,
 		CalendarLine,
+		PageHeader,
 
 		TimeChart,
 		QntChart,

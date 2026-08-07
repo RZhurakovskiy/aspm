@@ -1,114 +1,40 @@
 <template>
 	<div class="text-subtitle-2">
-		<v-row dense>
-			<v-col class="text-left">
-				<v-sheet
-					class="white--text elevation-2 pl-2 mb-5"
-					color="#2D2D2D"
-					rounded="lg"
-				>
-					<h4>Перечень информационных табло</h4>
-				</v-sheet>
-			</v-col>
-		</v-row>
-
 		<v-card rounded="lg" class="pa-3">
-			<v-btn
-				@click="dialogCreatingGroupIT = true"
-				text
-				class="d-flex align-content-space-around ml-auto mb-5"
-			>
-				<span>Создать группу информационных табло</span>
-				<v-img
-					src="../../../public/icon-project/add-downtime-icon.svg"
-					width="25"
-					class="ml-5"
-				></v-img>
-			</v-btn>
-			<div
-				style="
-					display: grid;
-					grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
-					gap: 10px;
-					justify-content: center;
-				"
-			>
-				<v-card
-					width="265"
-					rounded="lg"
-					class="mb-3 ma-2"
+			<PageHeader title="Перечень информационных табло" :show-back="false">
+				<template #actions>
+					<AddButton
+						label="Создать группу информационных табло"
+						@click="dialogCreatingGroupIT = true"
+					/>
+				</template>
+			</PageHeader>
+			<div class="cards-grid">
+				<LayoutCard
 					v-for="(item, index) in parent_layouts"
 					:key="index"
-				>
-					<v-sheet color="#D5CABB" class="pa-2 pb-0 elevation-2">
-						<v-img
-							:src="boardImageSrc(item.path)"
-							style="border-radius: 20px; height: 200px"
-							:id="'id' + index"
-							class="text-left"
-							@click="goToLayout(item.id)"
-						></v-img>
-					</v-sheet>
-
-					<v-sheet
-						height="40"
-						class="font-weight-bold pt-4 d-flex text-subtitle-1 align-center pr-3 pl-5 pb-5"
-					>
-						<div class="d-flex flex-grow-1 justify-space-between align-center">
-							<span class="mx-auto">{{ item.title }}</span>
-
-							<div>
-								<v-img
-									class="cursot-pointer"
-									width="25"
-									height="25"
-									@click="editLayout(item.id, index)"
-									src="../../../public/mgc/icons/square-edit-outline.png"
-								></v-img>
-							</div>
-						</div>
-					</v-sheet>
-
-					<v-row dense v-if="role != 'сотрудник'">
-						<v-col class="px-4">
-							<v-btn
-								v-if="role != 'сотрудник'"
-								width="100%"
-								:style="{ backgroundColor: accentBackground }"
-								class="white--text mb-1"
-								small
-								@click="goToLayout(item.id)"
-								>Просмотр</v-btn
-							>
-						</v-col>
-					</v-row>
-					<v-row dense v-if="role != 'сотрудник' && role != 'наблюдатель'">
-						<v-col class="px-4">
-							<v-btn
-								v-if="role != 'сотрудник' && role != 'наблюдатель'"
-								width="100%"
-								:style="{ backgroundColor: accentBackground }"
-								class="white--text mb-1"
-								small
-								@click="goToControlPoints(item.id)"
-								>Перечень ИТ
-							</v-btn>
-						</v-col>
-					</v-row>
-					<v-row dense v-if="role != 'наблюдатель'" class="pb-3">
-						<v-col class="px-4">
-							<v-btn
-								v-if="role != 'наблюдатель'"
-								width="100%"
-								:style="{ backgroundColor: accentBackground }"
-								class="white--text"
-								small
-								@click="goToSettingInformation(item.id)"
-								>Настройка ИТ</v-btn
-							>
-						</v-col>
-					</v-row>
-				</v-card>
+					:image-src="boardImageSrc(item.path)"
+					:title="item.title"
+					:actions="[
+						{
+							label: 'Просмотр',
+							visible: role != 'сотрудник',
+							handler: () => goToLayout(item.id),
+						},
+						{
+							label: 'Перечень ИТ',
+							visible: role != 'сотрудник' && role != 'наблюдатель',
+							handler: () => goToControlPoints(item.id),
+						},
+						{
+							label: 'Настройка ИТ',
+							visible: role != 'наблюдатель',
+							handler: () => goToSettingInformation(item.id),
+						},
+					]"
+					@image-click="goToLayout(item.id)"
+					@edit="editLayout(item.id, index)"
+				/>
 			</div>
 		</v-card>
 
@@ -192,6 +118,9 @@
 <script>
 import DialogCreatingGroupIT from "@/components/layoutsGroup/DialogCreatingGroupIT.vue"
 import MessageSnackbar from "@/components/message/MessageSnackbar.vue"
+import LayoutCard from "@/components/general-ui/LayoutCard.vue"
+import PageHeader from "@/components/general-ui/PageHeader.vue"
+import AddButton from "@/components/general-ui/AddButton.vue"
 import {
 	accentBackground,
 	buttonBackground,
@@ -206,6 +135,9 @@ export default {
 	components: {
 		MessageSnackbar,
 		DialogCreatingGroupIT,
+		LayoutCard,
+		PageHeader,
+		AddButton,
 	},
 	mixins: [],
 	props: {},

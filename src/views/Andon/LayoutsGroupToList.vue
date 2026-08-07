@@ -3,120 +3,36 @@
 		<v-row dense>
 			<v-col class="text-uppercase mt-2">
 				<div class="pa-3">
-					<v-row dense>
-						<v-col cols="1">
-							<v-btn class="text-caption" text @click="$router.go(-1)">
-								&lt; &lt; вернуться</v-btn
-							>
-						</v-col>
-						<v-col cols="11" class="text-left pl-10 pt-2">
-							<v-sheet
-								class="white--text elevation-2 pl-2 mb-5"
-								color="#2D2D2D"
-								rounded="lg"
-							>
-								<h4>Перечень информационных табло</h4>
-							</v-sheet>
-						</v-col>
-					</v-row>
+					<PageHeader title="Перечень информационных табло" />
 
-					<PageMessage
-						message="Список пуст"
-						class="red--text font-weight-bold"
-						v-if="!children.length"
-					/>
+					<EmptyState message="Список пуст" v-if="!children.length" />
 
-					<div
-						style="
-							display: grid;
-							grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
-							gap: 10px;
-							justify-content: center;
-						"
-					>
-						<v-card
-							width="265"
-							rounded="lg"
-							class="mb-3 ma-2"
+					<div class="cards-grid">
+						<LayoutCard
 							v-for="(item, index) in children"
 							:key="index"
-						>
-							<v-sheet color="#D5CABB" class="pa-2 pb-0 elevation-2">
-								<v-img
-									:src="boardImageSrc(item.image)"
-									style="border-radius: 20px; height: 200px"
-									:id="'id' + index"
-									class="text-left"
-									@click="goToLayout(item.id)"
-								></v-img>
-							</v-sheet>
-
-							<v-sheet
-								height="40"
-								class="font-weight-bold pt-4 text-subtitle-1 d-flex align-center pr-3 pl-5 pb-5"
-							>
-								<div
-									class="d-flex flex-grow-1 justify-space-between align-center"
-								>
-									<span class="mx-auto">{{ item.title }}</span>
-
-									<div>
-										<v-img
-											class="cursot-pointer"
-											width="25"
-											height="25"
-											@click="editLayout(item.id, index)"
-											src="../../../public/mgc/icons/square-edit-outline.png"
-										></v-img>
-									</div>
-								</div>
-							</v-sheet>
-
-							<v-card
-								:id="'id' + index"
-								class="text-left"
-								@click="goToLayout(item.id)"
-							>
-							</v-card>
-							<v-row dense v-if="role != 'сотрудник'">
-								<v-col class="px-4">
-									<v-btn
-										small
-										width="100%"
-										color="#718896"
-										class="white--text mb-1"
-										@click="goToLayout(item.id)"
-										>Информационное табло</v-btn
-									>
-								</v-col>
-							</v-row>
-							<v-row dense v-if="role != 'сотрудник' && role != 'наблюдатель'">
-								<v-col class="px-4">
-									<v-btn
-										v-if="role != 'сотрудник' && role != 'наблюдатель'"
-										small
-										width="100%"
-										color="#718896"
-										class="white--text mb-1"
-										@click="goToControlPoints(item.id)"
-										>точки контроля</v-btn
-									>
-								</v-col>
-							</v-row>
-							<v-row dense v-if="role != 'наблюдатель'" class="pb-3">
-								<v-col class="px-4">
-									<v-btn
-										v-if="role != 'наблюдатель'"
-										small
-										width="100%"
-										color="#718896"
-										class="white--text"
-										@click="goToWorkAreas(item.id)"
-										>Рабочее место</v-btn
-									>
-								</v-col>
-							</v-row>
-						</v-card>
+							:image-src="boardImageSrc(item.image)"
+							:title="item.title"
+							:actions="[
+								{
+									label: 'Информационное табло',
+									visible: role != 'сотрудник',
+									handler: () => goToLayout(item.id),
+								},
+								{
+									label: 'точки контроля',
+									visible: role != 'сотрудник' && role != 'наблюдатель',
+									handler: () => goToControlPoints(item.id),
+								},
+								{
+									label: 'Рабочее место',
+									visible: role != 'наблюдатель',
+									handler: () => goToWorkAreas(item.id),
+								},
+							]"
+							@image-click="goToLayout(item.id)"
+							@edit="editLayout(item.id, index)"
+						/>
 					</div>
 				</div>
 			</v-col>
@@ -195,7 +111,9 @@
 W
 
 <script>
-import PageMessage from '@/components/general-ui/PageMessage.vue'
+import EmptyState from '@/components/general-ui/EmptyState.vue'
+import LayoutCard from '@/components/general-ui/LayoutCard.vue'
+import PageHeader from '@/components/general-ui/PageHeader.vue'
 
 import { httpServer } from '@/api/httpClient'
 import { baseUri } from '@/config/appEnv'
@@ -207,7 +125,9 @@ import {
 
 export default {
 	components: {
-		PageMessage,
+		EmptyState,
+		LayoutCard,
+		PageHeader,
 	},
 	data() {
 		return {

@@ -48,9 +48,8 @@
 				v-if="historyAreaArray.length !== 0"
 			/>
 		</div>
-		<PageMessage
+		<EmptyState
 			message="Список простоев пуст"
-			class="red--text font-weight-bold"
 			v-if="!getDownTimers.length"
 		/>
 
@@ -427,7 +426,6 @@ import DialogCompleteWork from "@/components/defects-list/Dialog-complete-work"
 import DialogModelList from "@/components/defects-list/Dialog-model-list.vue"
 import OperatorWorkplaceHeaderActions from "@/components/operator-workplace/OperatorWorkplaceHeaderActions.vue"
 import OperatingTimeControlPanel from "@/components/defects-list/Operating-time-control-panel.vue"
-import GoBackButton from "@/components/general-ui/GoBackButton.vue"
 import MessageSnackbar from "@/components/general-ui/message-ui/MessageSnackbar.vue"
 import NavigationPanel from "@/components/general-ui/NavigationPanel.vue"
 import ShiftExit from "@/components/general-ui/ShiftExit.vue"
@@ -445,7 +443,7 @@ import {
 
 import { mapGetters } from "vuex"
 
-import PageMessage from "@/components/general-ui/PageMessage.vue"
+import EmptyState from "@/components/general-ui/EmptyState.vue"
 import ShiftTimeline from "@/components/operator-work-place-test/ui-components/ShiftTimeline.vue"
 
 import DialogRepair from "@/components/operator-work-place-test/ui-components/DialogRepair.vue"
@@ -477,8 +475,7 @@ export default {
 		NavigationPanel,
 		IsOpenHistoryArea,
 		WorkpieceDetail,
-		GoBackButton,
-		PageMessage,
+		EmptyState,
 		DialogRepair,
 		DownTimersList,
 		DialogComments,

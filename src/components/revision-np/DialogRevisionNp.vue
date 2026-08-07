@@ -178,14 +178,7 @@
 					</v-col>
 				</v-row>
 				<div class="text-right">
-					<v-btn text small @click="addNokItem">
-						Добавить брак
-						<v-img
-							src="../../../public/icon-project/add-downtime-icon.svg"
-							width="30"
-							class="ml-5"
-						></v-img>
-					</v-btn>
+					<AddButton label="Добавить брак" @click="addNokItem" />
 				</div>
 
 				<v-row>
@@ -242,8 +235,12 @@
 
 <script>
 import { httpServer } from '@/api/httpClient'
+import AddButton from '@/components/general-ui/AddButton.vue'
 
 export default {
+	components: {
+		AddButton,
+	},
 	// пропсы из родительского компонента
 	props: {
 		isShowDialogRevicionNp: Boolean,

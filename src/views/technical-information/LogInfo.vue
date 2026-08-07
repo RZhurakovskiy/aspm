@@ -1,6 +1,6 @@
 <template>
 	<div class="log-info">
-		<h3 class="mt-2 mb-2">Таблица логов</h3>
+		<PageHeader title="Таблица логов" class="mt-2 mb-2" />
 
 		<v-row align="center">
 			<v-col cols="2">
@@ -102,11 +102,13 @@
 <script>
 import { httpServer } from '@/api/httpClient'
 import CalendarLine from '@/components/CalendarLine.vue'
+import PageHeader from '@/components/general-ui/PageHeader.vue'
 
 export default {
 	name: 'LogInfo',
 	components: {
 		CalendarLine,
+		PageHeader,
 	},
 	data() {
 		return {

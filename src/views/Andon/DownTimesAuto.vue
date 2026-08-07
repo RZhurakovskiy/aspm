@@ -262,19 +262,11 @@
 					</v-row>
 
 					<v-row dense>
-						<v-col>
-							<v-btn
+						<v-col class="text-right">
+							<AddButton
+								label="Добавить информацию о простое"
 								@click="addNewDowntimeData()"
-								text
-								class="d-flex align-content-space-around ml-auto mb-5"
-							>
-								<span>Добавить информацию о простое </span>
-								<v-img
-									src="../../../public/icon-project/add-downtime-icon.svg"
-									width="25"
-									class="ml-5"
-								></v-img>
-							</v-btn>
+							/>
 						</v-col>
 					</v-row>
 				</v-card-text>
@@ -292,9 +284,13 @@
 
 <script>
 import { httpServer } from '@/api/httpClient'
+import AddButton from '@/components/general-ui/AddButton.vue'
 
 export default {
 	name: 'DownTimesAuto',
+	components: {
+		AddButton,
+	},
 
 	data() {
 		return {

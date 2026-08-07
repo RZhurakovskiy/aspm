@@ -33,3 +33,10 @@ body {
 	list-style: none;
 	min-width: 1000px;
 }
+
+.cards-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+	gap: 10px;
+	justify-content: center;
+}

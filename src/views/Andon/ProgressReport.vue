@@ -1,18 +1,6 @@
 <template>
 	<div class="text-subtitle-2">
-		<div class="d-flex align-center mt-2 mb-2">
-			<v-btn text class="text-caption" @click="$router.go(-1)">
-				&lt;&lt; Вернуться</v-btn
-			>
-			<v-sheet
-				width="90%"
-				class="text-left white--text elevation-2 pl-2"
-				color="#2d2d2d"
-				rounded="lg"
-			>
-				<h4>Отчет по наработкам</h4>
-			</v-sheet>
-		</div>
+		<PageHeader title="Отчет по наработкам" class="mt-2 mb-2" />
 		<v-card class="pa-2 rounded-lg">
 			<ReportsFilter
 				:layouts_list.sync="layouts_list"

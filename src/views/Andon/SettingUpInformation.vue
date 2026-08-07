@@ -1,21 +1,6 @@
 <template>
 	<div>
-		<v-row dense class="mt-2">
-			<v-col cols="1">
-				<v-btn class="text-caption" text @click="$router.go(-1)">
-					&lt;&lt; вернуться
-				</v-btn>
-			</v-col>
-			<v-col cols="11" class="text-left pl-10 pt-2">
-				<v-sheet
-					class="white--text elevation-2 pl-2"
-					color="#2d2d2d"
-					rounded="lg"
-				>
-					<h4>{{ title }}</h4>
-				</v-sheet>
-			</v-col>
-		</v-row>
+		<PageHeader :title="title" class="mt-2" />
 
 		<v-row>
 			<v-col>
@@ -30,14 +15,10 @@
 			</div>
 
 			<div>
-				<v-btn class="text-right" text @click="openAddDialogControlPoints()">
-					Добавить контрольную точку
-					<v-img
-						src="../../../public/icon-project/add-downtime-icon.svg"
-						width="35"
-						class="ml-5"
-					></v-img>
-				</v-btn>
+				<AddButton
+					label="Добавить контрольную точку"
+					@click="openAddDialogControlPoints()"
+				/>
 			</div>
 		</div>
 
@@ -76,6 +57,8 @@
 // импорт компонентов
 
 import MessageSnackbar from '@/components/message/MessageSnackbar.vue'
+import PageHeader from '@/components/general-ui/PageHeader.vue'
+import AddButton from '@/components/general-ui/AddButton.vue'
 import AddingСontrolPointsModal from '@/components/settingUpnformation/AddingСontrolPointsModal.vue'
 import SettingInformationCards from '@/components/settingUpnformation/SettingInformationCards.vue'
 // импорт переменных цветов
@@ -341,6 +324,8 @@ export default {
 		SettingInformationCards,
 		AddingСontrolPointsModal,
 		MessageSnackbar,
+		PageHeader,
+		AddButton,
 	},
 }
 </script>

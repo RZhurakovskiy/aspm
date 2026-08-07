@@ -1,7 +1,7 @@
 <template>
 	<div>
 		<div class="header-item mb-2">
-			<div class="stations-title">Информация по наработкам, по станциям</div>
+			<PageHeader title="Информация по наработкам, по станциям" />
 		</div>
 		<div class="filters-item">
 			<v-row>
@@ -79,8 +79,12 @@
 
 <script>
 import { httpServer } from "@/api/httpClient"
+import PageHeader from "@/components/general-ui/PageHeader.vue"
 export default {
 	name: "ShiftReportProgress",
+	components: {
+		PageHeader,
+	},
 	data() {
 		return {
 			layouts: [],
@@ -157,21 +161,6 @@ export default {
 .header-item {
 	display: flex;
 	gap: 20px;
-}
-.stations-title {
-	margin-top: 5px;
-	background-color: #2d2d2d;
-	color: #fff;
-	width: 90%;
-	height: 30px;
-	padding-left: 20px;
-	padding-top: 3px;
-	padding-bottom: 3px;
-	font-size: 16px;
-	border-radius: 10px;
-	display: flex;
-	align-items: center;
-	justify-content: left;
 }
 .filter-item {
 	width: 300px;

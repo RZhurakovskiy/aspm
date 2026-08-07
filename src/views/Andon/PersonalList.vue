@@ -1,10 +1,12 @@
 <template>
 	<div class="text-subtitle-2">
-		<HeaderNavigation />
+		<PageHeader title="Список сотрудников">
+			<template #actions>
+				<AddButton label="Добавить сотрудника" @click="showDialogAddPersonal" />
+			</template>
+		</PageHeader>
 
 		<v-card rounded="lg" class="pa-3">
-			<AddWorkerButton @click="showDialogAddPersonal" />
-
 			<WorkersTable
 				:workers_list="workers_list"
 				@edit-user="showDialogEditUsers"
@@ -64,13 +66,13 @@ import MessageSnackbar from '@/components/message/MessageSnackbar.vue'
 import DialogAddPersonal from '@/components/personalList/dialogs/DialogAddPersonal.vue'
 import DialogEditPersonal from '@/components/personalList/dialogs/DialogEditPersonal.vue'
 import WorkersTable from '@/components/personalList/table/WorkersTable.vue'
-import AddWorkerButton from '@/components/personalList/ui/AddWorkerButton.vue'
-import HeaderNavigation from '@/components/personalList/ui/HeaderNavigation.vue'
+import PageHeader from '@/components/general-ui/PageHeader.vue'
+import AddButton from '@/components/general-ui/AddButton.vue'
 
 export default {
 	components: {
-		AddWorkerButton,
-		HeaderNavigation,
+		PageHeader,
+		AddButton,
 		MessageSnackbar,
 		WorkersTable,
 		DialogAddPersonal,

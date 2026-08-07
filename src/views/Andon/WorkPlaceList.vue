@@ -3,24 +3,13 @@
     <v-row>
       <v-col class="text-subtitle-2 text-uppercase">
         <div class="pl-3">
-          <v-divider></v-divider>
-
           <div v-for="(layout, index) in layouts" :key="index">
             <v-row class="text-left font-weight-bold" dense>
               <v-col>
-                <div class="d-flex justify-space-between align-center">
-                  <GoBackButton />
-                  <div class="page-title">
-                    ПЕРЕЧЕНЬ УЧАСТКОВ - {{ layout.title }}
-                  </div>
-                </div>
+                <PageHeader :title="`Перечень участков - ${layout.title}`" />
               </v-col>
             </v-row>
-            <PageMessage
-              message="Список пуст"
-              class="red--text font-weight-bold"
-              v-if="!layout.areas[0].length"
-            />
+            <EmptyState message="Список пуст" v-if="!layout.areas[0].length" />
             <div class="workplace-grid">
               <div
                 v-for="(area, index) in layout.areas[0]"
@@ -371,7 +360,7 @@
                           ? area.singleShift.id
                           : area.shifts[0].id,
                         getShiftPreviewTitle(area),
-                        area
+                        area,
                       )
                     "
                   >
@@ -529,7 +518,7 @@
                           ? area.singleShift.id
                           : area.shifts[0].id,
                         getShiftPreviewTitle(area),
-                        area
+                        area,
                       )
                     "
                   >
@@ -672,7 +661,7 @@
                     openShiftDetailsPreview(
                       area.shiftId,
                       getShiftPreviewTitle(area),
-                      area
+                      area,
                     )
                   "
                 >
@@ -828,7 +817,7 @@
                         onGroupShiftModelSearchInput(
                           row.areaId,
                           modelIdx,
-                          value
+                          value,
                         )
                     "
                     @focus="onGroupShiftModelFocus(row.areaId, modelIdx)"
@@ -1055,13 +1044,13 @@ import { driver } from "driver.js";
 import "driver.js/dist/driver.css";
 import { mapGetters } from "vuex";
 
-import GoBackButton from "@/components/general-ui/GoBackButton.vue";
+import PageHeader from "@/components/general-ui/PageHeader.vue";
 
 import { calculateRevisionNpOkSum } from "@/api/revision-np/groupRevisionNpService";
 import BaseDialog from "@/components/base-components/BaseDialog.vue";
 import CalendarLine from "@/components/CalendarLine.vue";
 import CustomCalendar from "@/components/CustomCalendar.vue";
-import PageMessage from "@/components/general-ui/PageMessage.vue";
+import EmptyState from "@/components/general-ui/EmptyState.vue";
 import ShiftInterface from "@/views/Andon/ShiftInterface.vue";
 
 import {
@@ -1154,7 +1143,7 @@ export default {
           headers: {
             Authorization: "Bearer " + localStorage.jwt,
           },
-        }
+        },
       )
       .then(async (res) => {
         this.layouts = res.data;
@@ -1188,17 +1177,17 @@ export default {
       let hasInvalidRow = false;
       this.groupShiftRows.forEach((row) => {
         const hasOperatorSelected = (row.operatorIds || []).some((operatorId) =>
-          Boolean(operatorId)
+          Boolean(operatorId),
         );
         const operatorTouched = (row.operatorIds || []).some((operatorId) =>
-          Boolean(operatorId)
+          Boolean(operatorId),
         );
         const shiftTimeFilled =
           row.shiftTime !== "" &&
           row.shiftTime !== null &&
           row.shiftTime !== undefined;
         const hasModelSelected = (row.models || []).some((model) =>
-          Boolean(model)
+          Boolean(model),
         );
         const hasAnyFieldFilled =
           operatorTouched || shiftTimeFilled || hasModelSelected;
@@ -1284,7 +1273,7 @@ export default {
       return Boolean(
         this.operatorsDialogFilters.date ||
           this.operatorsDialogFilters.areaId ||
-          this.operatorsDialogFilters.operatorId
+          this.operatorsDialogFilters.operatorId,
       );
     },
     isOperatorsDialogFiltersDisabled() {
@@ -1382,7 +1371,7 @@ export default {
         this.previewShiftLabelObject.shift
       ) {
         return `${new Date(
-          this.previewShiftLabelObject.date
+          this.previewShiftLabelObject.date,
         ).toLocaleDateString()} — Смена ${this.previewShiftLabelObject.shift}`;
       }
 
@@ -1417,7 +1406,7 @@ export default {
     hasOperatorsDialogResponse() {
       return (
         Boolean(
-          this.getOperatorsDialogMeta || this.operatorsDialogData?.meta
+          this.getOperatorsDialogMeta || this.operatorsDialogData?.meta,
         ) ||
         this.todayAreasData.length > 0 ||
         this.activeNonTodayAreasData.length > 0 ||
@@ -1490,7 +1479,7 @@ export default {
       } catch (error) {
         console.error(
           "Не удалось получить сумму годного для группового пересмотра НП:",
-          error
+          error,
         );
         this.groupRevisionNpOkSum = 0;
       } finally {
@@ -1507,7 +1496,7 @@ export default {
         if (this.operatorsDialogProgress < 90) {
           this.operatorsDialogProgress = Math.min(
             90,
-            this.operatorsDialogProgress + 5
+            this.operatorsDialogProgress + 5,
           );
         }
       }, 250);
@@ -1556,7 +1545,7 @@ export default {
       }
       this.$router.push(
         "/LayoutsList/WorkPlaceList/OperatorWorkPlace/RevisionNp/" +
-          targetAreaId
+          targetAreaId,
       );
     },
     navigateToOperatorWorkPlace(area) {
@@ -1571,7 +1560,7 @@ export default {
     async loadOperatorsDialogOperatorOptions() {
       try {
         await this.$store.dispatch(
-          "operatorsDialogView/fetchOperatorsDialogOperatorOptions"
+          "operatorsDialogView/fetchOperatorsDialogOperatorOptions",
         );
       } catch (error) {
         console.error("Не удалось загрузить операторов для фильтра:", error);
@@ -1607,10 +1596,10 @@ export default {
       return {
         date: this.operatorsDialogFilters.date || null,
         area_ids: this.normalizeOperatorsDialogFilterIds(
-          this.operatorsDialogFilters.areaId
+          this.operatorsDialogFilters.areaId,
         ),
         operator_ids: this.normalizeOperatorsDialogFilterIds(
-          this.operatorsDialogFilters.operatorId
+          this.operatorsDialogFilters.operatorId,
         ),
       };
     },
@@ -1634,7 +1623,7 @@ export default {
 
         if (!layoutId) {
           throw new Error(
-            "Не найден layout_id для окна расстановки операторов"
+            "Не найден layout_id для окна расстановки операторов",
           );
         }
 
@@ -1644,7 +1633,7 @@ export default {
             layoutId,
             filters: this.buildOperatorsDialogFilters(),
             signal,
-          }
+          },
         );
 
         if (!signal.aborted) {
@@ -1700,7 +1689,7 @@ export default {
       window.open(
         "/instruction/placing-operators-instruction.pdf",
         "_blank",
-        "noopener"
+        "noopener",
       );
     },
     startOperatorsDialogTour() {
@@ -1889,10 +1878,10 @@ export default {
         String(worker?.role || "")
           .trim()
           .toLowerCase()
-          .includes("мастер")
+          .includes("мастер"),
       );
       const operator = operators.find(
-        (worker) => worker && worker !== master && worker?.name
+        (worker) => worker && worker !== master && worker?.name,
       );
       const directMaster = area?.master || area?.title_master || "";
       const directOperator = area?.operator || area?.id_operator_jss || "";
@@ -1916,7 +1905,7 @@ export default {
       if (!this.selectedShiftDetailsId) return;
 
       const route = this.$router.resolve(
-        `/LayoutsList/WorkPlaceList/OperatorWorkPlace/MasterReport/ShiftInterface/${this.selectedShiftDetailsId}`
+        `/LayoutsList/WorkPlaceList/OperatorWorkPlace/MasterReport/ShiftInterface/${this.selectedShiftDetailsId}`,
       );
 
       window.open(route.href, "_blank", "noopener");
@@ -1980,21 +1969,21 @@ export default {
         rows: this.groupShiftRows
           .filter((row) => {
             const hasOperatorSelected = (row.operatorIds || []).some(
-              (operatorId) => Boolean(operatorId)
+              (operatorId) => Boolean(operatorId),
             );
             const shiftTimeFilled =
               row.shiftTime !== "" &&
               row.shiftTime !== null &&
               row.shiftTime !== undefined;
             const hasModelSelected = (row.models || []).some((model) =>
-              Boolean(model)
+              Boolean(model),
             );
             return hasOperatorSelected && shiftTimeFilled && hasModelSelected;
           })
           .map((row) => ({
             areaId: row.areaId,
             operatorIds: (row.operatorIds || []).filter((operatorId) =>
-              Boolean(operatorId)
+              Boolean(operatorId),
             ),
             models: (row.models || []).filter((model) => Boolean(model)),
             shiftTime: row.shiftTime,
@@ -2010,7 +1999,7 @@ export default {
       } catch (error) {
         console.error("Ошибка отправки группового открытия смены", error);
         this.$toast.error(
-          error?.message || "Не удалось создать групповое открытие смены"
+          error?.message || "Не удалось создать групповое открытие смены",
         );
       }
     },
@@ -2018,7 +2007,7 @@ export default {
       return Array.from({ length: count }, () => null);
     },
     createEmptyGroupShiftOperators(
-      count = this.groupShiftDefaultOperatorSlots
+      count = this.groupShiftDefaultOperatorSlots,
     ) {
       return Array.from({ length: count }, () => null);
     },
@@ -2055,7 +2044,7 @@ export default {
       const key = this.groupShiftModelKey(areaId, modelIdx);
       return Object.prototype.hasOwnProperty.call(
         this.groupShiftModelSearch,
-        key
+        key,
       )
         ? this.groupShiftModelSearch[key]
         : null;
@@ -2066,7 +2055,7 @@ export default {
           ? this.groupShiftModelCatalog
           : [];
         const targetRow = this.groupShiftRows.find(
-          (row) => row.areaId === areaId
+          (row) => row.areaId === areaId,
         );
         const selected = targetRow?.models?.[modelIdx];
         if (
@@ -2088,7 +2077,7 @@ export default {
       try {
         const options = await this.$store.dispatch(
           "getModelByArticle/fetchModelByArticle",
-          ""
+          "",
         );
         this.groupShiftModelCatalog = Array.isArray(options) ? options : [];
       } catch (error) {
@@ -2117,7 +2106,7 @@ export default {
       this.$set(
         this.groupShiftModelOptionsByKey,
         key,
-        Array.isArray(items) ? items : []
+        Array.isArray(items) ? items : [],
       );
     },
     clearGroupShiftModelItemsForArea(areaId) {
@@ -2129,7 +2118,7 @@ export default {
     },
     reindexGroupShiftModelFieldState(areaId, removedIdx) {
       const targetRow = this.groupShiftRows.find(
-        (row) => row.areaId === areaId
+        (row) => row.areaId === areaId,
       );
       if (!targetRow) return;
 
@@ -2161,7 +2150,7 @@ export default {
           this.$set(
             this.groupShiftModelOptionsByKey,
             this.groupShiftModelKey(areaId, newIdx),
-            savedItems[oldIdx]
+            savedItems[oldIdx],
           );
         } else if (model && this.isLocation) {
           this.setGroupShiftModelItems(areaId, newIdx, [model]);
@@ -2201,7 +2190,7 @@ export default {
     },
     updateRowModel(areaId, modelIdx, value) {
       const targetRow = this.groupShiftRows.find(
-        (row) => row.areaId === areaId
+        (row) => row.areaId === areaId,
       );
       if (!targetRow || !Array.isArray(targetRow.models)) return;
       this.$set(targetRow.models, modelIdx, value);
@@ -2209,14 +2198,14 @@ export default {
     onGroupShiftModelFocus(areaId, modelIdx) {
       this.groupShiftModelSearchActiveKey = this.groupShiftModelKey(
         areaId,
-        modelIdx
+        modelIdx,
       );
       if (!this.isLocation) {
         return;
       }
 
       const targetRow = this.groupShiftRows.find(
-        (row) => row.areaId === areaId
+        (row) => row.areaId === areaId,
       );
       const selected = targetRow?.models?.[modelIdx];
       const search = this.getGroupShiftModelSearch(areaId, modelIdx);
@@ -2237,7 +2226,7 @@ export default {
       const resolved = this.resolveGroupShiftModelSelection(
         areaId,
         modelIdx,
-        value
+        value,
       );
       if (!resolved) return;
 
@@ -2253,30 +2242,30 @@ export default {
     },
     getGroupShiftOperatorItems(areaId, operatorIdx) {
       const targetRow = this.groupShiftRows.find(
-        (row) => row.areaId === areaId
+        (row) => row.areaId === areaId,
       );
       const selectedElsewhere = new Set(
         (targetRow?.operatorIds || []).filter(
-          (operatorId, idx) => idx !== operatorIdx && Boolean(operatorId)
-        )
+          (operatorId, idx) => idx !== operatorIdx && Boolean(operatorId),
+        ),
       );
       const currentValue = targetRow?.operatorIds?.[operatorIdx];
 
       return this.operatorOptions.filter(
         (operator) =>
-          operator.id === currentValue || !selectedElsewhere.has(operator.id)
+          operator.id === currentValue || !selectedElsewhere.has(operator.id),
       );
     },
     setRowOperator(areaId, operatorIdx, value) {
       const targetRow = this.groupShiftRows.find(
-        (row) => row.areaId === areaId
+        (row) => row.areaId === areaId,
       );
       if (!targetRow || !Array.isArray(targetRow.operatorIds)) return;
       this.$set(targetRow.operatorIds, operatorIdx, value || null);
     },
     addRowOperator(areaId) {
       const targetRow = this.groupShiftRows.find(
-        (row) => row.areaId === areaId
+        (row) => row.areaId === areaId,
       );
       if (!targetRow || !Array.isArray(targetRow.operatorIds)) return;
       if (targetRow.operatorIds.length >= this.maxOperatorsPerShiftRow) return;
@@ -2284,7 +2273,7 @@ export default {
     },
     removeRowOperator(areaId, operatorIdx) {
       const targetRow = this.groupShiftRows.find(
-        (row) => row.areaId === areaId
+        (row) => row.areaId === areaId,
       );
       if (!targetRow || !Array.isArray(targetRow.operatorIds)) return;
       if (targetRow.operatorIds.length <= 1) return;
@@ -2292,7 +2281,7 @@ export default {
     },
     addRowModel(areaId) {
       const targetRow = this.groupShiftRows.find(
-        (row) => row.areaId === areaId
+        (row) => row.areaId === areaId,
       );
       if (!targetRow || !Array.isArray(targetRow.models)) return;
       if (targetRow.models.length >= this.maxModelsPerShiftRow) return;
@@ -2302,7 +2291,7 @@ export default {
     },
     removeRowModel(areaId, modelIdx) {
       const targetRow = this.groupShiftRows.find(
-        (row) => row.areaId === areaId
+        (row) => row.areaId === areaId,
       );
       if (!targetRow || !Array.isArray(targetRow.models)) return;
       if (targetRow.models.length <= 1) return;
@@ -2326,7 +2315,7 @@ export default {
       }
 
       const targetRow = this.groupShiftRows.find(
-        (row) => row.areaId === areaId
+        (row) => row.areaId === areaId,
       );
       const selected = targetRow?.models?.[modelIdx];
       const query = (search || "").trim();
@@ -2356,13 +2345,13 @@ export default {
       try {
         const options = await this.$store.dispatch(
           "getModelByArticle/fetchModelByArticle",
-          query
+          query,
         );
         if (this.groupShiftModelSearchActiveKey !== activeKey) return;
         this.setGroupShiftModelItems(
           areaId,
           modelIdx,
-          Array.isArray(options) ? options : []
+          Array.isArray(options) ? options : [],
         );
       } catch (error) {
         console.error("Не удалось найти модели:", error);
@@ -2386,7 +2375,7 @@ export default {
             headers: {
               Authorization: "Bearer " + localStorage.jwt,
             },
-          }
+          },
         );
         const allWorkers = Array.isArray(data) ? data : [];
         this.operatorOptions = this.isLocation
@@ -2410,12 +2399,12 @@ export default {
             headers: {
               Authorization: "Bearer " + localStorage.jwt,
             },
-          }
+          },
         );
 
         const allWorkers = Array.isArray(data) ? data : [];
         this.masterOptions = allWorkers.filter(
-          (worker) => worker.job === "Мастер"
+          (worker) => worker.job === "Мастер",
         );
       } catch (error) {
         console.error("Не удалось загрузить мастеров:", error);
@@ -2458,7 +2447,7 @@ export default {
             operatorIds: this.createEmptyGroupShiftOperators(),
             models: this.createEmptyGroupShiftModels(),
             shiftTime: this.formatAreaShiftWorkingHours(
-              area.shift_working_hours
+              area.shift_working_hours,
             ),
           };
           const existingRow = existingRowsMap[area.id];
@@ -2470,7 +2459,7 @@ export default {
                   operatorIds: this.normalizeGroupShiftOperators(existingRow),
                   models: this.normalizeGroupShiftModels(existingRow),
                 }
-              : defaultRow
+              : defaultRow,
           );
         });
       });
@@ -2510,8 +2499,8 @@ export default {
     },
   },
   components: {
-    PageMessage,
-    GoBackButton,
+    EmptyState,
+    PageHeader,
     BaseDialog,
     CalendarLine,
     CustomCalendar,
@@ -2521,17 +2510,6 @@ export default {
 </script>
 
 <style scoped>
-.page-title {
-  width: 100%;
-  background-color: #2d2d2d;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: start;
-  height: 25px;
-  padding-left: 10px;
-  border-radius: 5px;
-}
 .no-underline {
   text-decoration: none !important;
 }

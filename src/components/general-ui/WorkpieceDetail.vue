@@ -3,19 +3,8 @@
 		style="display: flex; column-gap: 10px"
 		class="text-caption font-weight-bold"
 	>
-		<v-btn
-			text
-			class="text-caption pl-0"
-			@click="$router.go(-1)"
-			id="tour-go-back-button"
-		>
-			&lt;&lt; Вернуться</v-btn
-		>
-		<v-sheet
-			rounded="lg"
-			style="background-color: #2d2d2d; width: 50%"
-			class="white--text text-left text-uppercase pt-2 pb-2 pl-2"
-		>
+		<GoBackButton />
+		<TitlePill style="width: 50%" class="text-uppercase">
 			<v-skeleton-loader v-if="isLoading" type="text"></v-skeleton-loader>
 			<div v-else>
 				<div class="d-flex">
@@ -28,13 +17,9 @@
 					<div v-else>Нет открытой смены</div>
 				</div>
 			</div>
-		</v-sheet>
+		</TitlePill>
 
-		<v-sheet
-			rounded="lg"
-			style="background-color: #2d2d2d; width: 50%"
-			class="white--text text-left text-uppercase pt-2 pb-2 pl-2"
-		>
+		<TitlePill style="width: 50%" class="text-uppercase">
 			<v-skeleton-loader v-if="isLoading" type="text"></v-skeleton-loader>
 			<div class="text-caption font-weight-bold" v-else>
 				<span v-if="getInWorkModelData && getInWorkModelData.length">
@@ -60,14 +45,20 @@
 
 				<span v-else>Нет открытой наработки</span>
 			</div>
-		</v-sheet>
+		</TitlePill>
 	</div>
 </template>
 
 <script>
 import { mapGetters } from "vuex"
+import GoBackButton from "./GoBackButton.vue"
+import TitlePill from "./TitlePill.vue"
 
 export default {
+	components: {
+		GoBackButton,
+		TitlePill,
+	},
 	props: {
 		areaTitle: String,
 	},

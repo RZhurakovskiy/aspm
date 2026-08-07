@@ -19,9 +19,7 @@
 		<LoadingIndicator :active="loading" label="Загрузка дефектов" />
 
 		<template v-if="!loading">
-			<p v-if="visibleDefects.length === 0" class="defect-registration-panel__empty">
-				Нет данных
-			</p>
+			<EmptyState v-if="visibleDefects.length === 0" message="Нет данных" />
 
 			<div v-else class="defect-registration-panel__grid">
 				<button
@@ -69,6 +67,7 @@
  */
 import CollapsibleSection from "./CollapsibleSection.vue"
 import LoadingIndicator from "./LoadingIndicator.vue"
+import EmptyState from "@/components/general-ui/EmptyState.vue"
 
 const HEADER_GRADIENTS = {
 	scrap: "linear-gradient(to right, #f0c6c6, #ffffff)",
@@ -99,7 +98,7 @@ export default {
 	 *   (см. пункт 5 плана — backend не различает scrap/nrft при отмене).
 	 */
 	name: "DefectRegistrationPanel",
-	components: { CollapsibleSection, LoadingIndicator },
+	components: { CollapsibleSection, LoadingIndicator, EmptyState },
 
 	props: {
 		/** @type {'scrap'|'nrft'} Тип панели — определяет заголовок, цвет и поле счётчика */
@@ -208,11 +207,6 @@ export default {
 	to {
 		transform: rotate(360deg);
 	}
-}
-
-.defect-registration-panel__empty {
-	color: #718896;
-	font-size: 13px;
 }
 
 .defect-registration-panel__grid {

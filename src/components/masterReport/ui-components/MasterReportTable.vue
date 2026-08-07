@@ -28,7 +28,7 @@
 					</div>
 				</div>
 
-				<PageMessage
+				<EmptyState
 					message="Список данных пуст"
 					v-if="masterReportDataWeek.length === 0"
 				/>
@@ -602,7 +602,7 @@
 </template>
 
 <script>
-import PageMessage from "@/components/general-ui/PageMessage.vue"
+import EmptyState from "@/components/general-ui/EmptyState.vue"
 import MasterReportShiftSummaryCopy from "@/components/masterReport/ui-components/MasterReportShiftSummaryCopy.vue"
 import { mapGetters } from "vuex"
 import { BASE_LOCATION } from "@/config/appEnv"
@@ -611,7 +611,7 @@ import { httpServer } from "@/api/httpClient"
 import RevisionHistoryButton from "@/components/general-ui/RevisionHistoryButton.vue"
 export default {
 	components: {
-		PageMessage,
+		EmptyState,
 		MasterReportShiftSummaryCopy,
 		RevisionHistoryButton,
 	},

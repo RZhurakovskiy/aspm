@@ -36,11 +36,7 @@
 					</div>
 				</div>
 
-				<PageMessage
-					v-if="!hasOptions"
-					message="Список простоев пуст"
-					class="red--text font-weight-bold"
-				/>
+				<EmptyState v-if="!hasOptions" message="Список простоев пуст" />
 
 				<v-row v-else dense>
 					<v-col v-for="opt in options" :key="opt.key" cols="12" sm="6" md="4">
@@ -106,7 +102,7 @@
 
 <script>
 import BaseDialog from "@/components/base-components/BaseDialog.vue"
-import PageMessage from "@/components/general-ui/PageMessage.vue"
+import EmptyState from "@/components/general-ui/EmptyState.vue"
 
 export default {
 	props: {
@@ -160,7 +156,7 @@ export default {
 	},
 	components: {
 		BaseDialog,
-		PageMessage,
+		EmptyState,
 	},
 }
 </script>

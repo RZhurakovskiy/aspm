@@ -33,13 +33,7 @@
 						>
 					</div>
 					<div>
-						<v-btn class="ml-4 mt-1" text @click="openDialog">
-							<span class="mr-4" style="color: #8a8a8a">Добавить простой</span>
-							<v-img
-								src="../../../public/icon-project/add-downtime-icon.svg"
-								width="35"
-							></v-img>
-						</v-btn>
+						<AddButton label="Добавить простой" @click="openDialog" />
 					</div>
 				</div>
 
@@ -176,6 +170,7 @@ import { httpServer } from '@/api/httpClient'
 
 // Импорт переменных отвечающих за цвет кнопок и фона. Используется в button и в v-card-title в диалоговых окнах
 import MessageSnackbar from '@/components/message/MessageSnackbar.vue'
+import AddButton from '@/components/general-ui/AddButton.vue'
 import {
 	accentBackground,
 	accentBackgroundColor1,
@@ -421,6 +416,7 @@ export default {
 	},
 	components: {
 		MessageSnackbar,
+		AddButton,
 	},
 }
 </script>

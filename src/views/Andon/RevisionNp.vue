@@ -3,10 +3,7 @@
 		<!-- Полоса заголовка как в WorkPlaceList -->
 		<v-row class="mb-3" dense>
 			<v-col>
-				<div class="d-flex justify-space-between align-center">
-					<GoBackButton />
-					<div class="page-title">{{ pageTitle }}</div>
-				</div>
+				<PageHeader :title="pageTitle" />
 			</v-col>
 		</v-row>
 
@@ -91,9 +88,7 @@
 			></v-pagination>
 		</div>
 
-		<div v-if="arrayLengthStatus">
-			<span>Список пуст</span>
-		</div>
+		<EmptyState v-if="arrayLengthStatus" message="Список пуст" />
 		<DialogRevisionNp
 			@completeRevicion="completeRevicion"
 			@addNokItem="addNokItem"
@@ -167,7 +162,8 @@
 <script>
 // Импорты дочерних компонентов
 
-import GoBackButton from '@/components/general-ui/GoBackButton.vue'
+import PageHeader from '@/components/general-ui/PageHeader.vue'
+import EmptyState from '@/components/general-ui/EmptyState.vue'
 
 import DialogRevisionNp from '@/components/revision-np/DialogRevisionNp.vue'
 import FilteredTable from '@/components/revision-np/FilteredTable.vue'
@@ -190,7 +186,8 @@ import { httpServer } from '@/api/httpClient'
 export default {
 	// регистрация дочерних компонентов
 	components: {
-		GoBackButton,
+		PageHeader,
+		EmptyState,
 		MessageSnackbar,
 
 		FilteredTable,
@@ -676,17 +673,6 @@ export default {
 }
 </script>
 <style scoped>
-.page-title {
-	width: 100%;
-	background-color: #2d2d2d;
-	color: #fff;
-	display: flex;
-	align-items: center;
-	justify-content: start;
-	height: 25px;
-	padding-left: 10px;
-	border-radius: 5px;
-}
 .add-btn {
 	letter-spacing: 0.2px;
 }

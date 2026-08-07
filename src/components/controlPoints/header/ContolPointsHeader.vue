@@ -1,14 +1,6 @@
 <template>
 	<div>
-		<div class="d-flex justify-space-between align-center">
-			<v-btn class="text-caption" text @click="$router.go(-1)">
-				&lt;&lt; вернуться
-			</v-btn>
-
-			<div class="page-title">
-				{{ layout.title }}
-			</div>
-		</div>
+		<PageHeader :title="layout.title" />
 
 		<v-divider></v-divider>
 
@@ -19,14 +11,7 @@
 			</div>
 
 			<div>
-				<v-btn class="text-right" text @click="goToChosenLayout">
-					Добавить участок
-					<v-img
-						src="../../../../public/icon-project/add-downtime-icon.svg"
-						width="35"
-						class="ml-5"
-					></v-img>
-				</v-btn>
+				<AddButton label="Добавить участок" @click="goToChosenLayout" />
 			</div>
 		</div>
 	</div>
@@ -34,7 +19,13 @@
 
 <script>
 import { buttonBackground, cardBackground } from "@/constans/colors.js"
+import PageHeader from "@/components/general-ui/PageHeader.vue"
+import AddButton from "@/components/general-ui/AddButton.vue"
 export default {
+	components: {
+		PageHeader,
+		AddButton,
+	},
 	props: ["layout", "switch_value"],
 	data() {
 		return {
@@ -62,17 +53,3 @@ export default {
 	},
 }
 </script>
-
-<style scoped>
-.page-title {
-	width: 100%;
-	background-color: #2d2d2d;
-	color: #fff;
-	display: flex;
-	align-items: center;
-	justify-content: start;
-	height: 25px;
-	padding-left: 10px;
-	border-radius: 5px;
-}
-</style>

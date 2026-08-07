@@ -1,10 +1,13 @@
 <template>
 	<div>
-		<div class="text-right">
-			<v-btn color="#2d2d2d" dark class="mb-4" @click="openAddDialog"
-				>Добавить модель и артикль</v-btn
-			>
-		</div>
+		<PageHeader title="Администрирование моделей и артиклей">
+			<template #actions>
+				<AddButton
+					label="Добавить модель и артикль"
+					@click="openAddDialog"
+				/>
+			</template>
+		</PageHeader>
 
 		<v-data-table
 			:headers="locationHeadersTable"
@@ -199,12 +202,16 @@
 <script>
 import { httpServer } from "@/api/httpClient"
 import BaseDialog from "@/components/base-components/BaseDialog.vue"
+import PageHeader from "@/components/general-ui/PageHeader.vue"
+import AddButton from "@/components/general-ui/AddButton.vue"
 import { BASE_LOCATION } from "@/config/appEnv"
 
 export default {
 	name: "AdministrationModelsArticles",
 	components: {
 		BaseDialog,
+		PageHeader,
+		AddButton,
 	},
 	data() {
 		return {

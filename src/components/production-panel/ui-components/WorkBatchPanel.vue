@@ -23,7 +23,9 @@
 				<div v-else class="work-batch-panel__muted">Нет открытой смены</div>
 			</div>
 
-			<div class="work-batch-panel__block work-batch-panel__block--model">
+			<div
+				class="work-batch-panel__block work-batch-panel__block--model work-batch-panel__block--model-current"
+			>
 				<div class="work-batch-panel__label">Текущая модель</div>
 				<div v-if="loading" class="work-batch-panel__value">Загрузка...</div>
 				<template v-else>
@@ -51,7 +53,9 @@
 				</template>
 			</div>
 
-			<div class="work-batch-panel__block work-batch-panel__block--model">
+			<div
+				class="work-batch-panel__block work-batch-panel__block--model work-batch-panel__block--model-next"
+			>
 				<div class="work-batch-panel__label">Следующая модель</div>
 				<div v-if="loading" class="work-batch-panel__value">Загрузка...</div>
 				<template v-else>
@@ -99,16 +103,16 @@
 					ЗАВЕРШИТЬ НАРАБОТКУ
 				</button>
 			</div>
-		</div>
 
-		<div class="work-batch-panel__actions">
-			<button
-				type="button"
-				class="pp-button pp-button--secondary"
-				@click="$emit('show-completed-models')"
-			>
-				ЗАВЕРШЁННЫЕ МОДЕЛИ
-			</button>
+			<div class="work-batch-panel__block work-batch-panel__block--secondary">
+				<button
+					type="button"
+					class="pp-button pp-button--secondary"
+					@click="$emit('show-completed-models')"
+				>
+					ЗАВЕРШЁННЫЕ МОДЕЛИ
+				</button>
+			</div>
 		</div>
 	</section>
 </template>
@@ -366,17 +370,25 @@ export default {
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
-.work-batch-panel__actions {
+/*
+ * Кнопка «ЗАВЕРШЁННЫЕ МОДЕЛИ» — 5-й блок внутри того же `.work-batch-panel__blocks`, что и
+ * остальные (участок/смена, модели, старт/завершение наработки), а не отдельный контейнер рядом
+ * с ним — так оба ряда планшетной сетки (пункт 35) собираются из элементов одного flex/grid
+ * контекста, без переноса разметки между разными родителями на разных экранах. `margin-left:
+ * auto` по-прежнему прижимает её к правому краю на десктопе — то же самое поведение, что раньше
+ * давал отдельный `.work-batch-panel__actions`.
+ */
+.work-batch-panel__block--secondary {
+	margin-left: auto;
+	border-left: none;
+	padding-left: 24px;
+	flex-basis: auto;
+	min-width: 0;
 	display: flex;
 	align-items: stretch;
-	gap: 8px;
-	flex-wrap: wrap;
-	margin-left: auto;
 }
 
-/* Высота подгоняется под карточку «Начать/завершить наработку» через align-items: stretch
-   на родителе `.work-batch-panel` — обе кнопки в одном ряду должны быть одной высоты. */
-.work-batch-panel__actions .pp-button {
+.work-batch-panel__block--secondary .pp-button {
 	height: auto;
 	min-height: 40px;
 }
@@ -415,27 +427,26 @@ export default {
 /*
  * На небольших планшетах горизонтальный ряд из фиксированных блоков (пункт 27-29) не помещается
  * и переносится вразнобой — отдельные блоки переносятся каждый на свою строку, карточка действия
- * обрезается по ширине, а «ЗАВЕРШЁННЫЕ МОДЕЛИ» (с `margin-left: auto`) «отрывается» и уезжает к
- * правому краю в одиночестве.
+ * обрезается по ширине, а «ЗАВЕРШЁННЫЕ МОДЕЛИ» «отрывается» и уезжает к правому краю в одиночестве
+ * на всю ширину строки.
  *
- * Первая версия этой правки (пункт 32) сворачивала всё в один вертикальный столбец — но
- * большинство целевых планшетов 7-дюймовые: у них в landscape вполне достаточно ширины, а вот
- * высота экрана в дефиците, и пять полноширинных строк подряд «съедали» слишком много места
- * (пункт 34). Поэтому вместо одной колонки — сетка 2×2 (участок/смена + текущая модель, затем
- * следующая модель + кнопка старта/завершения), и только кнопка «ЗАВЕРШЁННЫЕ МОДЕЛИ» отдельной
- * строкой на всю ширину — итого 3 строки вместо 5, при этом обе колонки используются.
+ * Пункт 36: вместо угадывания переносов через `flex-wrap` — явная grid-сетка на 6 равных колонок:
+ * 1 ряд — три информационных блока (участок/смена, текущая модель, следующая модель) по 2 колонки
+ * каждый; 2 ряд — кнопки «Начать/завершить наработку» и «Завершённые модели» по 3 колонки каждая
+ * (то есть одинаковой ширины, ровно половина строки). Такая раскладка не «скачет» между разными
+ * по смыслу группировками на разных ширинах экрана — всегда 2 чётких логических ряда: данные
+ * сверху, действия снизу. На десктопе (см. `.work-batch-panel__block` без медиа-запроса) раскладка
+ * не меняется — по просьбе пользователя там всё уже устраивает.
  */
 @media (max-width: 1024px) {
 	.work-batch-panel {
-		flex-direction: column;
 		align-items: stretch;
-		gap: 10px;
 	}
 
 	.work-batch-panel__blocks {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 8px 16px;
+		grid-template-columns: repeat(6, 1fr);
+		gap: 10px 16px;
 		width: 100%;
 	}
 
@@ -448,23 +459,29 @@ export default {
 	}
 
 	.work-batch-panel__block--shift,
-	.work-batch-panel__block--model {
-		flex-basis: auto;
-		min-width: 0;
+	.work-batch-panel__block--model-current,
+	.work-batch-panel__block--model-next {
+		grid-column: span 2;
 	}
 
-	.work-batch-panel__block--action {
-		flex-basis: auto;
-		min-width: 0;
-	}
-
-	.work-batch-panel__actions {
+	.work-batch-panel__block--action,
+	.work-batch-panel__block--secondary {
+		grid-column: span 3;
 		margin-left: 0;
-		width: 100%;
+		padding-left: 0;
 	}
 
-	.work-batch-panel__actions .pp-button {
+	/* Обе кнопки в одном ряду — одинаковой ширины (grid-column: span 3 у обеих) и одинаково
+	   оформлены (та же типографика/паддинги, что у карточки «Начать/завершить наработку»),
+	   чтобы не отличаться визуально друг от друга. */
+	.work-batch-panel__block--secondary .pp-button {
 		width: 100%;
+		height: auto;
+		min-height: 40px;
+		font-size: 13px;
+		padding: 8px 12px;
+		white-space: normal;
+		line-height: 1.2;
 	}
 }
 </style>
