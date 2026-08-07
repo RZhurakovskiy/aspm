@@ -38,15 +38,25 @@
           </button>
         </div>
 
-        <button class="login-card__submit" type="submit" :disabled="loading">
-          Войти
+        <button
+          class="login-card__submit"
+          :class="{ 'login-card__submit--loading': loading }"
+          type="submit"
+          :disabled="loading"
+        >
+          <span v-if="!loading">Войти</span>
+          <span v-else class="login-card__submit-loading">
+            <span class="login-card__spinner"></span>
+            Входим...
+          </span>
         </button>
       </form>
 
       <a
         class="login-card__guest"
+        :class="{ 'login-card__guest--disabled': loading }"
         href="#"
-        @click.prevent="$emit('guest-login')"
+        @click.prevent="!loading && $emit('guest-login')"
       >
         Войти как гость
       </a>
@@ -244,6 +254,31 @@ export default {
   opacity: 0.6;
   cursor: default;
 }
+.login-card__submit--loading {
+  opacity: 1;
+  cursor: wait;
+}
+
+.login-card__submit-loading {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.login-card__spinner {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(24, 39, 16, 0.3);
+  border-top-color: #182710;
+  animation: login-card-spin 0.7s linear infinite;
+}
+@keyframes login-card-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 .login-card__guest {
   display: block;
@@ -256,6 +291,11 @@ export default {
 }
 .login-card__guest:hover {
   color: #e9ece0;
+}
+.login-card__guest--disabled {
+  opacity: 0.5;
+  cursor: default;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
