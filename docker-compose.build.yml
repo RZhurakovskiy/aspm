@@ -10,4 +10,4 @@ services:
       args:
         HTTP_PROXY: ${HTTP_PROXY}
         HTTPS_PROXY: ${HTTPS_PROXY}
-    image: andon-frontend-build:latest
+    image: andon-frontend-build:${VERSION:-latest}

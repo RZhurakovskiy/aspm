@@ -2,7 +2,7 @@ name: andon_prodject
 
 services:
   frontend:
-    image: andon-frontend-build:latest
+    image: ${REGISTRY:-localhost:20007}/andon-frontend-build:latest
     container_name: andon-frontend
     restart: "no"
     environment:

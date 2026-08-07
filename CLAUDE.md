@@ -101,18 +101,22 @@ that process `git clone`s this same repo directly (flat, same layout as local; n
 identically everywhere, local or prod. Nginx config for local dev proxying is at
 `devops/full_proxy.conf`; the deployed nginx config (`nginx/andon.conf`) lives in `pc_andon_dev`.
 
-**Image is always tagged `:latest`** — no version reading from `package.json` for the Docker tag (the
-frontend still has its own internal `dist/version.json` mechanism above, that's unrelated — it's about
-detecting a new deploy in already-open browser tabs, not about the Docker image tag).
+**Build image is tagged with the version from `package.json`** (`VERSION` in `Makefile`, read via
+`grep`/`sed` — no Node.js needed on the build host), pushed to a registry (`REGISTRY` in `Makefile`,
+default `localhost:20007`) as both `:<version>` and `:latest`. **Prod always runs `:latest`** — it's
+not pinned to a specific version, `docker-compose.prod.yml` pulls `${REGISTRY:-localhost:20007}/andon-frontend-build:latest`.
+This is unrelated to the frontend's own internal `dist/version.json` mechanism above — that one is
+about detecting a new deploy in already-open browser tabs, not the Docker image tag.
 
 `Makefile` here is fully self-contained — it never references `pc_andon_backend`, and vice versa:
 
-- `make build` — depends on `clean` (always wipes `.build/` first), then builds + `docker save`s the
-  image to `.build/andon_frontend_images.tar`
-- `make load` — `docker load` that tarball
-- `make prod` — `docker compose -f docker-compose.prod.yml up -d --force-recreate`
+- `make build` — `docker compose build`, produces a local image tagged `andon-frontend-build:<VERSION>`
+- `make load` — tags and pushes `<VERSION>` and `latest` to `REGISTRY`
+- `make prod` — `docker compose -f docker-compose.prod.yml pull` then `up -d --force-recreate` (pulls
+  `latest` from `REGISTRY`)
 - `make deploy` — `load` + `prod`
-- `make clean` — remove `.build/`
+
+No tarball/`docker save`/`.build/` step anymore — the image travels through the registry instead.
 
 Deploying both frontend and backend means running `make deploy` in each repo separately (see
 `pc_andon_backend/CLAUDE.md`).
