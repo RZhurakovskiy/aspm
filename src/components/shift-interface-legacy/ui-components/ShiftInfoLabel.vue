@@ -1,12 +1,8 @@
 <template>
 	<div>
 		<div style="display: flex; column-gap: 10px; margin-bottom: 5px">
-			<v-btn text small @click="goBack"><< вернуться </v-btn>
-			<v-sheet
-				rounded="lg"
-				style="background-color: #2d2d2d; width: 50%"
-				class="white--text text-left text-uppercase pt-2 pb-2 pl-2"
-			>
+			<GoBackButton />
+			<TitlePill style="width: 50%" class="text-uppercase">
 				<v-skeleton-loader
 					v-if="getLoadingData"
 					type="text"
@@ -29,13 +25,9 @@
 						</v-btn>
 					</div>
 				</div>
-			</v-sheet>
+			</TitlePill>
 
-			<v-sheet
-				rounded="lg"
-				style="background-color: #2d2d2d; width: 50%"
-				class="white--text text-left text-uppercase pt-2 pb-2 pl-2"
-			>
+			<TitlePill style="width: 50%" class="text-uppercase">
 				<v-skeleton-loader
 					v-if="getLoadingData"
 					type="text"
@@ -44,7 +36,7 @@
 					{{ getModelInfoLabelObject.layouts_title }} -
 					{{ getModelInfoLabelObject.area_title }}
 				</div>
-			</v-sheet>
+			</TitlePill>
 		</div>
 		<div>
 			<v-sheet
@@ -81,11 +73,15 @@
 import { mapGetters } from "vuex"
 import shiftLegacyStoreMixin from "../shiftLegacyStoreMixin.js"
 import ShiftOperatorsDialog from "@/components/shift-interface/dialogs/ShiftOperatorsDialog.vue"
+import GoBackButton from "@/components/general-ui/GoBackButton.vue"
+import TitlePill from "@/components/general-ui/TitlePill.vue"
 
 export default {
 	name: "ShiftInfoLabelLegacy",
 	components: {
 		ShiftOperatorsDialog,
+		GoBackButton,
+		TitlePill,
 	},
 	mixins: [shiftLegacyStoreMixin],
 	data() {

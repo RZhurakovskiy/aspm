@@ -1,16 +1,7 @@
 <template>
 	<div class="text-subtitle-2">
 		<div class="pa-3 mt-6">
-			<v-row dense>
-				<v-col cols="6" class="text-left">
-					<v-sheet
-						color="grey lighten-4 elevation-2 pl-2"
-						class="text-uppercase"
-					>
-						<h4>Отчет перечня действий по простоям</h4>
-					</v-sheet>
-				</v-col>
-			</v-row>
+			<PageHeader title="Отчет перечня действий по простоям" />
 			<v-row dense class="d-flex align-center">
 				<v-col v-for="(layout, index) of layouts_list" :key="index" cols="2">
 					<v-card
@@ -95,7 +86,7 @@
 					:items-per-page="history_array.length"
 				>
 					<template v-slot:no-data>
-						<h4 class="red--text">Данные отсутствуют</h4>
+						<EmptyState message="Данные отсутствуют" />
 					</template>
 				</v-data-table>
 				<v-row>
@@ -119,6 +110,8 @@
 
 <script>
 import CalendarLine from '@/components/CalendarLine.vue'
+import PageHeader from '@/components/general-ui/PageHeader.vue'
+import EmptyState from '@/components/general-ui/EmptyState.vue'
 
 import {
 	accentBackground,
@@ -132,6 +125,8 @@ import { httpServer } from '@/api/httpClient'
 export default {
 	components: {
 		CalendarLine,
+		PageHeader,
+		EmptyState,
 	},
 	data() {
 		return {

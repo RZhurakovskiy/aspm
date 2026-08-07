@@ -130,8 +130,6 @@ import ScrapDetailDialog from "@/components/masterReport/dialog-window/ScrapDeta
 
 import NrftDetailDialog from "@/components/masterReport/dialog-window/NrftDetailDialog.vue"
 
-import GoBackButton from "@/components/general-ui/GoBackButton.vue"
-
 import MessageSnackbar from "@/components/general-ui/message-ui/MessageSnackbar.vue"
 import OpenShiftWindow from "@/components/masterReport/dialog-window/Open-shift-window.vue"
 import DialogConfirmDeleteShift from "@/components/masterReport/dialog-window/DialogConfirmDeleteShift.vue"
@@ -150,7 +148,6 @@ export default {
 		OpenEditShiftDialog,
 		MasterReportTable,
 		NrftDetailDialog,
-		GoBackButton,
 		MessageSnackbar,
 		ScrapDetailDialog,
 		OpenShiftWindow,

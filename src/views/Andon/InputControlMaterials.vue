@@ -2,11 +2,7 @@
 	<div>
 		<!-- Копмонент кнопки возврата на предыдущую страницу -->
 
-		<div class="d-flex align-center">
-			<GoBackButton class="d-flex align-left ml-5 mt-5 mb-2" />
-
-			<PageTitle title="Технические листы" class="text-left pl-5" />
-		</div>
+		<PageHeader title="Технические листы" class="mt-5" />
 
 		<v-row>
 			<v-col cols="6">
@@ -64,9 +60,7 @@
 </template>
 
 <script>
-import GoBackButton from "@/components/general-ui/GoBackButton"
-
-import PageTitle from "@/components/general-ui/PageTitle"
+import PageHeader from "@/components/general-ui/PageHeader.vue"
 
 import { httpServer, httpServerBlob } from "@/api/httpClient"
 import MessageSnackbar from "@/components/general-ui/message-ui/MessageSnackbar.vue"
@@ -76,10 +70,9 @@ import pdfjsWorker from "pdfjs-dist/build/pdf.worker.entry"
 
 export default {
 	components: {
-		GoBackButton,
+		PageHeader,
 
 		MessageSnackbar,
-		PageTitle,
 	},
 	data() {
 		return {

@@ -1,36 +1,13 @@
 <template>
 	<div class="text-subtitle-2">
-		<SideBar />
 		<!-- ЗАГОЛОВОК UI -->
 		<div class="pa-3 text-subtitle-2 text-uppercase">
-			<v-row dense>
-				<v-col cols="1">
-					<!-- <v-btn class="text-caption" text @click="goBack"> << вернуться</v-btn> -->
-				</v-col>
-
-				<v-col cols="11" class="text-left pl-10 pt-2">
-					<v-sheet
-						class="white--text elevation-2 pl-2 mb-5"
-						color="#2D2D2D"
-						rounded="lg"
-					>
-						<h4>Перечень пользователей</h4>
-					</v-sheet>
-				</v-col>
-			</v-row>
+			<PageHeader title="Перечень пользователей">
+				<template #actions>
+					<AddButton label="Добавить пользователя" @click="openWinNewUser()" />
+				</template>
+			</PageHeader>
 			<v-card rounded="lg" class="pa-3">
-				<v-btn
-					@click="openWinNewUser()"
-					text
-					class="d-flex align-content-space-around ml-auto mb-5"
-				>
-					<span>Добавить пользователя</span>
-					<v-img
-						src="../../../public/icon-project/add-downtime-icon.svg"
-						width="25"
-						class="ml-5"
-					></v-img>
-				</v-btn>
 
 				<!-- ТАБЛИЦА ПОЛЬЗОВАТЕЛЕЙ -->
 				<v-row>
@@ -410,7 +387,8 @@
 
 <script>
 import { httpServer } from '@/api/httpClient'
-import SideBar from '@/components/general-ui/SideBar.vue'
+import PageHeader from '@/components/general-ui/PageHeader.vue'
+import AddButton from '@/components/general-ui/AddButton.vue'
 import { mapGetters } from 'vuex'
 
 import {
@@ -421,7 +399,8 @@ import {
 
 export default {
 	components: {
-		SideBar,
+		PageHeader,
+		AddButton,
 	},
 	data() {
 		return {

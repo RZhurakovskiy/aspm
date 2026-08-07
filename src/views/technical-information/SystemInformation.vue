@@ -1,12 +1,6 @@
 <template>
 	<div class="text-subtitle-2">
-		<v-sheet
-			class="white--text elevation-2 mt-2 mb-4"
-			color="#2D2D2D"
-			rounded="lg"
-		>
-			<h4>Технические данные</h4>
-		</v-sheet>
+		<PageHeader title="Технические данные" class="mt-2 mb-4" />
 
 		<v-row>
 			<v-col cols="12" md="6" lg="4">
@@ -147,8 +141,12 @@
 
 <script>
 import { httpServer } from '@/api/httpClient'
+import PageHeader from '@/components/general-ui/PageHeader.vue'
 
 export default {
+	components: {
+		PageHeader,
+	},
 	data() {
 		return {
 			projectInfo: {},

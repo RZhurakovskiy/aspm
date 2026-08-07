@@ -7,11 +7,7 @@
 			<div v-if="controlPointsLoading" class="text-center pa-6">
 				<v-progress-circular indeterminate color="#2d2d2d" />
 			</div>
-			<PageMessage
-				message="Список пуст"
-				class="red--text font-weight-bold"
-				v-else-if="!filteredPoints.length"
-			/>
+			<EmptyState message="Список пуст" v-else-if="!filteredPoints.length" />
 			<v-card
 				class="card mt-5 logo"
 				v-for="(point, index) in filteredPoints"
@@ -229,15 +225,11 @@
 					class="pa-5 ml-3 mb-2"
 					v-if="activeTab === 'type-downtime' && activePointId === point.id"
 				>
-					<div
-						class="downtime-button mb-5"
-						@click="showDialogSimple(point.id, index)"
-					>
-						<span>Новый тип простоев</span>
-						<v-img
-							src="../../../public/icon-project/add-downtime-icon.svg"
-							width="25"
-						></v-img>
+					<div class="d-flex justify-end mb-5">
+						<AddButton
+							label="Новый тип простоев"
+							@click="showDialogSimple(point.id, index)"
+						/>
 					</div>
 					<div v-if="tabContentLoading" class="text-center pa-4">
 						<v-progress-circular indeterminate color="#2d2d2d" />
@@ -304,12 +296,7 @@
 
 				<v-alert v-if="activeTab === 'email-list' && activePointId === point.id">
 					<div class="d-flex align-center justify-end">
-						<v-btn text @click="isShowDialogAddEmail()">
-							<span class="mr-2">добавить email</span>
-							<v-btn fab x-small color="#d2d2d2">
-								<v-icon>mdi-plus</v-icon>
-							</v-btn>
-						</v-btn>
+						<AddButton label="Добавить email" @click="isShowDialogAddEmail()" />
 					</div>
 
 					<v-data-table
@@ -674,13 +661,14 @@
 <script>
 import { httpServer } from "@/api/httpClient"
 import MessageSnackbar from "@/components/general-ui/message-ui/MessageSnackbar.vue"
+import AddButton from "@/components/general-ui/AddButton.vue"
 
 import DialogAddIdlePoint from "@/components/controlPoints/dialogs/DialogAddIdlePoint.vue"
 import DialogAddMelodySelection from "@/components/controlPoints/dialogs/DialogAddMelodySelection.vue"
 import DialogAddOptions from "@/components/controlPoints/dialogs/DialogAddOptions.vue"
 import DialogAddResponsible from "@/components/controlPoints/dialogs/DialogAddResponsible.vue"
 import DialogEditingStructure from "@/components/controlPoints/dialogs/DialogEditingStructure.vue"
-import PageMessage from "@/components/general-ui/PageMessage.vue"
+import EmptyState from "@/components/general-ui/EmptyState.vue"
 
 import BaseDialog from "@/components/base-components/BaseDialog.vue"
 import DefectsCard from "@/components/controlPoints/DefectsCard.vue"
@@ -701,6 +689,7 @@ export default {
 	components: {
 		DefectsCard,
 		MessageSnackbar,
+		AddButton,
 		DialogAddDefectLevelOne,
 		DialogAddIdlePoint,
 		DialogEditingStructure,
@@ -708,7 +697,7 @@ export default {
 		DialogAddOptions,
 		DialogAddResponsible,
 		ContolPointsHeader,
-		PageMessage,
+		EmptyState,
 		DialogAddDefectLevelTwo,
 		BaseDialog,
 	},
@@ -2186,16 +2175,6 @@ export default {
 		font-size: 12px;
 		color: #2d2d2dc0;
 	}
-}
-
-.downtime-button {
-	display: flex;
-	width: 200px;
-	gap: 20px;
-	align-items: center;
-	margin-top: 20px;
-	margin-left: auto;
-	cursor: pointer;
 }
 
 .defect-button {

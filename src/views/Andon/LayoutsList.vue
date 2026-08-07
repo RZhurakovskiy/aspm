@@ -1,117 +1,45 @@
 <template>
 	<div class="text-subtitle-2" color="E8E8E8">
-		<v-sheet
-			class="white--text elevation-2 pl-2 mb-5 font-weight-bold text-left"
-			color="#2D2D2D"
-			rounded="lg"
-		>
-			ПЕРЕЧЕНЬ ИНФОРМАЦИОННЫХ ТАБЛО
-		</v-sheet>
-
 		<v-card class="pa-3" rounded="lg">
-			<v-btn
-				@click="addNewLayout"
-				text
-				class="d-flex align-content-space-around ml-auto mb-5"
-				v-if="role != 'наблюдатель'"
-			>
-				<span>Добавить информационное табло</span>
-				<v-img
-					src="../../../public/icon-project/add-downtime-icon.svg"
-					width="25"
-					class="ml-5"
-				></v-img>
-			</v-btn>
+			<PageHeader title="Перечень информационных табло" :show-back="false">
+				<template v-if="role != 'наблюдатель'" #actions>
+					<AddButton
+						label="Добавить информационное табло"
+						@click="addNewLayout"
+					/>
+				</template>
+			</PageHeader>
 
-			<div
-				style="
-					display: grid;
-					grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
-					gap: 10px;
-					justify-content: center;
-				"
-			>
-				<v-card
-					rounded="lg"
-					class="mb-3 ma-2"
+			<div class="cards-grid">
+				<LayoutCard
 					v-for="(item, index) in layouts_list"
 					:key="index"
-				>
-					<v-sheet color="#D5CABB" class="pa-2 pb-0 elevation-2">
-						<v-img
-							:src="boardImageSrc(item.image)"
-							style="border-radius: 20px; height: 200px"
-							:id="'id' + index"
-							class="text-left"
-							@click="goToLayout(item.id)"
-						></v-img>
-					</v-sheet>
-
-					<v-sheet
-						height="40"
-						class="font-weight-bold text-subtitle-1 d-flex align-center pr-3 pl-5 py-2"
-					>
-						<div
-							class="d-flex flex-grow-1 justify-space-between align-center"
-							style="min-width: 0"
-						>
-							<span
-								class="text-truncate"
-								:title="item.title"
-								style="min-width: 0; flex: 1 1 auto; text-align: center"
-								>{{ item.title }}</span
-							>
-							<div v-if="role != 'сотрудник' && role != 'наблюдатель'">
-								<v-img
-									class="cursot-pointer"
-									width="25"
-									height="25"
-									@click="editLayout(item.id, index)"
-									src="../../../public/mgc/icons/square-edit-outline.png"
-								></v-img>
-							</div>
-						</div>
-					</v-sheet>
-					<v-row dense v-if="role != 'сотрудник'">
-						<v-col class="px-4">
-							<v-btn
-								data-cy="layout-button"
-								small
-								width="100%"
-								color="#718896"
-								class="white--text mb-1"
-								@click="goToLayout(item.id)"
-								>Информационное табло</v-btn
-							>
-						</v-col>
-					</v-row>
-
-					<v-row dense v-if="role != 'сотрудник' && role != 'наблюдатель'">
-						<v-col class="px-4">
-							<v-btn
-								small
-								width="100%"
-								color="#718896"
-								class="white--text mb-1"
-								v-if="role !== 'наблюдатель' || role !== 'пользователь'"
-								@click="goToControlPoints(item.id)"
-								>точки контроля</v-btn
-							>
-						</v-col>
-					</v-row>
-					<v-row dense v-if="role != 'наблюдатель'" class="pb-3">
-						<v-col class="px-4">
-							<v-btn
-								small
-								width="100%"
-								color="#718896"
-								class="white--text"
-								@click="goToWorkAreas(item.id)"
-								>Рабочее место</v-btn
-							>
-						</v-col>
-					</v-row>
-				</v-card>
+					:image-src="boardImageSrc(item.image)"
+					:title="item.title"
+					:editable="role != 'сотрудник' && role != 'наблюдатель'"
+					:actions="[
+						{
+							label: 'Информационное табло',
+							visible: role != 'сотрудник',
+							handler: () => goToLayout(item.id),
+						},
+						{
+							label: 'точки контроля',
+							visible:
+								role != 'сотрудник' &&
+								role != 'наблюдатель' &&
+								(role !== 'наблюдатель' || role !== 'пользователь'),
+							handler: () => goToControlPoints(item.id),
+						},
+						{
+							label: 'Рабочее место',
+							visible: role != 'наблюдатель',
+							handler: () => goToWorkAreas(item.id),
+						},
+					]"
+					@image-click="goToLayout(item.id)"
+					@edit="editLayout(item.id, index)"
+				/>
 			</div>
 		</v-card>
 
@@ -197,6 +125,9 @@
 <script>
 import { httpServer } from '@/api/httpClient'
 import NavigationToInterface from '@/components/general-ui/NavigationToInterface.vue'
+import LayoutCard from '@/components/general-ui/LayoutCard.vue'
+import PageHeader from '@/components/general-ui/PageHeader.vue'
+import AddButton from '@/components/general-ui/AddButton.vue'
 import {
 	accentBackground,
 	accentBackgroundColor,
@@ -395,6 +326,9 @@ export default {
 	components: {
 		NavigationToInterface,
 		IndustrialPreloader,
+		LayoutCard,
+		PageHeader,
+		AddButton,
 	},
 }
 </script>

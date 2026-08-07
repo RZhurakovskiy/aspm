@@ -189,6 +189,12 @@ const router = new Router({
       component: () => import("@/views/Andon/DefectsList.vue"),
     },
     {
+      // Новый объединённый экран «Наработка + Простои + Брак + Доработка»
+      path: "/LayoutsList/WorkPlaceList/OperatorWorkPlace/ProductionPanel/:id",
+      name: "ProductionPanel",
+      component: () => import("@/views/Andon/ProductionPanel.vue"),
+    },
+    {
       path: "/AdministrationModelsArticles",
       name: "AdministrationModelsArticles",
       component: () => import("@/views/Andon/AdministrationModelsArticles.vue"),
@@ -230,10 +236,6 @@ const router = new Router({
   ],
 });
 
-/**
- * Р“Р»РѕР±Р°Р»СЊРЅС‹Р№ РЅР°РІРёРіР°С†РёРѕРЅРЅС‹Р№ С…СѓРє
- * РџСЂРѕРІРµСЂСЏРµС‚ Р°РІС‚РѕСЂРёР·Р°С†РёСЋ С‡РµСЂРµР· API РЅР° РІСЃРµС… СЃС‚СЂР°РЅРёС†Р°С…, РєСЂРѕРјРµ /login
- */
 router.beforeEach(async (to, from, next) => {
   const isAuthRoute =
     to.name === "Login" || to.name === "Login2" || to.name === "LoginBor";

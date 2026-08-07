@@ -1,42 +1,16 @@
 <template>
 	<div class="text-subtitle-2">
-		<v-row dense>
-			<v-col class="text-left">
-				<v-sheet
-					class="white--text elevation-2 pl-2 mb-5"
-					color="#2D2D2D"
-					rounded="lg"
-				>
-					<h4>Перечень информационных табло</h4>
-				</v-sheet>
-			</v-col>
-		</v-row>
-
 		<v-card rounded="lg" class="pa-3">
-			<v-btn
-				@click="dialogCreatingGroupIT = true"
-				text
-				class="d-flex align-content-space-around ml-auto mb-5"
-			>
-				<span>Создать группу информационных табло</span>
-				<v-img
-					src="../../../public/icon-project/add-downtime-icon.svg"
-					width="25"
-					class="ml-5"
-				></v-img>
-			</v-btn>
-			<div
-				style="
-					display: grid;
-					grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
-					gap: 10px;
-					justify-content: center;
-				"
-			>
-				<v-card
-					width="265"
-					rounded="lg"
-					class="mb-3 ma-2"
+			<PageHeader title="Перечень информационных табло" :show-back="false">
+				<template #actions>
+					<AddButton
+						label="Создать группу информационных табло"
+						@click="dialogCreatingGroupIT = true"
+					/>
+				</template>
+			</PageHeader>
+			<div class="cards-grid">
+				<LayoutCard
 					v-for="(item, index) in parent_layouts"
 					:key="index"
 				>
@@ -205,6 +179,9 @@
 <script>
 import DialogCreatingGroupIT from "@/components/layoutsGroup/DialogCreatingGroupIT.vue"
 import MessageSnackbar from "@/components/message/MessageSnackbar.vue"
+import LayoutCard from "@/components/general-ui/LayoutCard.vue"
+import PageHeader from "@/components/general-ui/PageHeader.vue"
+import AddButton from "@/components/general-ui/AddButton.vue"
 import {
 	accentBackground,
 	buttonBackground,
@@ -219,6 +196,9 @@ export default {
 	components: {
 		MessageSnackbar,
 		DialogCreatingGroupIT,
+		LayoutCard,
+		PageHeader,
+		AddButton,
 	},
 	mixins: [],
 	props: {},

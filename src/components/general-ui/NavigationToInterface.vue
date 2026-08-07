@@ -108,7 +108,9 @@ export default {
       if (this.openDropdownKey === null) return;
 
       const target = event.target.closest("[data-dropdown-key]");
-      const clickedKey = target ? target.getAttribute("data-dropdown-key") : null;
+      const clickedKey = target
+        ? target.getAttribute("data-dropdown-key")
+        : null;
 
       if (clickedKey !== this.openDropdownKey) {
         this.closeAllDropdowns();
@@ -148,7 +150,7 @@ export default {
 
       return `${String(h).padStart(2, "0")}:${String(m).padStart(
         2,
-        "0"
+        "0",
       )}:${String(s).padStart(2, "0")}`;
     },
     isActive(routes) {

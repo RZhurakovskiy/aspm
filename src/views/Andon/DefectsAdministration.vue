@@ -1,9 +1,6 @@
 <template>
 	<div>
-		<div class="d-flex align-center mb-2">
-			<GoBackButton />
-			<PageTitle title="Администрирование дефектов" />
-		</div>
+		<PageHeader title="Администрирование дефектов" />
 		<div class="d-flex justify-space-between mt-2 mb-2">
 			<SearchTextField />
 			<AddDefectButton v-if="getFlagDefectsAdmin && !isLocation" />
@@ -68,8 +65,7 @@ import WindowAddDefect from "@/components/defects-administration/WindowAddDefect
 import WindowAddDefectSecondLevel from "@/components/defects-administration/WindowAddDefectSecondLevel.vue"
 import WindowEditSecondLevelDefect from "@/components/defects-administration/WindowEditSecondLevelDefect.vue"
 import WindowEditOneLevelDefect from "@/components/defects-administration/WindowEditOneLevelDefect.vue"
-import GoBackButton from "@/components/general-ui/GoBackButton.vue"
-import PageTitle from "@/components/general-ui/PageTitle.vue"
+import PageHeader from "@/components/general-ui/PageHeader.vue"
 
 /**
  * Подключаемые Vuex-функции:
@@ -96,8 +92,7 @@ export default {
 		WindowAddDefect,
 		WindowEditSecondLevelDefect,
 		WindowEditOneLevelDefect,
-		GoBackButton,
-		PageTitle,
+		PageHeader,
 		AddDefectButton,
 		SystemPreloader,
 		SearchTextField,
