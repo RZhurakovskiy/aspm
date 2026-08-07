@@ -4,7 +4,7 @@
 
     <div class="login-card">
       <div class="login-card__logo">
-        <img width="280px" src="../../../public/logo_pk.png"></img>
+        <img width="190px" src="../../../public/logo_pk.png"></img>
       </div>
 
       <h1 class="login-card__title">Авторизация</h1>
@@ -18,24 +18,45 @@
           autocomplete="username"
           placeholder="Имя пользователя"
         />
-        <input
-          v-model="password"
-          class="login-card__field"
-          type="password"
-          name="password"
-          autocomplete="current-password"
-          placeholder="Пароль"
-        />
+        <div class="login-card__password-wrapper">
+          <input
+            v-model="password"
+            class="login-card__field login-card__field--password"
+            :type="showPassword ? 'text' : 'password'"
+            name="password"
+            autocomplete="current-password"
+            placeholder="Пароль"
+          />
+          <button
+            type="button"
+            class="login-card__password-toggle"
+            tabindex="-1"
+            :aria-label="showPassword ? 'Скрыть пароль' : 'Показать пароль'"
+            @click="showPassword = !showPassword"
+          >
+            <i :class="['mdi', showPassword ? 'mdi-eye-off-outline' : 'mdi-eye-outline']"></i>
+          </button>
+        </div>
 
-        <button class="login-card__submit" type="submit" :disabled="loading">
-          Войти
+        <button
+          class="login-card__submit"
+          :class="{ 'login-card__submit--loading': loading }"
+          type="submit"
+          :disabled="loading"
+        >
+          <span v-if="!loading">Войти</span>
+          <span v-else class="login-card__submit-loading">
+            <span class="login-card__spinner"></span>
+            Входим...
+          </span>
         </button>
       </form>
 
       <a
         class="login-card__guest"
+        :class="{ 'login-card__guest--disabled': loading }"
         href="#"
-        @click.prevent="$emit('guest-login')"
+        @click.prevent="!loading && $emit('guest-login')"
       >
         Войти как гость
       </a>
@@ -59,6 +80,7 @@ export default {
     return {
       username: "",
       password: "",
+      showPassword: false,
     };
   },
 
@@ -85,13 +107,13 @@ export default {
 .login-card {
   position: relative;
   z-index: 2;
-  width: 600px;
+  width: 400px;
   max-width: 92vw;
   margin: 0 auto;
   top: 50%;
   transform: translateY(-50%);
-  padding: 36px 34px 30px;
-  border-radius: 12px;
+  padding: 24px 22px 20px;
+  border-radius: 10px;
   border: 1px solid rgba(160, 220, 120, 0.22);
   background: linear-gradient(
     160deg,
@@ -117,8 +139,8 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  margin-bottom: 24px;
+  gap: 8px;
+  margin-bottom: 14px;
 }
 .login-card__logo-mark {
   width: 88px;
@@ -145,23 +167,23 @@ export default {
 .login-card__title {
   text-align: center;
   color: #eef1e5;
-  font-size: 25px;
+  font-size: 18px;
   font-weight: 800;
-  letter-spacing: 1.5px;
-  margin: 0 0 26px;
+  letter-spacing: 1.2px;
+  margin: 0 0 16px;
   text-transform: uppercase;
 }
 
 .login-card__field {
   box-sizing: border-box;
   width: 100%;
-  padding: 15px 16px;
-  margin-bottom: 16px;
+  padding: 11px 13px;
+  margin-bottom: 12px;
   background: rgba(22, 18, 19, 0.55);
   border: 1px solid rgba(160, 180, 140, 0.28);
-  border-radius: 8px;
+  border-radius: 7px;
   color: #e9ece0;
-  font-size: 15px;
+  font-size: 13.5px;
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
 }
@@ -174,17 +196,50 @@ export default {
   background: rgba(20, 22, 18, 0.75);
 }
 
+.login-card__password-wrapper {
+  position: relative;
+  margin-bottom: 12px;
+}
+.login-card__password-wrapper .login-card__field--password {
+  margin-bottom: 0;
+  padding-right: 38px;
+}
+.login-card__password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: #9aa290;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.login-card__password-toggle:hover {
+  color: #e9ece0;
+  background: rgba(255, 255, 255, 0.06);
+}
+.login-card__password-toggle i {
+  font-size: 17px;
+}
+
 .login-card__submit {
   width: 100%;
-  padding: 15px;
-  margin-top: 6px;
+  padding: 11px;
+  margin-top: 4px;
   border: none;
-  border-radius: 8px;
+  border-radius: 7px;
   background: #7fae62;
   color: #182710;
-  font-size: 15px;
+  font-size: 13.5px;
   font-weight: 800;
-  letter-spacing: 1.5px;
+  letter-spacing: 1.2px;
   text-transform: uppercase;
   cursor: pointer;
   transition: background 0.2s, transform 0.12s;
@@ -199,18 +254,48 @@ export default {
   opacity: 0.6;
   cursor: default;
 }
+.login-card__submit--loading {
+  opacity: 1;
+  cursor: wait;
+}
+
+.login-card__submit-loading {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.login-card__spinner {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(24, 39, 16, 0.3);
+  border-top-color: #182710;
+  animation: login-card-spin 0.7s linear infinite;
+}
+@keyframes login-card-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 .login-card__guest {
   display: block;
   text-align: center;
-  margin-top: 16px;
+  margin-top: 12px;
   color: #c9cdb8;
-  font-size: 13.5px;
+  font-size: 12px;
   text-decoration: underline;
   cursor: pointer;
 }
 .login-card__guest:hover {
   color: #e9ece0;
+}
+.login-card__guest--disabled {
+  opacity: 0.5;
+  cursor: default;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

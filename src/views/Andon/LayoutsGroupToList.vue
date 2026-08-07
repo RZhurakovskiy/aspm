@@ -20,6 +20,20 @@
 						</v-col>
 					</v-row>
 
+					<v-btn
+						v-if="role != 'сотрудник' && role != 'наблюдатель'"
+						@click="isAddLayoutDialogOpen = true"
+						text
+						class="d-flex align-content-space-around ml-auto mb-5"
+					>
+						<span>Добавить лейаут</span>
+						<v-img
+							src="../../../public/icon-project/add-downtime-icon.svg"
+							width="25"
+							class="ml-5"
+						></v-img>
+					</v-btn>
+
 					<PageMessage
 						message="Список пуст"
 						class="red--text font-weight-bold"
@@ -122,6 +136,13 @@
 			</v-col>
 		</v-row>
 
+		<AddLayoutToGroupDialog
+			:dialogVisible.sync="isAddLayoutDialogOpen"
+			:parentLayoutId="$route.params.id"
+			:availableLayouts="availableLayouts"
+			@attached="getChildren_layouts"
+		/>
+
 		<v-dialog v-model="edit_layout_dialog" width="600">
 			<v-card>
 				<v-card-title
@@ -196,6 +217,7 @@ W
 
 <script>
 import PageMessage from '@/components/general-ui/PageMessage.vue'
+import AddLayoutToGroupDialog from '@/components/layoutsGroup/AddLayoutToGroupDialog.vue'
 
 import { httpServer } from '@/api/httpClient'
 import { baseUri } from '@/config/appEnv'
@@ -204,10 +226,12 @@ import {
 	accentBackgroundColor,
 	buttonCanselBackground,
 } from '@/constans/colors.js'
+import { mapState } from 'vuex'
 
 export default {
 	components: {
 		PageMessage,
+		AddLayoutToGroupDialog,
 	},
 	data() {
 		return {
@@ -216,6 +240,7 @@ export default {
 			accentBackgroundColor,
 			isButtonDisabled: false,
 			edit_layout_dialog: false,
+			isAddLayoutDialogOpen: false,
 			line_title: '',
 			file: '',
 			children: [],
@@ -233,9 +258,26 @@ export default {
 	},
 	mounted() {
 		this.getChildren_layouts()
+		this.getLayoutList()
 	},
-
 	methods: {
+		/**
+		 * Подгружает все обычные лейауты в системе - источник для автокомплита «выбрать
+		 * существующий» в AddLayoutToGroupDialog.vue. Заодно чинит уже существовавший баг:
+		 * editLayout() ниже читает this.layouts_list, но раньше этот массив никогда не
+		 * заполнялся.
+		 * @returns {void}
+		 */
+		getLayoutList() {
+			httpServer
+				.get('/andon/getLayoutList')
+				.then(response => {
+					this.layouts_list = response.data
+				})
+				.catch(function () {
+					console.log('FAILURE!!')
+				})
+		},
 		boardImageSrc(image) {
 			const baseUrl = baseUri
 			if (image.startsWith('http')) {
@@ -377,8 +419,20 @@ export default {
 	},
 
 	computed: {
+		...mapState('auth', ['role']),
+
 		getId() {
 			return this.$route.params.id
+		},
+
+		/**
+		 * Обычные лейауты, ещё не привязанные к этой группе - варианты для выбора в
+		 * AddLayoutToGroupDialog.vue.
+		 * @returns {Array<Object>}
+		 */
+		availableLayouts() {
+			const attachedIds = new Set(this.children.map(child => child.id))
+			return this.layouts_list.filter(layout => !attachedIds.has(layout.id))
 		},
 	},
 }

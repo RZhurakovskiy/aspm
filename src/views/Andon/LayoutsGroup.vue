@@ -95,16 +95,29 @@
 							</v-btn>
 						</v-col>
 					</v-row>
-					<v-row dense v-if="role != 'наблюдатель'" class="pb-3">
+					<v-row dense v-if="role != 'наблюдатель'">
 						<v-col class="px-4">
 							<v-btn
 								v-if="role != 'наблюдатель'"
 								width="100%"
 								:style="{ backgroundColor: accentBackground }"
-								class="white--text"
+								class="white--text mb-1"
 								small
 								@click="goToSettingInformation(item.id)"
 								>Настройка ИТ</v-btn
+							>
+						</v-col>
+					</v-row>
+					<v-row dense v-if="role != 'сотрудник' && role != 'наблюдатель'" class="pb-3">
+						<v-col class="px-4">
+							<v-btn
+								v-if="role != 'сотрудник' && role != 'наблюдатель'"
+								width="100%"
+								:style="{ backgroundColor: accentBackground }"
+								class="white--text"
+								small
+								@click="goToControlPointAudit(item.id)"
+								>Аудит подтверждений</v-btn
 							>
 						</v-col>
 					</v-row>
@@ -467,6 +480,9 @@ export default {
 		},
 		goToSettingInformation(id) {
 			this.$router.push(`/LayoutsGroup/SettingUpInformation/${id}`)
+		},
+		goToControlPointAudit(id) {
+			this.$router.push(`/LayoutsGroup/ControlPointAudit/${id}`)
 		},
 	},
 }

@@ -29,6 +29,51 @@
 			Режим редактирования: перетащите точки мышью или пальцем
 		</div>
 
+		<div v-if="placingConfirmation" class="placement-hint">
+			<span v-if="!placementPreview">
+				Кликните на схему, чтобы разместить точку «{{ placingConfirmation.area_title }}»
+			</span>
+			<span v-else>Позиция выбрана</span>
+			<v-btn
+				v-if="placementPreview"
+				x-small
+				:style="{ backgroundColor: accentBackground }"
+				class="white--text ml-3"
+				:loading="isSavingPlacement"
+				@click="savePlacement"
+			>
+				Сохранить
+			</v-btn>
+			<v-btn
+				x-small
+				:style="{ backgroundColor: buttonCanselBackground }"
+				class="white--text ml-2"
+				:disabled="isSavingPlacement"
+				@click="cancelPlacement"
+			>
+				Отмена
+			</v-btn>
+		</div>
+
+		<v-btn
+			v-if="canEditPositions && pendingConfirmations.length > 0"
+			class="control-point-confirmations-button"
+			fab
+			dark
+			small
+			color="red"
+			@click="toggleConfirmationsPanel"
+		>
+			<v-badge
+				class="control-point-confirmations-badge"
+				:content="pendingConfirmations.length"
+				color="white"
+				overlap
+			>
+				<v-icon color="white">mdi-lightbulb-on</v-icon>
+			</v-badge>
+		</v-btn>
+
 		<div v-if="stationsLoading" class="stations-loading-hint">
 			<span class="stations-loading-hint__label">Загрузка контрольных точек…</span>
 			<div class="stations-loading-hint__bar">
@@ -47,10 +92,32 @@
 				:src="layoutImage"
 				alt="Layout"
 				class="layout-image"
+				:class="{ 'layout-image--placing': placingConfirmation }"
 				@load="onImageLoad"
+				@click="handleLayoutImageClick"
 			/>
 
 			<div class="points-overlay">
+				<ControlPointMarker
+					v-if="placementPreview"
+					:x-percent="placementPreview.x_percent"
+					:y-percent="placementPreview.y_percent"
+				>
+					<div class="placement-preview-point"></div>
+				</ControlPointMarker>
+
+				<ControlPointMarker
+					v-for="pendingPlacement in pendingPlacements"
+					:key="`pending-placement-${pendingPlacement.areaId}`"
+					:x-percent="pendingPlacement.x_percent"
+					:y-percent="pendingPlacement.y_percent"
+				>
+					<div class="placement-pending-point">
+						<span class="placement-pending-point__dot"></span>
+						<span class="placement-pending-point__spinner"></span>
+					</div>
+				</ControlPointMarker>
+
 				<ControlPointMarker
 					v-for="station in loader_stations_func"
 					:key="station.id"
@@ -148,24 +215,43 @@
 				</ControlPointMarker>
 			</div>
 		</div>
+
+	<PendingControlPointConfirmationsPanel
+		:dialogVisible.sync="isConfirmationsPanelOpen"
+		:pendingConfirmations="pendingConfirmations"
+		@place="startPlacingConfirmation"
+		@cancelled="handleConfirmationResolved"
+	/>
 	</div>
 </template>
 
 <script>
 import { httpServer } from "@/api/httpClient"
 import ControlPointMarker from "@/components/layoutInterface/ControlPointMarker.vue"
+import PendingControlPointConfirmationsPanel from "@/components/layoutInterface/PendingControlPointConfirmationsPanel.vue"
 import { baseUri } from "@/config/appEnv"
-import { accentBackground } from "@/constans/colors.js"
+import { accentBackground, buttonCanselBackground } from "@/constans/colors.js"
 import { mapState } from "vuex"
+
+/**
+ * Сколько ждать появления только что сохранённой точки в WS-рассылке
+ * `customLayoutControlPoints`, прежде чем убрать «призрачный» маркер и без этого -
+ * запас в разы больше интервала опроса (5 сек, см. `websocket/config.js`), чтобы
+ * переживать пропущенный цикл, но не висеть вечно, если что-то пошло не так.
+ * @type {number}
+ */
+const PENDING_PLACEMENT_TIMEOUT_MS = 20000
 
 export default {
 	name: "CustomChoosenLayout",
 	components: {
 		ControlPointMarker,
+		PendingControlPointConfirmationsPanel,
 	},
 	data() {
 		return {
 			accentBackground,
+			buttonCanselBackground,
 			isEditMode: false,
 			isSavingPositions: false,
 			movedStationIds: new Set(),
@@ -180,9 +266,26 @@ export default {
 			stationsLoading: true,
 			loadingProgress: 0,
 			fakeProgressInterval: null,
-			pollTimeoutId: null,
-			isActive: true,
-			abortController: null,
+
+			/** Id таймеров ожидания открытия сокета при монтировании, см. subscribeWhenSocketOpen. */
+			socketOpenRetryIntervalId: null,
+			socketOpenRetryTimeoutId: null,
+
+			/** Заявки на подтверждение добавления точки на этот кастомный лейаут, ожидающие решения. */
+			pendingConfirmations: [],
+			isConfirmationsPanelOpen: false,
+			/** Заявка, которую сейчас размещают кликом по картинке. */
+			placingConfirmation: null,
+			/** Выбранная кликом позиция для placingConfirmation, ещё не отправленная на сервер. */
+			placementPreview: null,
+			isSavingPlacement: false,
+			/**
+			 * Точки, уже сохранённые на сервере (`confirm`), но ещё не пришедшие в
+			 * WS-рассылке `customLayoutControlPoints` - показываются «призрачным»
+			 * маркером со спиннером, пока не появится настоящая точка (или не истечёт
+			 * PENDING_PLACEMENT_TIMEOUT_MS). Элемент: { areaId, x_percent, y_percent, timeoutId }.
+			 */
+			pendingPlacements: [],
 			audios: [
 				{
 					name: "Аудио 1",
@@ -216,7 +319,6 @@ export default {
 			return this.$route.name
 		},
 		loader_stations_func() {
-			// точки без x_percent/y_percent (ещё не забэкфилены из старого block) не рендерим
 			return this.loader_stations.filter(
 				station => station.x_percent != null && station.y_percent != null
 			)
@@ -226,19 +328,63 @@ export default {
 		document.body.classList.add("andon-no-scroll")
 		this.startFakeProgress()
 		this.getLayoutImage()
-		this.getButtonsListByProduction()
+		this.subscribeWhenSocketOpen()
 	},
 	beforeDestroy() {
 		document.body.classList.remove("andon-no-scroll")
-		this.isActive = false
-		if (this.pollTimeoutId) clearTimeout(this.pollTimeoutId)
 		if (this.fakeProgressInterval) clearInterval(this.fakeProgressInterval)
-		if (this.abortController) this.abortController.abort()
+		if (this.socketOpenRetryIntervalId) clearInterval(this.socketOpenRetryIntervalId)
+		if (this.socketOpenRetryTimeoutId) clearTimeout(this.socketOpenRetryTimeoutId)
+		this.pendingPlacements.forEach(pendingPlacement => clearTimeout(pendingPlacement.timeoutId))
+		this.unsubscribeFromCustomLayoutControlPoints()
+		this.unsubscribeFromControlPointConfirmations()
+	},
+	sockets: {
+		/**
+		 * WebSocket-соединение общее на всё приложение (см. src/utils/websocket.js) —
+		 * сюда прилетают события и от других экранов, поэтому реагируем только на свои
+		 * (`customLayoutControlPoints`/`controlPointConfirmations`), остальное молча
+		 * игнорируем.
+		 * @param {MessageEvent} event - сырое сообщение WebSocket, `data` — JSON-строка
+		 * @returns {void}
+		 */
+		onmessage(event) {
+			let message
+			try {
+				message = JSON.parse(event.data)
+			} catch (error) {
+				return
+			}
+
+			if (message.event === "customLayoutControlPoints") {
+				this.applyCustomLayoutControlPoints(message.data)
+			} else if (message.event === "controlPointConfirmations") {
+				this.pendingConfirmations = message.data
+			}
+		},
+
+		/**
+		 * Открытие (и переоткрытие после разрыва — `reconnection: true` в конфиге сокета)
+		 * WebSocket-соединения. Подписки живут на стороне сервера привязанными к
+		 * конкретному соединению — при реконнекте это технически новое соединение,
+		 * поэтому подписку нужно оформлять заново при каждом onopen, а не только один
+		 * раз в mounted.
+		 * @returns {void}
+		 */
+		onopen() {
+			this.subscribeToCustomLayoutControlPoints()
+
+			if (this.canEditPositions) {
+				this.subscribeToControlPointConfirmations()
+			}
+		},
 	},
 	methods: {
-		// имитация прогресса загрузки точек — реального прогресса у одного POST-запроса
-		// нет, это чисто визуальная анимация, и она остаётся так даже после появления
-		// бэкенда — не временная затычка
+		/**
+		 * Имитация прогресса загрузки точек - реального прогресса у одного запроса нет,
+		 * это чисто визуальная анимация.
+		 * @returns {void}
+		 */
 		startFakeProgress() {
 			this.loadingProgress = 0
 			this.fakeProgressInterval = setInterval(() => {
@@ -314,42 +460,275 @@ export default {
 			this.isImageLoaded = true
 		},
 
-		getButtonsListByProduction() {
-			if (this.routeName === "CustomChoosenLayout" && this.isActive) {
-				if (this.abortController) this.abortController.abort()
-				this.abortController = new AbortController()
+		/**
+		 * Ждёт, пока WebSocket-соединение реально откроется, и только тогда оформляет
+		 * подписки — закрывает гонку между mounted() и событием onopen. Соединение
+		 * поднимается ещё в main.js при старте приложения, а этот компонент грузится
+		 * через асинхронный `import()` в роутере: если JS-чанк уже в браузерном кэше
+		 * (обычная ситуация при повторных заходах), created() отрабатывает почти
+		 * мгновенно — быстрее, чем успевает пройти реальный сетевой хендшейк сокета.
+		 * Из-за этого возможны оба промаха разом: onopen срабатывает раньше, чем
+		 * компонент успел на него подписаться, а readyState на момент mounted() ещё
+		 * "CONNECTING", не "OPEN" — подписка в итоге просто не происходит. Отсюда и
+		 * баг «точка появляется через минуту и только после нескольких перезагрузок»:
+		 * помогала только та перезагрузка, которой случайно повезло с таймингом. Если за
+		 * 10 сек сокет так и не открылся, дальше отвечает sockets.onopen.
+		 * @returns {void}
+		 */
+		subscribeWhenSocketOpen() {
+			const trySubscribe = () => {
+				if (!this.$socket || this.$socket.readyState !== WebSocket.OPEN) return false
 
-				httpServer
-					.post(
-						"/andon/getControlPoinsByLayoutIdWithColor_parent",
-						{ id: this.$route.params.id },
-						{
-							headers: { Authorization: "Bearer " + localStorage.jwt },
-							signal: this.abortController.signal,
-						}
-					)
-					.then(response => {
-						// в режиме редактирования не затираем позиции, которые двигает пользователь
-						if (this.isEditMode) return
-						this.loader_stations = response.data
-						const hasRed = this.loader_stations.some(s => s.color === "red")
-						if (hasRed) this.soundClick()
-					})
-					.catch(e => {
-						if (!["CanceledError", "AbortError"].includes(e?.name)) {
-							console.log(e)
-						}
-					})
-					.finally(() => {
-						this.stopFakeProgress()
-						this.stationsLoading = false
-						if (this.isActive) {
-							this.pollTimeoutId = setTimeout(() => {
-								if (this.isActive) this.getButtonsListByProduction()
-							}, 10000)
-						}
-					})
+				this.subscribeToCustomLayoutControlPoints()
+				if (this.canEditPositions) {
+					this.subscribeToControlPointConfirmations()
+				}
+				return true
 			}
+
+			if (trySubscribe()) return
+
+			this.socketOpenRetryIntervalId = setInterval(() => {
+				if (trySubscribe() && this.socketOpenRetryIntervalId) {
+					clearInterval(this.socketOpenRetryIntervalId)
+					this.socketOpenRetryIntervalId = null
+				}
+			}, 200)
+
+			this.socketOpenRetryTimeoutId = setTimeout(() => {
+				if (this.socketOpenRetryIntervalId) {
+					clearInterval(this.socketOpenRetryIntervalId)
+					this.socketOpenRetryIntervalId = null
+				}
+			}, 10000)
+		},
+
+		/**
+		 * Подписывается по WebSocket на статусы/цвета точек этого кастомного лейаута —
+		 * замена REST-поллинга (раньше — отдельный HTTP-запрос от каждого открытого
+		 * экрана раз в 10 сек) на серверный поллинг с рассылкой всем подписчикам
+		 * одним запросом к БД.
+		 * @returns {void}
+		 */
+		subscribeToCustomLayoutControlPoints() {
+			this.$socket.sendObj({
+				action: "subscribe",
+				event: "customLayoutControlPoints",
+				data: { parentLayoutId: this.$route.params.id },
+			})
+		},
+
+		/**
+		 * Отписывается от статусов/цвета точек этого кастомного лейаута при уходе
+		 * с экрана — иначе сервер продолжит опрашивать БД по этому фильтру для
+		 * никого не слушающего экрана.
+		 * @returns {void}
+		 */
+		unsubscribeFromCustomLayoutControlPoints() {
+			if (!this.$socket || this.$socket.readyState !== WebSocket.OPEN) return
+
+			this.$socket.sendObj({
+				action: "unsubscribe",
+				event: "customLayoutControlPoints",
+				data: { parentLayoutId: this.$route.params.id },
+			})
+		},
+
+		/**
+		 * Применяет пришедший по WebSocket список точек кастомного лейаута - тот же
+		 * формат, что раньше отдавал REST-эндпоинт getControlPoinsByLayoutIdWithColor_parent.
+		 * В режиме редактирования не затирает позиции, которые двигает пользователь.
+		 * Заодно убирает «призрачные» маркеры уже сохранённых точек, которые теперь
+		 * пришли по-настоящему (см. pendingPlacements).
+		 * @param {Array<Object>} controlPoints
+		 * @returns {void}
+		 */
+		applyCustomLayoutControlPoints(controlPoints) {
+			if (this.isEditMode) return
+
+			this.loader_stations = controlPoints
+			const hasRed = this.loader_stations.some(station => station.color === "red")
+			if (hasRed) this.soundClick()
+
+			if (this.stationsLoading) {
+				this.stopFakeProgress()
+				this.stationsLoading = false
+			}
+
+			if (this.pendingPlacements.length > 0) {
+				const arrivedAreaIds = new Set(controlPoints.map(station => station.area_id))
+				this.pendingPlacements
+					.filter(pendingPlacement => arrivedAreaIds.has(pendingPlacement.areaId))
+					.forEach(pendingPlacement => this.removePendingPlacement(pendingPlacement.areaId))
+			}
+		},
+
+		/**
+		 * Подписывается по WebSocket на заявки на подтверждение добавления точки на
+		 * этот кастомный лейаут, ожидающие решения (индикатор в правом нижнем углу).
+		 * Вызывается только когда `canEditPositions` - рядовым сотрудникам эта
+		 * подписка не нужна.
+		 * @returns {void}
+		 */
+		subscribeToControlPointConfirmations() {
+			this.$socket.sendObj({
+				action: "subscribe",
+				event: "controlPointConfirmations",
+				data: { parentLayoutId: this.$route.params.id },
+			})
+		},
+
+		/**
+		 * Отписывается от заявок на подтверждение при уходе с экрана.
+		 * @returns {void}
+		 */
+		unsubscribeFromControlPointConfirmations() {
+			if (!this.$socket || this.$socket.readyState !== WebSocket.OPEN) return
+
+			this.$socket.sendObj({
+				action: "unsubscribe",
+				event: "controlPointConfirmations",
+				data: { parentLayoutId: this.$route.params.id },
+			})
+		},
+
+		/**
+		 * Открывает/закрывает панель со списком заявок на подтверждение по клику на
+		 * иконку-индикатор. Содержимое самой панели - отдельный компонент.
+		 * @returns {void}
+		 */
+		toggleConfirmationsPanel() {
+			this.isConfirmationsPanelOpen = !this.isConfirmationsPanelOpen
+		},
+
+		/**
+		 * Убирает обработанную (подтверждённую/отменённую) заявку из локального списка
+		 * сразу по ответу REST-запроса в PendingControlPointConfirmationsPanel - не
+		 * дожидаясь следующего WS-обновления.
+		 * @param {number} confirmationId
+		 * @returns {void}
+		 */
+		handleConfirmationResolved(confirmationId) {
+			this.pendingConfirmations = this.pendingConfirmations.filter(
+				confirmation => confirmation.id !== confirmationId
+			)
+		},
+
+		/**
+		 * Включает режим размещения точки на кастомном лейауте - вызывается по событию
+		 * `place` из PendingControlPointConfirmationsPanel. Координаты НЕ копируются с
+		 * обычного лейаута - их выбирает человек кликом по картинке этого экрана.
+		 * @param {Object} confirmation
+		 * @returns {void}
+		 */
+		startPlacingConfirmation(confirmation) {
+			this.placingConfirmation = confirmation
+			this.placementPreview = null
+		},
+
+		/**
+		 * Клик по картинке кастомного лейаута в режиме размещения — запоминает
+		 * выбранную позицию (в процентах от размеров картинки). Окончательная отправка
+		 * на сервер — отдельным действием (`savePlacement`, кнопка «Сохранить» в
+		 * баннере режима размещения).
+		 * @param {MouseEvent} event
+		 * @returns {void}
+		 */
+		handleLayoutImageClick(event) {
+			if (!this.placingConfirmation) return
+
+			const rect = event.currentTarget.getBoundingClientRect()
+			const xPercent = ((event.clientX - rect.left) / rect.width) * 100
+			const yPercent = ((event.clientY - rect.top) / rect.height) * 100
+
+			this.placementPreview = {
+				x_percent: Math.min(100, Math.max(0, Math.round(xPercent * 100) / 100)),
+				y_percent: Math.min(100, Math.max(0, Math.round(yPercent * 100) / 100)),
+			}
+		},
+
+		/**
+		 * Отправляет выбранную позицию на сервер — точка окончательно сохраняется на
+		 * кастомном лейауте (Backend-сервис confirm,
+		 * `POST /andon/controlPointConfirmations/confirm`). До прихода настоящей точки
+		 * по WebSocket на её месте остаётся «призрачный» маркер со спиннером
+		 * (см. addPendingPlacement).
+		 * @returns {Promise<void>}
+		 */
+		async savePlacement() {
+			if (!this.placingConfirmation || !this.placementPreview) return
+
+			const areaId = this.placingConfirmation.area_id
+			const position = this.placementPreview
+
+			this.isSavingPlacement = true
+			try {
+				await httpServer.post("/andon/controlPointConfirmations/confirm", {
+					id: this.placingConfirmation.id,
+					x_percent: position.x_percent,
+					y_percent: position.y_percent,
+				})
+				this.handleConfirmationResolved(this.placingConfirmation.id)
+				this.$toast.success("Точка добавлена на кастомный лейаут")
+				this.addPendingPlacement(areaId, position)
+				this.placingConfirmation = null
+				this.placementPreview = null
+			} catch (error) {
+				this.$toast.error("Ошибка сохранения точки")
+			} finally {
+				this.isSavingPlacement = false
+			}
+		},
+
+		/**
+		 * Заводит «призрачный» маркер уже сохранённой точки на месте клика - до её
+		 * появления в WS-рассылке (applyCustomLayoutControlPoints) или истечения
+		 * PENDING_PLACEMENT_TIMEOUT_MS, смотря что раньше.
+		 * @param {number} areaId
+		 * @param {{ x_percent: number, y_percent: number }} position
+		 * @returns {void}
+		 */
+		addPendingPlacement(areaId, position) {
+			const timeoutId = setTimeout(() => {
+				this.removePendingPlacement(areaId)
+			}, PENDING_PLACEMENT_TIMEOUT_MS)
+
+			this.pendingPlacements = [
+				...this.pendingPlacements,
+				{
+					areaId,
+					x_percent: position.x_percent,
+					y_percent: position.y_percent,
+					timeoutId,
+				},
+			]
+		},
+
+		/**
+		 * Убирает «призрачный» маркер точки по id участка-источника.
+		 * @param {number} areaId
+		 * @returns {void}
+		 */
+		removePendingPlacement(areaId) {
+			const pendingPlacement = this.pendingPlacements.find(
+				candidate => candidate.areaId === areaId
+			)
+			if (!pendingPlacement) return
+
+			clearTimeout(pendingPlacement.timeoutId)
+			this.pendingPlacements = this.pendingPlacements.filter(
+				candidate => candidate.areaId !== areaId
+			)
+		},
+
+		/**
+		 * Выходит из режима размещения без сохранения — заявка остаётся `pending`,
+		 * разместить можно будет позже через тот же индикатор.
+		 * @returns {void}
+		 */
+		cancelPlacement() {
+			this.placingConfirmation = null
+			this.placementPreview = null
 		},
 
 		onStationDrag(station, { xPercent, yPercent }) {
@@ -450,6 +829,10 @@ export default {
 	   с контрольными точками, чтобы x_percent/y_percent совпадали между редактором
 	   и вьювером на любом соотношении сторон экрана */
 	object-fit: fill;
+}
+
+.layout-image--placing {
+	cursor: crosshair;
 }
 
 .points-overlay {
@@ -569,6 +952,31 @@ export default {
 	z-index: 9999;
 }
 
+.control-point-confirmations-button {
+	position: absolute;
+	bottom: 20px;
+	right: 20px;
+	z-index: 9999;
+	animation: control-point-confirmations-pulse 1.8s ease-out infinite;
+}
+
+@keyframes control-point-confirmations-pulse {
+	0% {
+		box-shadow: 0 0 0 0 rgba(244, 67, 54, 0.65);
+	}
+	70% {
+		box-shadow: 0 0 0 16px rgba(244, 67, 54, 0);
+	}
+	100% {
+		box-shadow: 0 0 0 0 rgba(244, 67, 54, 0);
+	}
+}
+
+.control-point-confirmations-badge ::v-deep .v-badge__badge {
+	color: #c62828;
+	font-weight: 700;
+}
+
 .edit-mode-hint {
 	position: fixed;
 	top: 20px;
@@ -585,6 +993,70 @@ export default {
 	backdrop-filter: blur(4px);
 	pointer-events: none;
 	white-space: nowrap;
+}
+
+.placement-hint {
+	position: fixed;
+	top: 20px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 9999;
+	background: rgba(113, 136, 150, 0.15);
+	border: 1px solid rgba(113, 136, 150, 0.55);
+	color: #fff;
+	padding: 6px 18px;
+	border-radius: 20px;
+	font-size: 13px;
+	font-weight: 600;
+	backdrop-filter: blur(4px);
+	white-space: nowrap;
+	display: flex;
+	align-items: center;
+}
+
+.placement-preview-point {
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background: #4caf50;
+	border: 2px solid #fff;
+	box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
+	pointer-events: none;
+}
+
+.placement-pending-point {
+	position: relative;
+	width: 14px;
+	height: 14px;
+	pointer-events: none;
+}
+
+.placement-pending-point__dot {
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	background: #4caf50;
+	border: 2px solid #fff;
+	box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
+	opacity: 0.85;
+}
+
+.placement-pending-point__spinner {
+	position: absolute;
+	top: -7px;
+	left: -7px;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	border: 2px solid rgba(255, 255, 255, 0.35);
+	border-top-color: #fff;
+	animation: placement-pending-spin 0.8s linear infinite;
+}
+
+@keyframes placement-pending-spin {
+	to {
+		transform: rotate(360deg);
+	}
 }
 
 .stations-loading-hint {

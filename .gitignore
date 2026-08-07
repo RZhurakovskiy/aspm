@@ -46,3 +46,6 @@ pnpm-debug.log*
 *.njsproj
 *.sln
 *.sw?
+
+# Claude Code local tooling
+.claude/launch.json

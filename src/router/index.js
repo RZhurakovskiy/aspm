@@ -122,6 +122,11 @@ const router = new Router({
       component: () => import("@/views/Andon/CustomChoosenLayout.vue"),
     },
     {
+      path: "/LayoutsGroup/ControlPointAudit/:id",
+      name: "ControlPointAudit",
+      component: () => import("@/views/Andon/ControlPointAuditView.vue"),
+    },
+    {
       path: "/LayoutsList/WorkPlaceList/OperatorWorkPlace/MasterReport/ShiftInterface/:id",
       name: "ShiftInterface",
       component: () => import("@/views/Andon/ShiftInterface.vue"),
