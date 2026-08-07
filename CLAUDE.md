@@ -102,19 +102,31 @@ identically everywhere, local or prod. Nginx config for local dev proxying is at
 `devops/full_proxy.conf`; the deployed nginx config (`nginx/andon.conf`) lives in `pc_andon_dev`.
 
 **Build image is tagged with the version from `package.json`** (`VERSION` in `Makefile`, read via
-`grep`/`sed` — no Node.js needed on the build host), pushed to a registry (`REGISTRY` in `Makefile`,
-default `localhost:20007`) as both `:<version>` and `:latest`. **Prod always runs `:latest`** — it's
-not pinned to a specific version, `docker-compose.prod.yml` pulls `${REGISTRY:-localhost:20007}/andon-frontend-build:latest`.
+`grep`/`sed` — no Node.js needed on the build host), pushed to a registry as both `:<version>` and
+`:latest`. **Prod always runs `:latest`** — it's not pinned to a specific version,
+`docker-compose.prod.yml` pulls `${REGISTRY:-10.25.9.65:20007}/andon-frontend-build:latest`.
 This is unrelated to the frontend's own internal `dist/version.json` mechanism above — that one is
 about detecting a new deploy in already-open browser tabs, not the Docker image tag.
+
+**Registry address differs by machine** — the registry itself lives only on the prod server
+(`reportmgcgroup`, `10.25.9.65:20007`). `Makefile` has two constants: `REGISTRY_PROD` (`10.25.9.65:20007`,
+used by default) and `REGISTRY_LOCAL` (`host.docker.internal:20007`). Reason: on the prod server
+`dockerd` runs directly on the host, so its own IP resolves fine; on a Windows dev laptop, Docker
+Desktop's `dockerd` runs inside a separate WSL2/Hyper-V VM with its own network namespace, so it can't
+reach an SSH tunnel bound to the Windows host's `localhost` — only `host.docker.internal` (Docker
+Desktop's bridge back to the Windows host) gets there. Pushing from a dev laptop therefore also needs
+an SSH tunnel first: `ssh -L 20007:localhost:20007 user@10.25.9.65`.
 
 `Makefile` here is fully self-contained — it never references `pc_andon_backend`, and vice versa:
 
 - `make build` — `docker compose build`, produces a local image tagged `andon-frontend-build:<VERSION>`
-- `make load` — tags and pushes `<VERSION>` and `latest` to `REGISTRY`
+- `make load` — tags and pushes `<VERSION>` and `latest` to `REGISTRY_PROD`, then removes the
+  registry-tagged local aliases (the un-prefixed `andon-frontend-build:<VERSION>` build tag stays) —
+  run this on the prod server
+- `make load-local` — same, but to `REGISTRY_LOCAL` — run this from a dev laptop (needs the SSH tunnel above)
 - `make prod` — `docker compose -f docker-compose.prod.yml pull` then `up -d --force-recreate` (pulls
-  `latest` from `REGISTRY`)
-- `make deploy` — `load` + `prod`
+  `latest` from `REGISTRY_PROD`) — run this on the prod server
+- `make deploy` — `load` + `prod` (on the prod server)
 
 No tarball/`docker save`/`.build/` step anymore — the image travels through the registry instead.
 
