@@ -142,6 +142,9 @@
 										</span>
 									</div>
 								</div>
+								<div v-if="station.area_title" class="popup-area-title">
+									{{ station.area_title }}
+								</div>
 								<div class="downtime-static">
 									{{
 										Math.floor(
@@ -151,6 +154,14 @@
 									мин.
 								</div>
 							</div>
+							<button
+								type="button"
+								class="popup-goto-button"
+								title="Открыть участок в новой вкладке"
+								@click.stop="goToWorkplace(station)"
+							>
+								<v-icon size="12" color="white">mdi-open-in-new</v-icon>
+							</button>
 						</div>
 
 						<div v-if="station.color === 'red'">
@@ -170,7 +181,7 @@
 							</v-tooltip>
 						</div>
 
-						<div v-if="station.color === 'green'">
+						<div v-if="station.color === 'green'" class="icon-wrapper">
 							<v-tooltip bottom>
 								<template v-slot:activator="{ on, attrs }">
 									<v-img
@@ -182,9 +193,17 @@
 								</template>
 								<span>{{ station.title }}</span>
 							</v-tooltip>
+							<button
+								type="button"
+								class="icon-goto-button"
+								title="Открыть участок в новой вкладке"
+								@click.stop="goToWorkplace(station)"
+							>
+								<v-icon size="10" color="white">mdi-open-in-new</v-icon>
+							</button>
 						</div>
 
-						<div v-if="station.color === 'orange'">
+						<div v-if="station.color === 'orange'" class="icon-wrapper">
 							<v-tooltip bottom>
 								<template v-slot:activator="{ on, attrs }">
 									<v-img
@@ -196,9 +215,17 @@
 								</template>
 								<span>{{ station.title }}</span>
 							</v-tooltip>
+							<button
+								type="button"
+								class="icon-goto-button"
+								title="Открыть участок в новой вкладке"
+								@click.stop="goToWorkplace(station)"
+							>
+								<v-icon size="10" color="white">mdi-open-in-new</v-icon>
+							</button>
 						</div>
 
-						<div v-if="station.color === 'grey'">
+						<div v-if="station.color === 'grey'" class="icon-wrapper">
 							<v-tooltip bottom>
 								<template v-slot:activator="{ on, attrs }">
 									<v-img
@@ -210,6 +237,14 @@
 								</template>
 								<span>{{ station.title }}</span>
 							</v-tooltip>
+							<button
+								type="button"
+								class="icon-goto-button"
+								title="Открыть участок в новой вкладке"
+								@click.stop="goToWorkplace(station)"
+							>
+								<v-icon size="10" color="white">mdi-open-in-new</v-icon>
+							</button>
 						</div>
 					</div>
 				</ControlPointMarker>
@@ -229,7 +264,7 @@
 import { httpServer } from "@/api/httpClient"
 import ControlPointMarker from "@/components/layoutInterface/ControlPointMarker.vue"
 import PendingControlPointConfirmationsPanel from "@/components/layoutInterface/PendingControlPointConfirmationsPanel.vue"
-import { baseUri } from "@/config/appEnv"
+import { baseUri, BASE_LOCATION } from "@/config/appEnv"
 import { accentBackground, buttonCanselBackground } from "@/constans/colors.js"
 import { mapState } from "vuex"
 
@@ -241,6 +276,24 @@ import { mapState } from "vuex"
  * @type {number}
  */
 const PENDING_PLACEMENT_TIMEOUT_MS = 20000
+
+/**
+ * Сколько удерживать локально только что сохранённую позицию точки поверх входящих
+ * WS-рассылок `customLayoutControlPoints`, прежде чем снова полностью доверять серверу.
+ *
+ * Без этого - гонка: опрос БД на сервере (раз в 5 сек, см. `websocket/config.js`)
+ * работает независимо от конкретного сохранения позиции и может успеть снять снимок
+ * данных ДО того, как наш POST `updateControlPointPosition_parent` закоммитился (сам
+ * запрос при этом отвечает успешно - toast «Расположение точек сохранено» это
+ * подтверждает). Если этот более старый снимок долетает до клиента уже ПОСЛЕ выхода
+ * из режима редактирования (`isEditMode` стал false, guard в
+ * `applyCustomLayoutControlPoints` больше не блокирует применение), точка на экране
+ * на секунду прыгает назад в старое положение - и только следующий цикл опроса (уже
+ * с посвежевшими данными) её сам поправляет. Запас в разы больше интервала опроса,
+ * чтобы гарантированно пережить один пропущенный/гоночный цикл.
+ * @type {number}
+ */
+const POSITION_SAVE_GRACE_MS = 15000
 
 export default {
 	name: "CustomChoosenLayout",
@@ -255,6 +308,13 @@ export default {
 			isEditMode: false,
 			isSavingPositions: false,
 			movedStationIds: new Set(),
+			/**
+			 * Позиции точек, только что сохранённые на сервере, которые нужно удерживать
+			 * поверх входящих WS-обновлений ещё POSITION_SAVE_GRACE_MS - см. её JSDoc.
+			 * Map: id точки -> { x_percent, y_percent, timeoutId }.
+			 * @type {Map<number, { x_percent: number, y_percent: number, timeoutId: number }>}
+			 */
+			recentlySavedPositions: new Map(),
 			filename: null,
 			layoutImage: null,
 			layoutImageSmall: null,
@@ -336,15 +396,67 @@ export default {
 		if (this.socketOpenRetryIntervalId) clearInterval(this.socketOpenRetryIntervalId)
 		if (this.socketOpenRetryTimeoutId) clearTimeout(this.socketOpenRetryTimeoutId)
 		this.pendingPlacements.forEach(pendingPlacement => clearTimeout(pendingPlacement.timeoutId))
+		this.recentlySavedPositions.forEach(saved => clearTimeout(saved.timeoutId))
 		this.unsubscribeFromCustomLayoutControlPoints()
 		this.unsubscribeFromControlPointConfirmations()
+	},
+	/**
+	 * Роут `/LayoutsGroup/CustomChoosenLayout/:id` использует один и тот же экземпляр
+	 * компонента при смене `:id` (это одна и та же route-запись, Vue Router по
+	 * умолчанию не пересоздаёт для неё компонент) - mounted()/beforeDestroy() при этом
+	 * НЕ срабатывают повторно. Без этого хука WS-подписка и картинка молча оставались
+	 * бы привязанными к старому лейауту - на экране показывались бы чужие точки и
+	 * простои того лейаута, с которого ушли (баг: точки старого лейаута видны на
+	 * новом сразу после перехода).
+	 * @param {import('vue-router').Route} to
+	 * @param {import('vue-router').Route} from
+	 * @param {Function} next
+	 * @returns {void}
+	 */
+	beforeRouteUpdate(to, from, next) {
+		if (to.params.id === from.params.id) {
+			next()
+			return
+		}
+
+		this.unsubscribeFromCustomLayoutControlPoints(from.params.id)
+		this.unsubscribeFromControlPointConfirmations(from.params.id)
+
+		this.pendingPlacements.forEach(pendingPlacement => clearTimeout(pendingPlacement.timeoutId))
+		this.pendingPlacements = []
+		this.recentlySavedPositions.forEach(saved => clearTimeout(saved.timeoutId))
+		this.recentlySavedPositions = new Map()
+		this.loader_stations = []
+		this.stationsLoading = true
+		this.layoutImage = null
+		this.layoutImageSmall = null
+		this.layoutImageMedium = null
+		this.layoutImageOriginal = null
+		this.pendingConfirmations = []
+		this.isEditMode = false
+		this.movedStationIds = new Set()
+		this.placingConfirmation = null
+		this.placementPreview = null
+
+		this.startFakeProgress()
+		this.getLayoutImage(to.params.id)
+		this.subscribeToCustomLayoutControlPoints(to.params.id)
+		if (this.canEditPositions) {
+			this.subscribeToControlPointConfirmations(to.params.id)
+		}
+
+		next()
 	},
 	sockets: {
 		/**
 		 * WebSocket-соединение общее на всё приложение (см. src/utils/websocket.js) —
 		 * сюда прилетают события и от других экранов, поэтому реагируем только на свои
 		 * (`customLayoutControlPoints`/`controlPointConfirmations`), остальное молча
-		 * игнорируем.
+		 * игнорируем. Дополнительно сверяем `message.filter.parentLayoutId` с текущим
+		 * `$route.params.id` - защита от редкой гонки при смене лейаута (сообщение по
+		 * старому фильтру ещё летит, когда подписка уже переоформлена на новый), чтобы
+		 * данные чужого лейаута точно не попали на экран, даже если что-то в подписках
+		 * пошло не по плану.
 		 * @param {MessageEvent} event - сырое сообщение WebSocket, `data` — JSON-строка
 		 * @returns {void}
 		 */
@@ -356,9 +468,14 @@ export default {
 				return
 			}
 
+			const isForThisLayout =
+				String(message.filter?.parentLayoutId) === String(this.$route.params.id)
+
 			if (message.event === "customLayoutControlPoints") {
+				if (!isForThisLayout) return
 				this.applyCustomLayoutControlPoints(message.data)
 			} else if (message.event === "controlPointConfirmations") {
+				if (!isForThisLayout) return
 				this.pendingConfirmations = message.data
 			}
 		},
@@ -410,11 +527,11 @@ export default {
 			return `${baseUrl}/api/files/images/layouts/${filename}?size=${size}`
 		},
 
-		async getLayoutImage() {
+		async getLayoutImage(parentLayoutId = this.$route.params.id) {
 			if (this.routeName === "CustomChoosenLayout") {
 				try {
 					const res = await httpServer.post("/andon/getImageGroup", {
-						id: this.$route.params.id,
+						id: parentLayoutId,
 					})
 					const filename = res.data.path
 					this.filename = filename
@@ -508,13 +625,15 @@ export default {
 		 * замена REST-поллинга (раньше — отдельный HTTP-запрос от каждого открытого
 		 * экрана раз в 10 сек) на серверный поллинг с рассылкой всем подписчикам
 		 * одним запросом к БД.
+		 * @param {string|number} [parentLayoutId] - по умолчанию берётся из текущего роута;
+		 *   явно передаётся из beforeRouteUpdate, где $route ещё не обновился на новый id
 		 * @returns {void}
 		 */
-		subscribeToCustomLayoutControlPoints() {
+		subscribeToCustomLayoutControlPoints(parentLayoutId = this.$route.params.id) {
 			this.$socket.sendObj({
 				action: "subscribe",
 				event: "customLayoutControlPoints",
-				data: { parentLayoutId: this.$route.params.id },
+				data: { parentLayoutId },
 			})
 		},
 
@@ -522,15 +641,16 @@ export default {
 		 * Отписывается от статусов/цвета точек этого кастомного лейаута при уходе
 		 * с экрана — иначе сервер продолжит опрашивать БД по этому фильтру для
 		 * никого не слушающего экрана.
+		 * @param {string|number} [parentLayoutId] - см. subscribeToCustomLayoutControlPoints
 		 * @returns {void}
 		 */
-		unsubscribeFromCustomLayoutControlPoints() {
+		unsubscribeFromCustomLayoutControlPoints(parentLayoutId = this.$route.params.id) {
 			if (!this.$socket || this.$socket.readyState !== WebSocket.OPEN) return
 
 			this.$socket.sendObj({
 				action: "unsubscribe",
 				event: "customLayoutControlPoints",
-				data: { parentLayoutId: this.$route.params.id },
+				data: { parentLayoutId },
 			})
 		},
 
@@ -539,12 +659,24 @@ export default {
 		 * формат, что раньше отдавал REST-эндпоинт getControlPoinsByLayoutIdWithColor_parent.
 		 * В режиме редактирования не затирает позиции, которые двигает пользователь.
 		 * Заодно убирает «призрачные» маркеры уже сохранённых точек, которые теперь
-		 * пришли по-настоящему (см. pendingPlacements).
+		 * пришли по-настоящему (см. pendingPlacements), и защищает от «прыжка назад»
+		 * недавно сохранённые вручную позиции (см. POSITION_SAVE_GRACE_MS) - подменяет
+		 * x_percent/y_percent на локально сохранённые значения, если пришедший снимок
+		 * ещё не успел отразить наше сохранение.
 		 * @param {Array<Object>} controlPoints
 		 * @returns {void}
 		 */
 		applyCustomLayoutControlPoints(controlPoints) {
 			if (this.isEditMode) return
+
+			if (this.recentlySavedPositions.size > 0) {
+				controlPoints.forEach(station => {
+					const saved = this.recentlySavedPositions.get(station.id)
+					if (!saved) return
+					station.x_percent = saved.x_percent
+					station.y_percent = saved.y_percent
+				})
+			}
 
 			this.loader_stations = controlPoints
 			const hasRed = this.loader_stations.some(station => station.color === "red")
@@ -568,27 +700,29 @@ export default {
 		 * этот кастомный лейаут, ожидающие решения (индикатор в правом нижнем углу).
 		 * Вызывается только когда `canEditPositions` - рядовым сотрудникам эта
 		 * подписка не нужна.
+		 * @param {string|number} [parentLayoutId] - см. subscribeToCustomLayoutControlPoints
 		 * @returns {void}
 		 */
-		subscribeToControlPointConfirmations() {
+		subscribeToControlPointConfirmations(parentLayoutId = this.$route.params.id) {
 			this.$socket.sendObj({
 				action: "subscribe",
 				event: "controlPointConfirmations",
-				data: { parentLayoutId: this.$route.params.id },
+				data: { parentLayoutId },
 			})
 		},
 
 		/**
 		 * Отписывается от заявок на подтверждение при уходе с экрана.
+		 * @param {string|number} [parentLayoutId] - см. subscribeToCustomLayoutControlPoints
 		 * @returns {void}
 		 */
-		unsubscribeFromControlPointConfirmations() {
+		unsubscribeFromControlPointConfirmations(parentLayoutId = this.$route.params.id) {
 			if (!this.$socket || this.$socket.readyState !== WebSocket.OPEN) return
 
 			this.$socket.sendObj({
 				action: "unsubscribe",
 				event: "controlPointConfirmations",
-				data: { parentLayoutId: this.$route.params.id },
+				data: { parentLayoutId },
 			})
 		},
 
@@ -722,6 +856,28 @@ export default {
 		},
 
 		/**
+		 * Запоминает только что сохранённую на сервере позицию точки — на
+		 * POSITION_SAVE_GRACE_MS перекрывает ею любые входящие WS-обновления для этой
+		 * точки (см. applyCustomLayoutControlPoints и JSDoc POSITION_SAVE_GRACE_MS), пока
+		 * опрос на сервере не подтянет действительно свежие данные и «прыжок назад» из-за
+		 * гонки станет невозможен.
+		 * @param {number} id
+		 * @param {number} x_percent
+		 * @param {number} y_percent
+		 * @returns {void}
+		 */
+		rememberRecentlySavedPosition(id, x_percent, y_percent) {
+			const existing = this.recentlySavedPositions.get(id)
+			if (existing) clearTimeout(existing.timeoutId)
+
+			const timeoutId = setTimeout(() => {
+				this.recentlySavedPositions.delete(id)
+			}, POSITION_SAVE_GRACE_MS)
+
+			this.recentlySavedPositions.set(id, { x_percent, y_percent, timeoutId })
+		},
+
+		/**
 		 * Выходит из режима размещения без сохранения — заявка остаётся `pending`,
 		 * разместить можно будет позже через тот же индикатор.
 		 * @returns {void}
@@ -748,17 +904,28 @@ export default {
 			this.isSavingPositions = true
 			try {
 				const idsToSave = [...this.movedStationIds]
+				const stationsToSave = idsToSave
+					.map(id => this.loader_stations.find(s => s.id === id))
+					.filter(Boolean)
+
 				await Promise.all(
-					idsToSave.map(id => {
-						const station = this.loader_stations.find(s => s.id === id)
-						if (!station) return Promise.resolve()
-						return httpServer.post("/andon/updateControlPointPosition_parent", {
+					stationsToSave.map(station =>
+						httpServer.post("/andon/updateControlPointPosition_parent", {
 							id: station.id,
 							x_percent: station.x_percent,
 							y_percent: station.y_percent,
 						})
-					})
+					)
 				)
+
+				stationsToSave.forEach(station =>
+					this.rememberRecentlySavedPosition(
+						station.id,
+						station.x_percent,
+						station.y_percent
+					)
+				)
+
 				this.movedStationIds.clear()
 				this.$toast.success("Расположение точек сохранено")
 			} catch (error) {
@@ -766,6 +933,25 @@ export default {
 			} finally {
 				this.isSavingPositions = false
 			}
+		},
+
+		/**
+		 * Открывает в новой вкладке экран простоев участка-источника этой точки - чтобы
+		 * можно было сразу проверить, действительно ли простой ещё активен, не покидая
+		 * само табло. Экран выбирается той же развилкой по локации, что и в
+		 * WorkPlaceList.vue#navigateToWorkPlaceInterface - Бор всё ещё на старом
+		 * OperatorWorkPlace, остальные локации уже на новом ProductionPanel.
+		 * @param {Object} station
+		 * @returns {void}
+		 */
+		goToWorkplace(station) {
+			if (!station.area_id) return
+
+			const route = this.$router.resolve({
+				name: BASE_LOCATION === "Bor" ? "OperatorWorkPlace" : "ProductionPanel",
+				params: { id: station.area_id },
+			})
+			window.open(route.href, "_blank")
 		},
 
 		soundClick() {
@@ -871,6 +1057,8 @@ export default {
 	align-items: center;
 	text-align: center;
 	white-space: nowrap;
+	user-select: none;
+	-webkit-user-select: none;
 	opacity: 0.7;
 	transition: opacity 0.2s ease, width 0.2s ease, transform 0.2s ease;
 	pointer-events: auto;
@@ -888,6 +1076,38 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
+	padding-right: 16px;
+}
+
+.popup-area-title {
+	font-size: 9px;
+	font-weight: 600;
+	opacity: 0.85;
+	text-transform: uppercase;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.popup-goto-button {
+	position: absolute;
+	top: 2px;
+	right: 2px;
+	width: 16px;
+	height: 16px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 0, 0.25);
+	border: none;
+	border-radius: 3px;
+	padding: 0;
+	cursor: pointer;
+	z-index: 1;
+}
+
+.popup-goto-button:hover {
+	background: rgba(0, 0, 0, 0.45);
 }
 
 .marquee-wrapper {
@@ -936,6 +1156,33 @@ export default {
 .icon-orange {
 	width: 30px !important;
 	height: 30px !important;
+}
+
+.icon-wrapper {
+	position: relative;
+	display: inline-block;
+	pointer-events: all;
+}
+
+.icon-goto-button {
+	position: absolute;
+	top: -4px;
+	right: -4px;
+	width: 16px;
+	height: 16px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 0, 0.55);
+	border: none;
+	border-radius: 3px;
+	padding: 0;
+	cursor: pointer;
+	z-index: 6;
+}
+
+.icon-goto-button:hover {
+	background: rgba(0, 0, 0, 0.75);
 }
 
 .back-button {

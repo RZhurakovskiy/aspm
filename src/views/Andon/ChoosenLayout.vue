@@ -34,6 +34,14 @@
 								</template>
 								<span>{{ station.area_title }}</span>
 							</v-tooltip>
+							<button
+								type="button"
+								class="icon-goto-button"
+								title="Открыть участок в новой вкладке"
+								@click.stop="goToWorkplace(station)"
+							>
+								<v-icon size="10" color="white">mdi-open-in-new</v-icon>
+							</button>
 						</div>
 
 						<v-tooltip bottom v-if="station.color === 'red'">
@@ -70,6 +78,14 @@
 									мин.
 								</div>
 							</div>
+									<button
+										type="button"
+										class="popup-goto-button"
+										title="Открыть участок в новой вкладке"
+										@click.stop="goToWorkplace(station)"
+									>
+										<v-icon size="12" color="white">mdi-open-in-new</v-icon>
+									</button>
 								</div>
 							</template>
 							<span>
@@ -214,9 +230,27 @@
 import { httpServer } from "@/api/httpClient"
 import VueBarcode from "vue-barcode"
 import ControlPointMarker from "@/components/layoutInterface/ControlPointMarker.vue"
-import { baseUri } from "@/config/appEnv"
+import { baseUri, BASE_LOCATION } from "@/config/appEnv"
 import { accentBackground } from "@/constans/colors.js"
 import { mapState } from "vuex"
+
+/**
+ * Сколько удерживать локально только что сохранённую позицию точки поверх ответов
+ * REST-опроса `getControlPoinsByLayoutIdWithColor` (раз в 10 сек, см.
+ * getButtonsListByProduction), прежде чем снова полностью доверять серверу.
+ *
+ * Без этого - гонка: опрос запускается независимо от сохранения позиции, и запрос,
+ * отправленный ДО того, как наш POST `updateControlPointPosition` закоммитился в БД,
+ * может вернуться уже ПОСЛЕ выхода из режима редактирования (`isEditMode` стал false,
+ * guard в getButtonsListByProduction больше не блокирует применение) - со старой
+ * позицией в ответе. Сам POST при этом отвечает успешно (toast «Расположение точек
+ * сохранено» это подтверждает) - просто ответ опроса, снятый чуть раньше, долетает
+ * позже. Точка на секунду прыгает назад в старое положение, пока следующий цикл
+ * опроса (уже с посвежевшими данными) её не поправит сам. Запас в разы больше
+ * интервала опроса, чтобы гарантированно пережить один пропущенный/гоночный цикл.
+ * @type {number}
+ */
+const POSITION_SAVE_GRACE_MS = 25000
 
 export default {
 	name: "ChoosenLayout",
@@ -230,6 +264,13 @@ export default {
 			isEditMode: false,
 			isSavingPositions: false,
 			movedStationIds: new Set(),
+			/**
+			 * Позиции точек, только что сохранённые на сервере, которые нужно удерживать
+			 * поверх ответов REST-опроса ещё POSITION_SAVE_GRACE_MS - см. её JSDoc.
+			 * Map: id точки -> { x_percent, y_percent, timeoutId }.
+			 * @type {Map<number, { x_percent: number, y_percent: number, timeoutId: number }>}
+			 */
+			recentlySavedPositions: new Map(),
 			fork_lift: false,
 			shcode: false,
 			model_info1: [],
@@ -354,6 +395,7 @@ export default {
 		if (this.articleSearchTimeoutId) clearTimeout(this.articleSearchTimeoutId)
 		if (this.abortController) this.abortController.abort()
 		if (this.fakeProgressInterval) clearInterval(this.fakeProgressInterval)
+		this.recentlySavedPositions.forEach(saved => clearTimeout(saved.timeoutId))
 	},
 	methods: {
 		normalizeForkliftResponse(payload) {
@@ -477,7 +519,18 @@ export default {
 					.then(response => {
 						// в режиме редактирования не затираем позиции, которые двигает пользователь
 						if (this.isEditMode) return
-						this.loader_stations = response.data
+
+						const stations = response.data
+						if (this.recentlySavedPositions.size > 0) {
+							stations.forEach(station => {
+								const saved = this.recentlySavedPositions.get(station.id)
+								if (!saved) return
+								station.x_percent = saved.x_percent
+								station.y_percent = saved.y_percent
+							})
+						}
+
+						this.loader_stations = stations
 						if (this.loader_stations.some(s => s.color === "red"))
 							this.soundClick()
 					})
@@ -519,23 +572,55 @@ export default {
 			}
 			this.isEditMode = !this.isEditMode
 		},
+		/**
+		 * Запоминает только что сохранённую на сервере позицию точки — на
+		 * POSITION_SAVE_GRACE_MS перекрывает ею ответы REST-опроса для этой точки (см.
+		 * getButtonsListByProduction и JSDoc POSITION_SAVE_GRACE_MS), пока опрос не
+		 * подтянет действительно свежие данные и «прыжок назад» из-за гонки не станет
+		 * невозможен.
+		 * @param {number} id
+		 * @param {number} x_percent
+		 * @param {number} y_percent
+		 * @returns {void}
+		 */
+		rememberRecentlySavedPosition(id, x_percent, y_percent) {
+			const existing = this.recentlySavedPositions.get(id)
+			if (existing) clearTimeout(existing.timeoutId)
+
+			const timeoutId = setTimeout(() => {
+				this.recentlySavedPositions.delete(id)
+			}, POSITION_SAVE_GRACE_MS)
+
+			this.recentlySavedPositions.set(id, { x_percent, y_percent, timeoutId })
+		},
 		async saveMovedStationPositions() {
 			if (this.movedStationIds.size === 0) return
 
 			this.isSavingPositions = true
 			try {
 				const idsToSave = [...this.movedStationIds]
+				const stationsToSave = idsToSave
+					.map(id => this.loader_stations.find(s => s.id === id))
+					.filter(Boolean)
+
 				await Promise.all(
-					idsToSave.map(id => {
-						const station = this.loader_stations.find(s => s.id === id)
-						if (!station) return Promise.resolve()
-						return httpServer.post("/andon/updateControlPointPosition", {
+					stationsToSave.map(station =>
+						httpServer.post("/andon/updateControlPointPosition", {
 							id: station.id,
 							x_percent: station.x_percent,
 							y_percent: station.y_percent,
 						})
-					})
+					)
 				)
+
+				stationsToSave.forEach(station =>
+					this.rememberRecentlySavedPosition(
+						station.id,
+						station.x_percent,
+						station.y_percent
+					)
+				)
+
 				this.movedStationIds.clear()
 				this.$toast.success("Расположение точек сохранено")
 			} catch (error) {
@@ -544,6 +629,24 @@ export default {
 				this.isSavingPositions = false
 			}
 		},
+		/**
+		 * Открывает в новой вкладке экран простоев/рабочего места участка этой точки —
+		 * тот же переход, что и на кастомном лейауте (CustomChoosenLayout.vue#goToWorkplace),
+		 * но здесь station — это сама запись участка (andon_areas), а не ссылка на неё,
+		 * поэтому используется station.id, а не station.area_id.
+		 * @param {Object} station
+		 * @returns {void}
+		 */
+		goToWorkplace(station) {
+			if (!station.id) return
+
+			const route = this.$router.resolve({
+				name: BASE_LOCATION === "Bor" ? "OperatorWorkPlace" : "ProductionPanel",
+				params: { id: station.id },
+			})
+			window.open(route.href, "_blank")
+		},
+
 		getIconSrc(color) {
 			return (
 				{
@@ -694,6 +797,28 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
+	padding-right: 16px;
+}
+
+.popup-goto-button {
+	position: absolute;
+	top: 2px;
+	right: 2px;
+	width: 16px;
+	height: 16px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 0, 0.25);
+	border: none;
+	border-radius: 3px;
+	padding: 0;
+	cursor: pointer;
+	z-index: 1;
+}
+
+.popup-goto-button:hover {
+	background: rgba(0, 0, 0, 0.45);
 }
 
 .marquee-wrapper {
@@ -767,6 +892,27 @@ export default {
 
 .status-icon {
 	display: block;
+}
+
+.icon-goto-button {
+	position: absolute;
+	top: -4px;
+	right: -4px;
+	width: 16px;
+	height: 16px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 0, 0.55);
+	border: none;
+	border-radius: 3px;
+	padding: 0;
+	cursor: pointer;
+	z-index: 6;
+}
+
+.icon-goto-button:hover {
+	background: rgba(0, 0, 0, 0.75);
 }
 
 .icon-red {

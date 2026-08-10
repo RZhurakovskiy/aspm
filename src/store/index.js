@@ -115,6 +115,7 @@ import saveRootCauseAndMaintData from "./modules/production-panel/saveRootCauseA
 import setTimeMainStart from "./modules/production-panel/setTimeMainStart";
 import setTimeMainWait from "./modules/production-panel/setTimeMainWait";
 import startWorkBatch from "./modules/production-panel/startWorkBatch";
+import updateStatusActivityArea from "./modules/production-panel/updateStatusActivityArea";
 Vue.use(Vuex);
 
 export default new Vuex.Store({
@@ -226,6 +227,7 @@ export default new Vuex.Store({
     saveAutoDtWorkPlace,
     getWorkersByPosition,
     getEquipmentsListStruct,
+    updateStatusActivityArea,
 
     // ui-states
     stateModalWindow,

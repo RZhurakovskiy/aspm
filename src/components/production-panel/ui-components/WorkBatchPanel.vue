@@ -20,7 +20,15 @@
 						</div>
 					</div>
 				</template>
-				<div v-else class="work-batch-panel__muted">Нет открытой смены</div>
+				<template v-else>
+					<div
+						v-if="areaTitle"
+						class="work-batch-panel__value work-batch-panel__value--clamp"
+					>
+						{{ areaTitle }}
+					</div>
+					<div class="work-batch-panel__muted">Нет открытой смены</div>
+				</template>
 			</div>
 
 			<div

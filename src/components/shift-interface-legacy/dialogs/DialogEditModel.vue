@@ -719,6 +719,252 @@
 
           <v-divider class="mt-5 mb-5"></v-divider>
 
+          <!--
+            ЗАКОММЕНТИРОВАНО ПЕРЕД МЕРДЖЕМ В ОСНОВНУЮ ВЕТКУ - раскомментировать
+            в новой отдельной ветке (закрывающий тег комментария в конце блока).
+
+            Корректирующие действия - черновой блок (пункт из внешнего ТЗ,
+            бэкенд под него пока не готов, см. обсуждение с Андреем Люльковым
+            про причины/корректирующие действия по расхождению цикла). Пока
+            только на фронте - поля и вёрстка продублированы с блока «Простои»
+            (тот же набор полей, то же добавление/удаление карточкой), но БЕЗ
+            «Объединить»/«Разделить» - это специфика авто-обнаруженных простоев
+            (statusAuto), у ручных карточек этого блока такого понятия нет.
+            В payload сохранения модели (buildUpdatePayload) не попадает -
+            сохранять пока некуда.
+
+          <div>
+            <span class="red--text" v-if="correctiveActions.length === 0">
+              Добавьте данные при необходимости
+            </span>
+          </div>
+
+          <v-row
+            v-for="(value, index) in correctiveActions"
+            :key="value.id"
+            dense
+          >
+            <v-col cols="12">
+              <v-card outlined class="mb-4" elevation="2">
+                <v-card-text class="pa-4">
+                  <div class="d-flex justify-space-between align-center mb-4">
+                    <span class="font-weight-bold text-caption"
+                      >Корректирующее действие {{ index + 1 }}</span
+                    >
+                    <v-btn
+                      text
+                      small
+                      @click="deleteCorrectiveAction(index)"
+                      color="error"
+                    >
+                      <v-icon small>mdi-delete</v-icon>
+                      <span class="ml-1">Удалить</span>
+                    </v-btn>
+                  </div>
+
+                  <div class="horizontal-scroll-container">
+                    <v-row
+                      dense
+                      class="flex-nowrap"
+                      style="min-width: fit-content"
+                    >
+                      <v-col cols="2" class="flex-col-min">
+                        <div class="text-left">
+                          <span class="text-no-wrap">Участок:</span>
+                        </div>
+                        <v-autocomplete
+                          :items="areasData"
+                          item-text="area_title"
+                          item-value="area_title"
+                          v-model="value.area"
+                          outlined
+                          dense
+                          hide-details
+                        ></v-autocomplete>
+                      </v-col>
+
+                      <v-col cols="2" class="flex-col-min">
+                        <div class="text-left">
+                          <span class="text-no-wrap">Вид простоя:</span>
+                        </div>
+                        <v-autocomplete
+                          :items="downtimeTypes"
+                          item-text="title"
+                          item-value="value"
+                          v-model="value.typeDownTime"
+                          outlined
+                          dense
+                          hide-details
+                        ></v-autocomplete>
+                      </v-col>
+
+                      <v-col cols="2" class="flex-col-min">
+                        <div class="text-left">
+                          <span class="text-no-wrap">Время простоя, мин.:</span>
+                        </div>
+                        <v-text-field
+                          v-model="value.timeDownTime"
+                          type="number"
+                          outlined
+                          dense
+                          hide-details
+                        ></v-text-field>
+                      </v-col>
+
+                      <v-col v-if="!isLocation" cols="2" class="flex-col-min">
+                        <div class="text-left">
+                          <span class="text-no-wrap">Начало простоя:</span>
+                        </div>
+                        <v-text-field
+                          v-model="value.time_start"
+                          type="time"
+                          outlined
+                          dense
+                          hide-details
+                        ></v-text-field>
+                      </v-col>
+
+                      <v-col v-if="!isLocation" cols="2" class="flex-col-min">
+                        <div class="text-left">
+                          <span class="text-no-wrap">Окончание простоя:</span>
+                        </div>
+                        <v-text-field
+                          v-model="value.time_end"
+                          type="time"
+                          outlined
+                          dense
+                          hide-details
+                        ></v-text-field>
+                      </v-col>
+
+                      <v-col cols="2" class="flex-col-min">
+                        <div class="text-left">
+                          <span class="text-no-wrap">Потери в шт.:</span>
+                        </div>
+                        <v-text-field
+                          v-model="value.losses"
+                          type="number"
+                          outlined
+                          dense
+                          hide-details
+                        ></v-text-field>
+                      </v-col>
+
+                      <v-col
+                        v-if="getModelInfoLabelObject.flag_18_way"
+                        cols="2"
+                        class="flex-col-min"
+                      >
+                        <div class="text-left">
+                          <span class="text-no-wrap">Модели:</span>
+                        </div>
+                        <v-autocomplete
+                          :items="getRelatedModelData"
+                          item-text="model"
+                          item-value="id"
+                          v-model="value.relatedModel"
+                          outlined
+                          dense
+                          hide-details
+                        ></v-autocomplete>
+                      </v-col>
+
+                      <v-col cols="2" class="flex-col-min">
+                        <div class="text-left field-label-with-help">
+                          <span class="text-no-wrap">Описание:</span>
+                          <v-tooltip v-if="isLocation" bottom max-width="360">
+                            <template v-slot:activator="{ on, attrs }">
+                              <v-icon
+                                v-bind="attrs"
+                                small
+                                class="field-help-icon"
+                                color="#8a94a6"
+                                v-on="on"
+                              >
+                                mdi-information-outline
+                              </v-icon>
+                            </template>
+                            <span>{{ downtimeFieldHints.description }}</span>
+                          </v-tooltip>
+                        </div>
+                        <v-text-field
+                          v-model="value.description"
+                          outlined
+                          dense
+                          hide-details
+                        ></v-text-field>
+                      </v-col>
+
+                      <v-col cols="2" class="flex-col-min">
+                        <div class="text-left field-label-with-help">
+                          <span class="text-no-wrap">Корневая причина:</span>
+                          <v-tooltip v-if="isLocation" bottom max-width="360">
+                            <template v-slot:activator="{ on, attrs }">
+                              <v-icon
+                                v-bind="attrs"
+                                small
+                                class="field-help-icon"
+                                color="#8a94a6"
+                                v-on="on"
+                              >
+                                mdi-information-outline
+                              </v-icon>
+                            </template>
+                            <span>{{ downtimeFieldHints.rootCause }}</span>
+                          </v-tooltip>
+                        </div>
+                        <v-text-field
+                          v-model="value.rootCause"
+                          outlined
+                          dense
+                          hide-details
+                        ></v-text-field>
+                      </v-col>
+
+                      <v-col cols="2" class="flex-col-min">
+                        <div class="text-left field-label-with-help">
+                          <span class="text-no-wrap">Действия:</span>
+                          <v-tooltip v-if="isLocation" bottom max-width="360">
+                            <template v-slot:activator="{ on, attrs }">
+                              <v-icon
+                                v-bind="attrs"
+                                small
+                                class="field-help-icon"
+                                color="#8a94a6"
+                                v-on="on"
+                              >
+                                mdi-information-outline
+                              </v-icon>
+                            </template>
+                            <span>{{ downtimeFieldHints.actions }}</span>
+                          </v-tooltip>
+                        </div>
+                        <v-text-field
+                          v-model="value.measuresTaken"
+                          outlined
+                          dense
+                          hide-details
+                        ></v-text-field>
+                      </v-col>
+                    </v-row>
+                  </div>
+                </v-card-text>
+              </v-card>
+            </v-col>
+          </v-row>
+
+          <div class="d-flex align-center justify-end mt-3">
+            <v-btn text small @click="addCorrectiveAction">
+              <span class="mr-2">Добавить корректирующее действие</span>
+              <div class="icon-circle">
+                <v-icon small class="white--text">mdi-plus</v-icon>
+              </div>
+            </v-btn>
+          </div>
+          -->
+
+          <!-- <v-divider class="mt-5 mb-5"></v-divider> -->
+
           <!-- Участки -->
           <div class="mt-3">
             <div>
@@ -1207,52 +1453,52 @@ export default {
   components: {
     BaseDialog,
   },
-	props: {
-		/**
-		 * @prop {Boolean} isShowDialogEditModel - Флаг отображения диалога редактирования
-		 */
-		isShowDialogEditModel: {
-			type: Boolean,
-			required: true,
-		},
+  props: {
+    /**
+     * @prop {Boolean} isShowDialogEditModel - Флаг отображения диалога редактирования
+     */
+    isShowDialogEditModel: {
+      type: Boolean,
+      required: true,
+    },
 
-		/**
-		 * @prop {Object} modelData - Данные модели для редактирования
-		 */
-		modelData: {
-			type: Object,
-			default: null,
-		},
-		/**
-		 * @prop {Number|String} modelId - ID модели
-		 */
-		modelId: {
-			type: [Number, String],
-			default: null,
-		},
-		/**
-		 * @prop {Number|String} shiftId - ID смены
-		 */
-		shiftId: {
-			type: [Number, String],
-			default: null,
-		},
+    /**
+     * @prop {Object} modelData - Данные модели для редактирования
+     */
+    modelData: {
+      type: Object,
+      default: null,
+    },
+    /**
+     * @prop {Number|String} modelId - ID модели
+     */
+    modelId: {
+      type: [Number, String],
+      default: null,
+    },
+    /**
+     * @prop {Number|String} shiftId - ID смены
+     */
+    shiftId: {
+      type: [Number, String],
+      default: null,
+    },
 
-		/**
-		 * @prop {Boolean} getStatusRelated - Статус привязки
-		 */
-		getStatusRelated: Boolean,
+    /**
+     * @prop {Boolean} getStatusRelated - Статус привязки
+     */
+    getStatusRelated: Boolean,
 
-		/**
-		 * @prop {Boolean} getStatusWork - Статус находится ли модель в работе
-		 */
-		getStatusWork: Boolean,
+    /**
+     * @prop {Boolean} getStatusWork - Статус находится ли модель в работе
+     */
+    getStatusWork: Boolean,
 
-		/**
-		 * @prop {Array} getAreaWorkBatch - Массив участков для привязки планшетов
-		 */
-		getAreaWorkBatch: Array,
-	},
+    /**
+     * @prop {Array} getAreaWorkBatch - Массив участков для привязки планшетов
+     */
+    getAreaWorkBatch: Array,
+  },
 
   data() {
     return {
@@ -1264,6 +1510,12 @@ export default {
        * @data {Array} downTimes - Массив простоев
        */
       downTimes: [],
+      /**
+       * @data {Array} correctiveActions - Черновой блок «Корректирующие действия»,
+       *   пока только на фронте - см. комментарий над вёрсткой блока. Не сохраняется
+       *   на бэк, сбрасывается при закрытии/открытии диалога вместе с остальной формой.
+       */
+      correctiveActions: [],
       /**
        * @data {Array} defects - Массив дефектов
        */
@@ -1632,8 +1884,16 @@ export default {
           area: dt.area || null,
           typeDownTime: dt.type_downtime || null,
           timeDownTime: dt.time_downtime || null,
-          time_start: dt.time_start ? (this.isLocation ? dt.time_start : this.toTimeString(dt.time_start)) : null,
-          time_end: dt.time_end ? (this.isLocation ? dt.time_end : this.toTimeString(dt.time_end)) : null,
+          time_start: dt.time_start
+            ? this.isLocation
+              ? dt.time_start
+              : this.toTimeString(dt.time_start)
+            : null,
+          time_end: dt.time_end
+            ? this.isLocation
+              ? dt.time_end
+              : this.toTimeString(dt.time_end)
+            : null,
           losses: dt.losses || null,
           description: dt.description || dt.comment || "",
           rootCause: dt.root_cause || "",
@@ -1679,6 +1939,7 @@ export default {
      */
     resetFormData() {
       this.downTimes = [];
+      this.correctiveActions = [];
       this.defects = [];
       this.areas = [];
 
@@ -1801,6 +2062,45 @@ export default {
      */
     deleteDowntime(index) {
       this.downTimes.splice(index, 1);
+    },
+
+    /**
+     * @method correctiveActionGroup
+     * @description Создание нового элемента черновика «Корректирующие действия» -
+     *   поля продублированы с downtimeGroup(), см. комментарий над вёрсткой блока.
+     * @returns {Object} Объект новой карточки
+     */
+    correctiveActionGroup() {
+      return {
+        id: Date.now() + Math.random(),
+        area: null,
+        typeDownTime: null,
+        timeDownTime: null,
+        losses: null,
+        relatedModel: null,
+        description: "",
+        rootCause: "",
+        measuresTaken: "",
+        time_start: null,
+        time_end: null,
+      };
+    },
+
+    /**
+     * @method addCorrectiveAction
+     * @description Добавление новой карточки в черновой блок «Корректирующие действия»
+     */
+    addCorrectiveAction() {
+      this.correctiveActions.push(this.correctiveActionGroup());
+    },
+
+    /**
+     * @method deleteCorrectiveAction
+     * @description Удаление карточки из чернового блока «Корректирующие действия»
+     * @param {number} index - Индекс удаляемой карточки
+     */
+    deleteCorrectiveAction(index) {
+      this.correctiveActions.splice(index, 1);
     },
 
     /**
@@ -2413,7 +2713,9 @@ export default {
       const d = new Date(value);
       if (Number.isNaN(d.getTime())) return null;
       const pad = (n) => String(n).padStart(2, "0");
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(
+        d.getDate(),
+      )}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
     },
 
     toTimeString(value) {
@@ -2530,9 +2832,9 @@ export default {
         return;
       }
 
-	const payload = {
-		id: this.modelId,
-		id_shift: this.shiftId || this.$route.params.id,
+      const payload = {
+        id: this.modelId,
+        id_shift: this.shiftId || this.$route.params.id,
         model: this.model,
         article: this.article,
         Series_Development: this.isLocation
@@ -2566,8 +2868,16 @@ export default {
           area: downTime.area,
           type_downtime: downTime.typeDownTime,
           time_downtime: downTime.timeDownTime,
-          time_start: downTime.time_start ? (this.isLocation ? downTime.time_start : this.timeStringToIso(downTime.time_start)) : null,
-          time_end: downTime.time_end ? (this.isLocation ? downTime.time_end : this.timeStringToIso(downTime.time_end)) : null,
+          time_start: downTime.time_start
+            ? this.isLocation
+              ? downTime.time_start
+              : this.timeStringToIso(downTime.time_start)
+            : null,
+          time_end: downTime.time_end
+            ? this.isLocation
+              ? downTime.time_end
+              : this.timeStringToIso(downTime.time_end)
+            : null,
           losses: downTime.losses,
           brl4_brl6_connection: "",
           description: downTime.description,
@@ -2802,9 +3112,9 @@ export default {
      */
     layoutTitleNormalized() {
       const fromMaster = this.getModelInfoLabelObject?.area_title;
-      const fromShift =
-        this.shiftLegacyGetter("getModelInfoLabelObject")
-          ?.layouts_title;
+      const fromShift = this.shiftLegacyGetter(
+        "getModelInfoLabelObject",
+      )?.layouts_title;
       const value = fromMaster || fromShift || "";
       return String(value).trim().toLowerCase();
     },

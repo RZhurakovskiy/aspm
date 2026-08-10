@@ -366,6 +366,26 @@ class ProductionPanelService {
 	}
 
 	/**
+	 * Отмечает присутствие оператора на экране участка (`andon_areas.last_activity_time`) —
+	 * от этого зависит цвет точки участка на лейауте (см. `resolveColorBySourceAreaActivity` в
+	 * backend `customLayoutControlPointsService.js` и аналогичную логику в
+	 * `getControlPoinsByLayoutIdWithColor`). Тот же эндпоинт, что использует старый
+	 * `OperatorWorkPlace.vue` (`operatorWorkplaceApi.updateStatusActivityArea`) — вызывается
+	 * оттуда раз в 15 сек, пока экран открыт.
+	 * @param {string|number} areaId - ID участка
+	 * @returns {Promise<Object>} Результат операции
+	 * @throws {Error} Если запрос завершился ошибкой
+	 */
+	async updateStatusActivityArea(areaId) {
+		const response = await this.http.post(
+			"/andon/update_status_activity_area",
+			{ id: areaId },
+			{ headers: { Authorization: `Bearer ${localStorage.jwt}` } }
+		)
+		return response.data
+	}
+
+	/**
 	 * Получение интервалов статуса линии (работа/простой) и наработки моделей для таймлайна
 	 * смены
 	 * @param {string|number} areaId - ID участка
