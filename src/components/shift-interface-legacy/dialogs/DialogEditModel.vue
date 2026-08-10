@@ -719,20 +719,6 @@
 
           <v-divider class="mt-5 mb-5"></v-divider>
 
-          <!--
-            ЗАКОММЕНТИРОВАНО ПЕРЕД МЕРДЖЕМ В ОСНОВНУЮ ВЕТКУ - раскомментировать
-            в новой отдельной ветке (закрывающий тег комментария в конце блока).
-
-            Корректирующие действия - черновой блок (пункт из внешнего ТЗ,
-            бэкенд под него пока не готов, см. обсуждение с Андреем Люльковым
-            про причины/корректирующие действия по расхождению цикла). Пока
-            только на фронте - поля и вёрстка продублированы с блока «Простои»
-            (тот же набор полей, то же добавление/удаление карточкой), но БЕЗ
-            «Объединить»/«Разделить» - это специфика авто-обнаруженных простоев
-            (statusAuto), у ручных карточек этого блока такого понятия нет.
-            В payload сохранения модели (buildUpdatePayload) не попадает -
-            сохранять пока некуда.
-
           <div>
             <span class="red--text" v-if="correctiveActions.length === 0">
               Добавьте данные при необходимости
@@ -775,8 +761,8 @@
                         <v-autocomplete
                           :items="areasData"
                           item-text="area_title"
-                          item-value="area_title"
-                          v-model="value.area"
+                          item-value="id"
+                          v-model="value.areaId"
                           outlined
                           dense
                           hide-details
@@ -785,25 +771,10 @@
 
                       <v-col cols="2" class="flex-col-min">
                         <div class="text-left">
-                          <span class="text-no-wrap">Вид простоя:</span>
-                        </div>
-                        <v-autocomplete
-                          :items="downtimeTypes"
-                          item-text="title"
-                          item-value="value"
-                          v-model="value.typeDownTime"
-                          outlined
-                          dense
-                          hide-details
-                        ></v-autocomplete>
-                      </v-col>
-
-                      <v-col cols="2" class="flex-col-min">
-                        <div class="text-left">
-                          <span class="text-no-wrap">Время простоя, мин.:</span>
+                          <span class="text-no-wrap">Норма план:</span>
                         </div>
                         <v-text-field
-                          v-model="value.timeDownTime"
+                          v-model="value.normPlan"
                           type="number"
                           outlined
                           dense
@@ -811,26 +782,13 @@
                         ></v-text-field>
                       </v-col>
 
-                      <v-col v-if="!isLocation" cols="2" class="flex-col-min">
+                      <v-col cols="2" class="flex-col-min">
                         <div class="text-left">
-                          <span class="text-no-wrap">Начало простоя:</span>
+                          <span class="text-no-wrap">Норма факт:</span>
                         </div>
                         <v-text-field
-                          v-model="value.time_start"
-                          type="time"
-                          outlined
-                          dense
-                          hide-details
-                        ></v-text-field>
-                      </v-col>
-
-                      <v-col v-if="!isLocation" cols="2" class="flex-col-min">
-                        <div class="text-left">
-                          <span class="text-no-wrap">Окончание простоя:</span>
-                        </div>
-                        <v-text-field
-                          v-model="value.time_end"
-                          type="time"
+                          v-model="value.normFact"
+                          type="number"
                           outlined
                           dense
                           hide-details
@@ -850,42 +808,9 @@
                         ></v-text-field>
                       </v-col>
 
-                      <v-col
-                        v-if="getModelInfoLabelObject.flag_18_way"
-                        cols="2"
-                        class="flex-col-min"
-                      >
-                        <div class="text-left">
-                          <span class="text-no-wrap">Модели:</span>
-                        </div>
-                        <v-autocomplete
-                          :items="getRelatedModelData"
-                          item-text="model"
-                          item-value="id"
-                          v-model="value.relatedModel"
-                          outlined
-                          dense
-                          hide-details
-                        ></v-autocomplete>
-                      </v-col>
-
                       <v-col cols="2" class="flex-col-min">
-                        <div class="text-left field-label-with-help">
+                        <div class="text-left">
                           <span class="text-no-wrap">Описание:</span>
-                          <v-tooltip v-if="isLocation" bottom max-width="360">
-                            <template v-slot:activator="{ on, attrs }">
-                              <v-icon
-                                v-bind="attrs"
-                                small
-                                class="field-help-icon"
-                                color="#8a94a6"
-                                v-on="on"
-                              >
-                                mdi-information-outline
-                              </v-icon>
-                            </template>
-                            <span>{{ downtimeFieldHints.description }}</span>
-                          </v-tooltip>
                         </div>
                         <v-text-field
                           v-model="value.description"
@@ -896,25 +821,11 @@
                       </v-col>
 
                       <v-col cols="2" class="flex-col-min">
-                        <div class="text-left field-label-with-help">
-                          <span class="text-no-wrap">Корневая причина:</span>
-                          <v-tooltip v-if="isLocation" bottom max-width="360">
-                            <template v-slot:activator="{ on, attrs }">
-                              <v-icon
-                                v-bind="attrs"
-                                small
-                                class="field-help-icon"
-                                color="#8a94a6"
-                                v-on="on"
-                              >
-                                mdi-information-outline
-                              </v-icon>
-                            </template>
-                            <span>{{ downtimeFieldHints.rootCause }}</span>
-                          </v-tooltip>
+                        <div class="text-left">
+                          <span class="text-no-wrap">Причина:</span>
                         </div>
                         <v-text-field
-                          v-model="value.rootCause"
+                          v-model="value.reason"
                           outlined
                           dense
                           hide-details
@@ -922,25 +833,11 @@
                       </v-col>
 
                       <v-col cols="2" class="flex-col-min">
-                        <div class="text-left field-label-with-help">
+                        <div class="text-left">
                           <span class="text-no-wrap">Действия:</span>
-                          <v-tooltip v-if="isLocation" bottom max-width="360">
-                            <template v-slot:activator="{ on, attrs }">
-                              <v-icon
-                                v-bind="attrs"
-                                small
-                                class="field-help-icon"
-                                color="#8a94a6"
-                                v-on="on"
-                              >
-                                mdi-information-outline
-                              </v-icon>
-                            </template>
-                            <span>{{ downtimeFieldHints.actions }}</span>
-                          </v-tooltip>
                         </div>
                         <v-text-field
-                          v-model="value.measuresTaken"
+                          v-model="value.measures"
                           outlined
                           dense
                           hide-details
@@ -961,9 +858,8 @@
               </div>
             </v-btn>
           </div>
-          -->
 
-          <!-- <v-divider class="mt-5 mb-5"></v-divider> -->
+          <v-divider class="mt-5 mb-5"></v-divider>
 
           <!-- Участки -->
           <div class="mt-3">
@@ -1921,6 +1817,18 @@ export default {
           };
         }) || [];
 
+      this.correctiveActions =
+        data.corrective_actions?.map((ca, index) => ({
+          id: Date.now() + Math.random() + index,
+          areaId: Number(ca.new_id_area) || null,
+          normPlan: ca.norm_plan ?? null,
+          normFact: ca.norm_fact ?? null,
+          losses: ca.losses ?? null,
+          description: ca.description || "",
+          reason: ca.reason || "",
+          measures: ca.measures || "",
+        })) || [];
+
       this.areas =
         data.area_in_out?.map((area, index) => ({
           id: Date.now() + Math.random() + index,
@@ -2066,23 +1974,21 @@ export default {
 
     /**
      * @method correctiveActionGroup
-     * @description Создание нового элемента черновика «Корректирующие действия» -
-     *   поля продублированы с downtimeGroup(), см. комментарий над вёрсткой блока.
+     * @description Создание нового элемента блока «Корректирующие действия».
+     *   Поля/ключи payload'а - см. onSubmit и ИНСТРУКЦИЮ от бэкенда
+     *   (new_id_area/norm_plan/norm_fact/losses/description/reason/measures).
      * @returns {Object} Объект новой карточки
      */
     correctiveActionGroup() {
       return {
         id: Date.now() + Math.random(),
-        area: null,
-        typeDownTime: null,
-        timeDownTime: null,
+        areaId: null,
+        normPlan: null,
+        normFact: null,
         losses: null,
-        relatedModel: null,
         description: "",
-        rootCause: "",
-        measuresTaken: "",
-        time_start: null,
-        time_end: null,
+        reason: "",
+        measures: "",
       };
     },
 
@@ -2884,6 +2790,16 @@ export default {
           root_cause: downTime.rootCause,
           measures_taken: downTime.measuresTaken,
           status_auto: downTime.statusAuto,
+        })),
+
+        corrective_actions: this.correctiveActions.map((action) => ({
+          new_id_area: action.areaId,
+          norm_plan: action.normPlan,
+          norm_fact: action.normFact,
+          losses: action.losses,
+          description: action.description,
+          reason: action.reason,
+          measures: action.measures,
         })),
 
         area_in_out: this.areas.map((area) => ({

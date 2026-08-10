@@ -149,6 +149,7 @@ import DowntimesPanel from "@/components/production-panel/ui-components/Downtime
 import ProductionPanelHeader from "@/components/production-panel/ui-components/ProductionPanelHeader.vue";
 import ShiftTimeline from "@/components/production-panel/ui-components/ShiftTimeline.vue";
 import WorkBatchPanel from "@/components/production-panel/ui-components/WorkBatchPanel.vue";
+
 import { httpServer } from "@/api/httpClient";
 
 export default {
@@ -327,7 +328,9 @@ export default {
     },
 
     ...mapGetters("getDowntimesList", ["getDowntimesList"]),
-    ...mapGetters("getDowntimesList", { isLoadingDowntimesList: "getIsLoading" }),
+    ...mapGetters("getDowntimesList", {
+      isLoadingDowntimesList: "getIsLoading",
+    }),
 
     /**
      * @returns {Array<Object>} Список простоев участка
@@ -341,7 +344,9 @@ export default {
       "getDefectsCatalogActive",
       "getDefectsCatalogNotActive",
     ]),
-    ...mapGetters("getDefectsCatalog", { isLoadingDefectsCatalog: "getIsLoading" }),
+    ...mapGetters("getDefectsCatalog", {
+      isLoadingDefectsCatalog: "getIsLoading",
+    }),
 
     /**
      * @returns {boolean} Идёт ли загрузка каталога дефектов ИЛИ статуса наработки — обе
