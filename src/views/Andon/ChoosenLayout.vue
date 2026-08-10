@@ -34,6 +34,14 @@
 								</template>
 								<span>{{ station.area_title }}</span>
 							</v-tooltip>
+							<button
+								type="button"
+								class="icon-goto-button"
+								title="Открыть участок в новой вкладке"
+								@click.stop="goToWorkplace(station)"
+							>
+								<v-icon size="10" color="white">mdi-open-in-new</v-icon>
+							</button>
 						</div>
 
 						<v-tooltip bottom v-if="station.color === 'red'">
@@ -70,6 +78,14 @@
 									мин.
 								</div>
 							</div>
+									<button
+										type="button"
+										class="popup-goto-button"
+										title="Открыть участок в новой вкладке"
+										@click.stop="goToWorkplace(station)"
+									>
+										<v-icon size="12" color="white">mdi-open-in-new</v-icon>
+									</button>
 								</div>
 							</template>
 							<span>
@@ -214,7 +230,7 @@
 import { httpServer } from "@/api/httpClient"
 import VueBarcode from "vue-barcode"
 import ControlPointMarker from "@/components/layoutInterface/ControlPointMarker.vue"
-import { baseUri } from "@/config/appEnv"
+import { baseUri, BASE_LOCATION } from "@/config/appEnv"
 import { accentBackground } from "@/constans/colors.js"
 import { mapState } from "vuex"
 
@@ -544,6 +560,24 @@ export default {
 				this.isSavingPositions = false
 			}
 		},
+		/**
+		 * Открывает в новой вкладке экран простоев/рабочего места участка этой точки —
+		 * тот же переход, что и на кастомном лейауте (CustomChoosenLayout.vue#goToWorkplace),
+		 * но здесь station — это сама запись участка (andon_areas), а не ссылка на неё,
+		 * поэтому используется station.id, а не station.area_id.
+		 * @param {Object} station
+		 * @returns {void}
+		 */
+		goToWorkplace(station) {
+			if (!station.id) return
+
+			const route = this.$router.resolve({
+				name: BASE_LOCATION === "Bor" ? "OperatorWorkPlace" : "ProductionPanel",
+				params: { id: station.id },
+			})
+			window.open(route.href, "_blank")
+		},
+
 		getIconSrc(color) {
 			return (
 				{
@@ -694,6 +728,28 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
+	padding-right: 16px;
+}
+
+.popup-goto-button {
+	position: absolute;
+	top: 2px;
+	right: 2px;
+	width: 16px;
+	height: 16px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 0, 0.25);
+	border: none;
+	border-radius: 3px;
+	padding: 0;
+	cursor: pointer;
+	z-index: 1;
+}
+
+.popup-goto-button:hover {
+	background: rgba(0, 0, 0, 0.45);
 }
 
 .marquee-wrapper {
@@ -767,6 +823,27 @@ export default {
 
 .status-icon {
 	display: block;
+}
+
+.icon-goto-button {
+	position: absolute;
+	top: -4px;
+	right: -4px;
+	width: 16px;
+	height: 16px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 0, 0.55);
+	border: none;
+	border-radius: 3px;
+	padding: 0;
+	cursor: pointer;
+	z-index: 6;
+}
+
+.icon-goto-button:hover {
+	background: rgba(0, 0, 0, 0.75);
 }
 
 .icon-red {

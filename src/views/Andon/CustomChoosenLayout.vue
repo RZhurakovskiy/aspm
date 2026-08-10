@@ -181,7 +181,7 @@
 							</v-tooltip>
 						</div>
 
-						<div v-if="station.color === 'green'">
+						<div v-if="station.color === 'green'" class="icon-wrapper">
 							<v-tooltip bottom>
 								<template v-slot:activator="{ on, attrs }">
 									<v-img
@@ -193,9 +193,17 @@
 								</template>
 								<span>{{ station.title }}</span>
 							</v-tooltip>
+							<button
+								type="button"
+								class="icon-goto-button"
+								title="Открыть участок в новой вкладке"
+								@click.stop="goToWorkplace(station)"
+							>
+								<v-icon size="10" color="white">mdi-open-in-new</v-icon>
+							</button>
 						</div>
 
-						<div v-if="station.color === 'orange'">
+						<div v-if="station.color === 'orange'" class="icon-wrapper">
 							<v-tooltip bottom>
 								<template v-slot:activator="{ on, attrs }">
 									<v-img
@@ -207,9 +215,17 @@
 								</template>
 								<span>{{ station.title }}</span>
 							</v-tooltip>
+							<button
+								type="button"
+								class="icon-goto-button"
+								title="Открыть участок в новой вкладке"
+								@click.stop="goToWorkplace(station)"
+							>
+								<v-icon size="10" color="white">mdi-open-in-new</v-icon>
+							</button>
 						</div>
 
-						<div v-if="station.color === 'grey'">
+						<div v-if="station.color === 'grey'" class="icon-wrapper">
 							<v-tooltip bottom>
 								<template v-slot:activator="{ on, attrs }">
 									<v-img
@@ -221,6 +237,14 @@
 								</template>
 								<span>{{ station.title }}</span>
 							</v-tooltip>
+							<button
+								type="button"
+								class="icon-goto-button"
+								title="Открыть участок в новой вкладке"
+								@click.stop="goToWorkplace(station)"
+							>
+								<v-icon size="10" color="white">mdi-open-in-new</v-icon>
+							</button>
 						</div>
 					</div>
 				</ControlPointMarker>
@@ -1059,6 +1083,33 @@ export default {
 .icon-orange {
 	width: 30px !important;
 	height: 30px !important;
+}
+
+.icon-wrapper {
+	position: relative;
+	display: inline-block;
+	pointer-events: all;
+}
+
+.icon-goto-button {
+	position: absolute;
+	top: -4px;
+	right: -4px;
+	width: 16px;
+	height: 16px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 0, 0.55);
+	border: none;
+	border-radius: 3px;
+	padding: 0;
+	cursor: pointer;
+	z-index: 6;
+}
+
+.icon-goto-button:hover {
+	background: rgba(0, 0, 0, 0.75);
 }
 
 .back-button {

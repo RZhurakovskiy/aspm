@@ -189,6 +189,12 @@ export default {
       currentTimeIntervalId: null,
 
       /**
+       * @type {number|null} ID интервала пинга присутствия оператора на экране (раз в 15
+       *   сек, см. updateStatusActivityArea) — от него зависит цвет точки участка на лейауте
+       */
+      activityPingIntervalId: null,
+
+      /**
        * @type {number|null} ID интервала звуковой индикации активного maintenance-простоя
        */
       soundIndicationIntervalId: null,
@@ -546,11 +552,17 @@ export default {
     this.currentTimeIntervalId = setInterval(() => {
       this.currentTime = new Date();
     }, 1000);
+
+    this.pingActivityArea();
+    this.activityPingIntervalId = setInterval(() => {
+      this.pingActivityArea();
+    }, 15000);
   },
 
   beforeDestroy() {
     clearInterval(this.currentTimeIntervalId);
     clearInterval(this.shiftTimelineIntervalId);
+    clearInterval(this.activityPingIntervalId);
     this.stopDowntimeSoundIndication();
   },
 
@@ -633,6 +645,25 @@ export default {
           error,
         );
         this.$toast.error("Ошибка загрузки данных участка");
+      }
+    },
+
+    /**
+     * Отмечает присутствие оператора на экране участка — вызывается сразу при открытии
+     * экрана и затем раз в 15 сек, пока он открыт (см. mounted/beforeDestroy). Без этого
+     * пинга точка участка на лейауте не «зажигается» активностью, оставаясь в прежнем
+     * (обычно неактивном) цвете.
+     * @returns {Promise<void>}
+     * @fires updateStatusActivityArea/updateStatusActivityArea
+     */
+    async pingActivityArea() {
+      try {
+        await this.$store.dispatch(
+          "updateStatusActivityArea/updateStatusActivityArea",
+          { areaId: this.areaId },
+        );
+      } catch (error) {
+        console.error("ProductionPanel: pingActivityArea", error);
       }
     },
 
