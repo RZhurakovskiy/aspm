@@ -277,6 +277,24 @@ import { mapState } from "vuex"
  */
 const PENDING_PLACEMENT_TIMEOUT_MS = 20000
 
+/**
+ * Сколько удерживать локально только что сохранённую позицию точки поверх входящих
+ * WS-рассылок `customLayoutControlPoints`, прежде чем снова полностью доверять серверу.
+ *
+ * Без этого - гонка: опрос БД на сервере (раз в 5 сек, см. `websocket/config.js`)
+ * работает независимо от конкретного сохранения позиции и может успеть снять снимок
+ * данных ДО того, как наш POST `updateControlPointPosition_parent` закоммитился (сам
+ * запрос при этом отвечает успешно - toast «Расположение точек сохранено» это
+ * подтверждает). Если этот более старый снимок долетает до клиента уже ПОСЛЕ выхода
+ * из режима редактирования (`isEditMode` стал false, guard в
+ * `applyCustomLayoutControlPoints` больше не блокирует применение), точка на экране
+ * на секунду прыгает назад в старое положение - и только следующий цикл опроса (уже
+ * с посвежевшими данными) её сам поправляет. Запас в разы больше интервала опроса,
+ * чтобы гарантированно пережить один пропущенный/гоночный цикл.
+ * @type {number}
+ */
+const POSITION_SAVE_GRACE_MS = 15000
+
 export default {
 	name: "CustomChoosenLayout",
 	components: {
@@ -290,6 +308,13 @@ export default {
 			isEditMode: false,
 			isSavingPositions: false,
 			movedStationIds: new Set(),
+			/**
+			 * Позиции точек, только что сохранённые на сервере, которые нужно удерживать
+			 * поверх входящих WS-обновлений ещё POSITION_SAVE_GRACE_MS - см. её JSDoc.
+			 * Map: id точки -> { x_percent, y_percent, timeoutId }.
+			 * @type {Map<number, { x_percent: number, y_percent: number, timeoutId: number }>}
+			 */
+			recentlySavedPositions: new Map(),
 			filename: null,
 			layoutImage: null,
 			layoutImageSmall: null,
@@ -371,6 +396,7 @@ export default {
 		if (this.socketOpenRetryIntervalId) clearInterval(this.socketOpenRetryIntervalId)
 		if (this.socketOpenRetryTimeoutId) clearTimeout(this.socketOpenRetryTimeoutId)
 		this.pendingPlacements.forEach(pendingPlacement => clearTimeout(pendingPlacement.timeoutId))
+		this.recentlySavedPositions.forEach(saved => clearTimeout(saved.timeoutId))
 		this.unsubscribeFromCustomLayoutControlPoints()
 		this.unsubscribeFromControlPointConfirmations()
 	},
@@ -398,6 +424,8 @@ export default {
 
 		this.pendingPlacements.forEach(pendingPlacement => clearTimeout(pendingPlacement.timeoutId))
 		this.pendingPlacements = []
+		this.recentlySavedPositions.forEach(saved => clearTimeout(saved.timeoutId))
+		this.recentlySavedPositions = new Map()
 		this.loader_stations = []
 		this.stationsLoading = true
 		this.layoutImage = null
@@ -631,12 +659,24 @@ export default {
 		 * формат, что раньше отдавал REST-эндпоинт getControlPoinsByLayoutIdWithColor_parent.
 		 * В режиме редактирования не затирает позиции, которые двигает пользователь.
 		 * Заодно убирает «призрачные» маркеры уже сохранённых точек, которые теперь
-		 * пришли по-настоящему (см. pendingPlacements).
+		 * пришли по-настоящему (см. pendingPlacements), и защищает от «прыжка назад»
+		 * недавно сохранённые вручную позиции (см. POSITION_SAVE_GRACE_MS) - подменяет
+		 * x_percent/y_percent на локально сохранённые значения, если пришедший снимок
+		 * ещё не успел отразить наше сохранение.
 		 * @param {Array<Object>} controlPoints
 		 * @returns {void}
 		 */
 		applyCustomLayoutControlPoints(controlPoints) {
 			if (this.isEditMode) return
+
+			if (this.recentlySavedPositions.size > 0) {
+				controlPoints.forEach(station => {
+					const saved = this.recentlySavedPositions.get(station.id)
+					if (!saved) return
+					station.x_percent = saved.x_percent
+					station.y_percent = saved.y_percent
+				})
+			}
 
 			this.loader_stations = controlPoints
 			const hasRed = this.loader_stations.some(station => station.color === "red")
@@ -816,6 +856,28 @@ export default {
 		},
 
 		/**
+		 * Запоминает только что сохранённую на сервере позицию точки — на
+		 * POSITION_SAVE_GRACE_MS перекрывает ею любые входящие WS-обновления для этой
+		 * точки (см. applyCustomLayoutControlPoints и JSDoc POSITION_SAVE_GRACE_MS), пока
+		 * опрос на сервере не подтянет действительно свежие данные и «прыжок назад» из-за
+		 * гонки станет невозможен.
+		 * @param {number} id
+		 * @param {number} x_percent
+		 * @param {number} y_percent
+		 * @returns {void}
+		 */
+		rememberRecentlySavedPosition(id, x_percent, y_percent) {
+			const existing = this.recentlySavedPositions.get(id)
+			if (existing) clearTimeout(existing.timeoutId)
+
+			const timeoutId = setTimeout(() => {
+				this.recentlySavedPositions.delete(id)
+			}, POSITION_SAVE_GRACE_MS)
+
+			this.recentlySavedPositions.set(id, { x_percent, y_percent, timeoutId })
+		},
+
+		/**
 		 * Выходит из режима размещения без сохранения — заявка остаётся `pending`,
 		 * разместить можно будет позже через тот же индикатор.
 		 * @returns {void}
@@ -842,17 +904,28 @@ export default {
 			this.isSavingPositions = true
 			try {
 				const idsToSave = [...this.movedStationIds]
+				const stationsToSave = idsToSave
+					.map(id => this.loader_stations.find(s => s.id === id))
+					.filter(Boolean)
+
 				await Promise.all(
-					idsToSave.map(id => {
-						const station = this.loader_stations.find(s => s.id === id)
-						if (!station) return Promise.resolve()
-						return httpServer.post("/andon/updateControlPointPosition_parent", {
+					stationsToSave.map(station =>
+						httpServer.post("/andon/updateControlPointPosition_parent", {
 							id: station.id,
 							x_percent: station.x_percent,
 							y_percent: station.y_percent,
 						})
-					})
+					)
 				)
+
+				stationsToSave.forEach(station =>
+					this.rememberRecentlySavedPosition(
+						station.id,
+						station.x_percent,
+						station.y_percent
+					)
+				)
+
 				this.movedStationIds.clear()
 				this.$toast.success("Расположение точек сохранено")
 			} catch (error) {
