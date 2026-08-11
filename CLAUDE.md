@@ -88,12 +88,13 @@ ops purposes (e.g. in the Dockerfile) — this one already exists and is wired e
 
 ## Docker & Deployment
 
-Two compose files, both here (none in `pc_andon_dev`):
+Three compose files, all here (none in `pc_andon_dev`):
 
 | File | Purpose |
 |------|---------|
 | `docker-compose.build.yml` | Builds `frontend-build` via `Dockerfile.prod` |
-| `docker-compose.prod.yml` | One-shot `frontend` service: copies built `dist` + tenant config to the host (`./dist:/output`, relative to this repo's own checkout — resolves to `/opt/andon/pc_andon_frontend/dist` on the prod server), then exits. No `profiles:` — always runs on `up` |
+| `docker-compose.prod.yml` | One-shot `frontend` service, image from `REGISTRY_PROD`: copies built `dist` + tenant config to the host (`./dist:/output`, relative to this repo's own checkout — resolves to `/opt/andon/pc_andon_frontend/dist` on the prod server), then exits. No `profiles:` — always runs on `up` |
+| `docker-compose.prod-bor.yml` | Same `frontend` service, but a plain local image tag (`andon-frontend-build:latest`, no `${REGISTRY}` prefix) — BOR has no route to the registry, see below |
 
 `Dockerfile.prod` is shared with whatever process builds the prod image on the actual build server —
 that process `git clone`s this same repo directly (flat, same layout as local; no monorepo wrapping
@@ -119,22 +120,36 @@ an SSH tunnel first: `ssh -L 20007:localhost:20007 user@10.25.9.65`.
 
 `Makefile` here is fully self-contained — it never references `pc_andon_backend`, and vice versa:
 
-- `make build` — `docker compose build`, produces a local image tagged `andon-frontend-build:<VERSION>`
+- `make build` — `docker compose build` (normal layer cache), tags both `andon-frontend-build:<VERSION>`
+  and `andon-frontend-build:latest` locally
+- `make build-clean` — same, but `--no-cache` — use when you don't trust the cache, e.g. before a
+  real deploy; costs a full re-download of every layer, don't run it routinely
 - `make load` — tags and pushes `<VERSION>` and `latest` to `REGISTRY_PROD`, then removes the
-  registry-tagged local aliases (the un-prefixed `andon-frontend-build:<VERSION>` build tag stays) —
-  run this on the prod server
+  registry-tagged local aliases (the un-prefixed `andon-frontend-build:<VERSION>`/`:latest` build tags
+  stay) — run this on the prod server
 - `make load-local` — same, but to `REGISTRY_LOCAL` — run this from a dev laptop (needs the SSH tunnel above)
-- `make prod-mgc` / `make prod-bor` — `docker compose -f docker-compose.prod.yml pull` then
-  `up -d --force-recreate` (pulls `latest` from `REGISTRY_PROD`) — run this on the prod server. The
-  frontend image is tenant-agnostic (same `dist` for every site, `config.js` is generated from
-  `BASE_URI`/etc. at container start — see below), so `prod-bor` is just an alias for `prod-mgc`; both
-  names exist only to match `pc_andon_backend`'s `mgc`/`bor` split.
-- `make deploy-mgc` / `make deploy-bor` — `load` + the matching `prod-*` (on the prod server)
+- `make prod-mgc` — `docker compose -f docker-compose.prod.yml pull` then `up -d --force-recreate`
+  (pulls `latest` from `REGISTRY_PROD`) — run this on the prod server. The frontend image is
+  tenant-agnostic (same `dist` for every site, `config.js` is generated from `BASE_URI`/etc. at
+  container start — see below)
+- `make deploy-mgc` — `load` + `prod-mgc` (on the prod server)
 
-No tarball/`docker save`/`.build/` step anymore — the image travels through the registry instead.
+**BOR has no route to `REGISTRY_PROD`** (neither `pull` nor `push` reach it), so it doesn't share
+`prod-mgc`/`deploy-mgc` — images travel there offline instead, via `docker-compose.prod-bor.yml`
+(same `frontend` service, but image `andon-frontend-build:latest` with no `${REGISTRY}` prefix, since
+BOR never talks to any registry):
 
-Deploying both frontend and backend means running `make deploy-<mgc|bor>` in each repo separately (see
-`pc_andon_backend/CLAUDE.md`).
+- `make save-bor` — `docker save andon-frontend-build:latest` into `.build/andon-frontend-build-latest.tar`
+  — run wherever `make build` ran, then copy the tar to the BOR server by hand (scp/USB/file share)
+- `make prod-bor` — `docker compose -f docker-compose.prod-bor.yml up -d --force-recreate`, no pull —
+  run on the BOR server itself, after `docker load -i andon-frontend-build-latest.tar`
+
+There is no `deploy-bor` — the BOR flow spans two machines (build+save where there's a build
+toolchain and internet, load+run on BOR itself) with a manual transfer step in between, so it can't
+be one Makefile target.
+
+Deploying both frontend and backend means running `make deploy-mgc` (or the `save-bor`/`prod-bor`
+pair for BOR) in each repo separately (see `pc_andon_backend/CLAUDE.md`).
 
 ## Coding & Commit Conventions
 

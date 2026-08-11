@@ -730,8 +730,9 @@
             </v-btn>
           </div>
 
-          <v-divider class="mt-5 mb-5"></v-divider>
+          <v-divider v-if="!isLocation" class="mt-5 mb-5"></v-divider>
 
+          <template v-if="!isLocation">
           <div class="text-left">
             <span class="red--text" v-if="correctiveActions.length === 0">
               Добавьте данные при необходимости
@@ -898,6 +899,7 @@
               </div>
             </v-btn>
           </div>
+          </template>
 
           <v-divider class="mt-5 mb-5"></v-divider>
 
