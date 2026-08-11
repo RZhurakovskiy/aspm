@@ -1,6 +1,6 @@
 <template>
-	<div class="production-panel-header">
-		<!--
+  <div class="production-panel-header">
+    <!--
 			Баннер участка/смены/мастера (и ранее — баннер «Открыта наработка модели: ...»,
 			убранный пунктом 23 плана) здесь намеренно отсутствует. Пункт 26 плана: по просьбе
 			пользователя весь чёрный баннер объединён с блоком «Наработка» в один компактный
@@ -12,38 +12,39 @@
 			(верхний — назад+завершить смену, нижний — 3 навигационные кнопки) — по просьбе
 			пользователя объединены в один компактный ряд.
 		-->
-		<div class="production-panel-header__row">
-			<button type="button" class="production-panel-header__back" @click="$router.go(-1)">
-				&lt;&lt; Вернуться
-			</button>
+    <div class="production-panel-header__row">
+      <GoBackButton />
 
-			<router-link :to="masterReportLink" class="production-panel-header__nav-link">
-				ПЕРЕЙТИ В ОТЧЁТ МАСТЕРА
-			</router-link>
-			<router-link
-				v-if="isBorLocation"
-				:to="revisionNpLink"
-				class="production-panel-header__nav-link"
-			>
-				ПЕРЕЙТИ ЖУРНАЛ НП.
-			</router-link>
-			<button
-				type="button"
-				class="production-panel-header__nav-link production-panel-header__nav-link--button"
-				@click="$emit('show-model-list')"
-			>
-				ИНФОРМАЦИЯ О НАРАБОТКЕ
-			</button>
+      <router-link
+        :to="masterReportLink"
+        class="production-panel-header__nav-link"
+      >
+        ПЕРЕЙТИ В ОТЧЁТ МАСТЕРА
+      </router-link>
+      <router-link
+        v-if="isBorLocation"
+        :to="revisionNpLink"
+        class="production-panel-header__nav-link"
+      >
+        ПЕРЕЙТИ ЖУРНАЛ НП.
+      </router-link>
+      <button
+        type="button"
+        class="production-panel-header__nav-link production-panel-header__nav-link--button"
+        @click="$emit('show-model-list')"
+      >
+        ИНФОРМАЦИЯ О НАРАБОТКЕ
+      </button>
 
-			<button
-				type="button"
-				class="pp-button pp-button--danger production-panel-header__logout"
-				@click="$emit('logout')"
-			>
-				ЗАВЕРШИТЬ СМЕНУ
-			</button>
-		</div>
-	</div>
+      <button
+        type="button"
+        class="pp-button pp-button--danger production-panel-header__logout"
+        @click="$emit('logout')"
+      >
+        ЗАВЕРШИТЬ СМЕНУ
+      </button>
+    </div>
+  </div>
 </template>
 
 <script>
@@ -58,102 +59,104 @@
  * Баннер участка/смены/мастера, который раньше жил здесь, с пункта 26 плана перенесён в
  * `WorkBatchPanel.vue` (объединён с блоком наработки в один компактный ряд).
  */
-import { BASE_LOCATION } from "@/config/appEnv"
-
+import { BASE_LOCATION } from "@/config/appEnv";
+import GoBackButton from "@/components/general-ui/GoBackButton.vue";
 export default {
-	/**
-	 * @vue-component ProductionPanelHeader
-	 * @description Шапка: назад/завершить смену, навигация в отчёт мастера / журнал НП /
-	 *   список моделей. Баннер участка/смены и баннер наработки сюда сознательно не входят —
-	 *   объединены в `WorkBatchPanel` (см. пункты 23 и 26 плана)
-	 */
-	name: "ProductionPanelHeader",
+  components: {
+    GoBackButton,
+  },
+  /**
+   * @vue-component ProductionPanelHeader
+   * @description Шапка: назад/завершить смену, навигация в отчёт мастера / журнал НП /
+   *   список моделей. Баннер участка/смены и баннер наработки сюда сознательно не входят —
+   *   объединены в `WorkBatchPanel` (см. пункты 23 и 26 плана)
+   */
+  name: "ProductionPanelHeader",
 
-	props: {
-		/** @type {string|number} ID участка (для ссылок навигации) */
-		areaId: { type: [String, Number], required: true },
-	},
+  props: {
+    /** @type {string|number} ID участка (для ссылок навигации) */
+    areaId: { type: [String, Number], required: true },
+  },
 
-	computed: {
-		isBorLocation() {
-			return BASE_LOCATION === "Bor"
-		},
+  computed: {
+    isBorLocation() {
+      return BASE_LOCATION === "Bor";
+    },
 
-		masterReportLink() {
-			return `/LayoutsList/WorkPlaceList/OperatorWorkPlace/MasterReport/${this.areaId}`
-		},
+    masterReportLink() {
+      return `/LayoutsList/WorkPlaceList/OperatorWorkPlace/MasterReport/${this.areaId}`;
+    },
 
-		revisionNpLink() {
-			return `/LayoutsList/WorkPlaceList/OperatorWorkPlace/RevisionNp/${this.areaId}`
-		},
-	},
-
-}
+    revisionNpLink() {
+      return `/LayoutsList/WorkPlaceList/OperatorWorkPlace/RevisionNp/${this.areaId}`;
+    },
+  },
+};
 </script>
 
 <style scoped>
 .production-panel-header {
-	margin-bottom: 12px;
+  margin-bottom: 12px;
 }
 
 .production-panel-header__row {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	flex-wrap: wrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .production-panel-header__back {
-	background: none;
-	border: none;
-	font-weight: 700;
-	font-size: 13px;
-	cursor: pointer;
-	color: #2d2d2d;
-	padding: 0;
-	margin-right: 8px;
+  background: none;
+  border: none;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  color: #2d2d2d;
+  padding: 0;
+  margin-right: 8px;
 }
 
 .production-panel-header__logout {
-	margin-left: auto;
+  margin-left: auto;
 }
 
 .production-panel-header__nav-link {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	height: 36px;
-	padding: 0 14px;
-	border-radius: 4px;
-	/* Более мягкий сине-серый вместо грубого нейтрального серого (по просьбе пользователя). */
-	background: #dde6ec;
-	color: #2d2d2d;
-	font-weight: 700;
-	font-size: 12px;
-	text-decoration: none;
-	border: none;
-	cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 4px;
+  /* Более мягкий сине-серый вместо грубого нейтрального серого (по просьбе пользователя). */
+  background: #dde6ec;
+  color: #2d2d2d;
+  font-weight: 700;
+  font-size: 12px;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
 }
 
 .production-panel-header__nav-link--button {
-	/* Тот же лавандовый акцент и белый текст, что у кнопки «МАССОВЫЙ ДЕФЕКТ» в секции
+  /* Тот же лавандовый акцент и белый текст, что у кнопки «МАССОВЫЙ ДЕФЕКТ» в секции
 	   «Доработка» (ACCENT_COLORS.nrft в DefectRegistrationPanel.vue) — по просьбе пользователя. */
-	background: #a3adde;
-	color: #ffffff;
+  background: #a3adde;
+  color: #ffffff;
 }
 
 .pp-button {
-	height: 36px;
-	padding: 0 16px;
-	border: none;
-	border-radius: 4px;
-	font-weight: 700;
-	font-size: 12px;
-	cursor: pointer;
-	color: #ffffff;
+  height: 36px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  color: #ffffff;
 }
 
 .pp-button--danger {
-	background: #f44336;
+  background: #f44336;
 }
 </style>
