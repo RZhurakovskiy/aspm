@@ -1,348 +1,350 @@
 <template>
-	<transition name="fade">
-		<div
-			v-if="value"
-			ref="dialog"
-			class="base-dialog"
-			role="dialog"
-			aria-modal="true"
-			tabindex="-1"
-			@keydown.esc="close"
-		>
-			<div
-				class="modal-content"
-				:class="{
-					'modal-content--minimal': minimalHeader,
-					'modal-content--fullscreen': fullscreen,
-				}"
-				:style="fullscreen ? {} : { width: resolvedWidth, maxWidth: resolvedMaxWidth }"
-			>
-				<div
-					v-if="!minimalHeader"
-					class="modal-header d-flex align-center"
-					:class="{ 'modal-header--compact': compactHeader }"
-				>
-					<div class="modal-title">
-						<slot name="header"></slot>
-					</div>
-					<div
-						class="modal-actions d-flex align-center"
-						:class="{ 'has-actions': $slots.actions }"
-					>
-						<slot name="actions"></slot>
-						<div class="close-section">
-							<button
-								type="button"
-								class="close-button"
-								@click="close"
-								aria-label="Закрыть"
-							>
-								×
-							</button>
-							<span class="esc-hint">Esc</span>
-						</div>
-					</div>
-				</div>
+  <transition name="fade">
+    <div
+      v-if="value"
+      ref="dialog"
+      class="base-dialog"
+      role="dialog"
+      aria-modal="true"
+      tabindex="-1"
+      @keydown.esc="close"
+    >
+      <div
+        class="modal-content"
+        :class="{
+          'modal-content--minimal': minimalHeader,
+          'modal-content--fullscreen': fullscreen,
+        }"
+        :style="
+          fullscreen ? {} : { width: resolvedWidth, maxWidth: resolvedMaxWidth }
+        "
+      >
+        <div
+          v-if="!minimalHeader"
+          class="modal-header d-flex align-center"
+          :class="{ 'modal-header--compact': compactHeader }"
+        >
+          <div class="modal-title">
+            <slot name="header"></slot>
+          </div>
+          <div
+            class="modal-actions d-flex align-center"
+            :class="{ 'has-actions': $slots.actions }"
+          >
+            <slot name="actions"></slot>
+            <div class="close-section">
+              <button
+                type="button"
+                class="close-button"
+                @click="close"
+                aria-label="Закрыть"
+              >
+                ×
+              </button>
+              <span class="esc-hint">Esc</span>
+            </div>
+          </div>
+        </div>
 
-				<button
-					v-else-if="!hideCloseButton"
-					type="button"
-					class="close-button close-button--floating"
-					@click="close"
-					aria-label="Закрыть"
-				>
-					×
-				</button>
+        <button
+          v-else-if="!hideCloseButton"
+          type="button"
+          class="close-button close-button--floating"
+          @click="close"
+          aria-label="Закрыть"
+        >
+          ×
+        </button>
 
-				<div
-					v-if="$slots.default"
-					class="modal-body"
-					:class="{ 'modal-body--minimal': minimalHeader }"
-				>
-					<slot></slot>
-				</div>
-				<div v-if="$slots.footer" class="modal-footer">
-					<slot name="footer"></slot>
-				</div>
-			</div>
-		</div>
-	</transition>
+        <div
+          v-if="$slots.default"
+          class="modal-body"
+          :class="{ 'modal-body--minimal': minimalHeader }"
+        >
+          <slot></slot>
+        </div>
+        <div v-if="$slots.footer" class="modal-footer">
+          <slot name="footer"></slot>
+        </div>
+      </div>
+    </div>
+  </transition>
 </template>
 
 <script>
 export default {
-	name: "BaseDialog",
+  name: "BaseDialog",
 
-	props: {
-		value: {
-			type: Boolean,
-			default: false,
-		},
-		width: {
-			type: [String, Number],
-			default: "95%",
-		},
-		maxWidth: {
-			type: [String, Number],
-			default: "1920px",
-		},
-		/**
-		 * Убирает тёмную плашку-заголовок, оставляя только плавающий крестик закрытия.
-		 */
-		minimalHeader: {
-			type: Boolean,
-			default: false,
-		},
-		/**
-		 * Диалог занимает весь вьюпорт (100vw × 100vh, без скруглений и внешних отступов).
-		 */
-		fullscreen: {
-			type: Boolean,
-			default: false,
-		},
-		/**
-		 * Работает только вместе с minimalHeader - убирает и плавающий крестик тоже.
-		 * Esc продолжает закрывать диалог в любом случае.
-		 */
-		hideCloseButton: {
-			type: Boolean,
-			default: false,
-		},
-		/**
-		 * Уменьшает высоту и шрифт тёмной плашки-заголовка - для диалогов, где
-		 * заголовок не несёт много информации (например список/справочник).
-		 */
-		compactHeader: {
-			type: Boolean,
-			default: false,
-		},
-	},
+  props: {
+    value: {
+      type: Boolean,
+      default: false,
+    },
+    width: {
+      type: [String, Number],
+      default: "95%",
+    },
+    maxWidth: {
+      type: [String, Number],
+      default: "1920px",
+    },
+    /**
+     * Убирает тёмную плашку-заголовок, оставляя только плавающий крестик закрытия.
+     */
+    minimalHeader: {
+      type: Boolean,
+      default: false,
+    },
+    /**
+     * Диалог занимает весь вьюпорт (100vw × 100vh, без скруглений и внешних отступов).
+     */
+    fullscreen: {
+      type: Boolean,
+      default: false,
+    },
+    /**
+     * Работает только вместе с minimalHeader - убирает и плавающий крестик тоже.
+     * Esc продолжает закрывать диалог в любом случае.
+     */
+    hideCloseButton: {
+      type: Boolean,
+      default: false,
+    },
+    /**
+     * Уменьшает высоту и шрифт тёмной плашки-заголовка - для диалогов, где
+     * заголовок не несёт много информации (например список/справочник).
+     */
+    compactHeader: {
+      type: Boolean,
+      default: false,
+    },
+  },
 
-	computed: {
-		resolvedWidth() {
-			return typeof this.width === "number" ? `${this.width}px` : this.width
-		},
-		resolvedMaxWidth() {
-			return typeof this.maxWidth === "number"
-				? `${this.maxWidth}px`
-				: this.maxWidth
-		},
-	},
+  computed: {
+    resolvedWidth() {
+      return typeof this.width === "number" ? `${this.width}px` : this.width;
+    },
+    resolvedMaxWidth() {
+      return typeof this.maxWidth === "number"
+        ? `${this.maxWidth}px`
+        : this.maxWidth;
+    },
+  },
 
-	watch: {
-		value(newVal) {
-			if (newVal) {
-				this.$nextTick(() => {
-					if (this.$refs.dialog) {
-						this.$refs.dialog.focus()
-					}
-				})
-			}
+  watch: {
+    value(newVal) {
+      if (newVal) {
+        this.$nextTick(() => {
+          if (this.$refs.dialog) {
+            this.$refs.dialog.focus();
+          }
+        });
+      }
 
-			if (this.fullscreen) {
-				this.toggleFullscreenScrollLock(newVal)
-			}
-		},
-	},
+      if (this.fullscreen) {
+        this.toggleFullscreenScrollLock(newVal);
+      }
+    },
+  },
 
-	mounted() {
-		if (this.value) {
-			this.$nextTick(() => {
-				if (this.$refs.dialog) {
-					this.$refs.dialog.focus()
-				}
-			})
-			if (this.fullscreen) {
-				this.toggleFullscreenScrollLock(true)
-			}
-		}
-	},
+  mounted() {
+    if (this.value) {
+      this.$nextTick(() => {
+        if (this.$refs.dialog) {
+          this.$refs.dialog.focus();
+        }
+      });
+      if (this.fullscreen) {
+        this.toggleFullscreenScrollLock(true);
+      }
+    }
+  },
 
-	beforeDestroy() {
-		if (this.fullscreen) {
-			this.toggleFullscreenScrollLock(false)
-		}
-	},
+  beforeDestroy() {
+    if (this.fullscreen) {
+      this.toggleFullscreenScrollLock(false);
+    }
+  },
 
-	methods: {
-		/**
-		 * Блокирует/снимает блокировку скролла на время открытого fullscreen-диалога.
-		 * Класс вешается и на <body>, и на <html> — глобальный `html { overflow-x:
-		 * auto }` (src/styles/global.css) не даёт браузеру пробросить overflow с
-		 * <body> на вьюпорт (правило CSS-проброса срабатывает только пока overflow
-		 * у <html> не задан явно), поэтому одного only-body было недостаточно, чтобы
-		 * убрать полосу прокрутки позади диалога.
-		 * @param {boolean} isOpen
-		 * @returns {void}
-		 */
-		toggleFullscreenScrollLock(isOpen) {
-			document.body.classList.toggle("base-dialog-fullscreen-open", isOpen)
-			document.documentElement.classList.toggle(
-				"base-dialog-fullscreen-open",
-				isOpen
-			)
-		},
+  methods: {
+    /**
+     * Блокирует/снимает блокировку скролла на время открытого fullscreen-диалога.
+     * Класс вешается и на <body>, и на <html> — глобальный `html { overflow-x:
+     * auto }` (src/styles/global.css) не даёт браузеру пробросить overflow с
+     * <body> на вьюпорт (правило CSS-проброса срабатывает только пока overflow
+     * у <html> не задан явно), поэтому одного only-body было недостаточно, чтобы
+     * убрать полосу прокрутки позади диалога.
+     * @param {boolean} isOpen
+     * @returns {void}
+     */
+    toggleFullscreenScrollLock(isOpen) {
+      document.body.classList.toggle("base-dialog-fullscreen-open", isOpen);
+      document.documentElement.classList.toggle(
+        "base-dialog-fullscreen-open",
+        isOpen,
+      );
+    },
 
-		/**
-		 * @returns {void}
-		 */
-		close() {
-			this.$emit("input", false)
-			this.$emit("closeDialog")
-		},
-	},
-}
+    /**
+     * @returns {void}
+     */
+    close() {
+      this.$emit("input", false);
+      this.$emit("closeDialog");
+    },
+  },
+};
 </script>
 
 <style>
 .base-dialog-fullscreen-open {
-	overflow: hidden;
+  overflow: hidden;
 }
 </style>
 
 <style scoped>
 .base-dialog {
-	position: fixed;
-	top: 0;
-	left: 0;
-	width: 100vw;
-	height: 100vh;
-	z-index: 20000;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	background: rgba(0, 0, 0, 0.6);
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 20000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
 }
 
 .fade-enter-active,
 .fade-leave-active {
-	transition: opacity 0.2s ease;
+  transition: opacity 0.2s ease;
 }
 
 .fade-enter-from,
 .fade-leave-to {
-	opacity: 0;
+  opacity: 0;
 }
 
 .modal-content {
-	position: relative;
-	max-height: 90vh;
-	overflow: visible;
-	display: flex;
-	flex-direction: column;
-	border-radius: 4px;
-	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-	background: #fff;
-	outline: none;
+  position: relative;
+  max-height: 90vh;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  background: #fff;
+  outline: none;
 }
 
 .modal-content--minimal {
-	border-radius: 8px;
-	overflow: hidden;
+  border-radius: 8px;
+  overflow: hidden;
 }
 
 .modal-content--fullscreen {
-	width: 100vw;
-	height: 100vh;
-	max-width: 100vw;
-	max-height: 100vh;
-	border-radius: 0;
-	overflow: hidden;
+  width: 100vw;
+  height: 100vh;
+  max-width: 100vw;
+  max-height: 100vh;
+  border-radius: 0;
+  overflow: hidden;
 }
 
 .modal-header {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	padding: 18px 16px;
-	background-color: #2d2d2d;
-	color: white;
-	border-top-left-radius: 4px;
-	border-top-right-radius: 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 16px;
+  background-color: #2d2d2d;
+  color: white;
+  border-top-left-radius: 4px;
+  border-top-right-radius: 4px;
 }
 
 .modal-header--compact {
-	padding: 10px 14px;
+  padding: 10px 14px;
 }
 
 .modal-header--compact .modal-title {
-	font-size: 0.875rem;
-	font-weight: 600;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .modal-header--compact .close-button {
-	font-size: 18px;
-	margin-bottom: 2px;
+  font-size: 18px;
+  margin-bottom: 2px;
 }
 
 .modal-header--compact .esc-hint {
-	font-size: 10px;
+  font-size: 10px;
 }
 
 .modal-title {
-	flex: 1;
-	min-width: 0;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .modal-actions {
-	display: flex;
-	align-items: center;
-	gap: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .close-section {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .close-button {
-	background: none;
-	border: none;
-	color: white;
-	font-size: 24px;
-	cursor: pointer;
-	line-height: 1;
-	padding: 0;
-	margin-bottom: 4px;
+  background: none;
+  border: none;
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0;
+  margin-bottom: 4px;
 }
 
 .close-button:hover {
-	color: #ccc;
+  color: #ccc;
 }
 
 .esc-hint {
-	font-size: 12px;
-	color: #aaa;
+  font-size: 12px;
+  color: #aaa;
 }
 
 .close-button--floating {
-	position: absolute;
-	top: 18px;
-	right: 18px;
-	z-index: 20;
-	width: 34px;
-	height: 34px;
-	border-radius: 50%;
-	background: rgba(0, 0, 0, 0.55);
-	backdrop-filter: blur(2px);
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-	margin-bottom: 0;
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 20;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(2px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  margin-bottom: 0;
 }
 
 .close-button--floating:hover {
-	background: rgba(0, 0, 0, 0.75);
-	color: #fff;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
 }
 
 .modal-body {
-	flex: 1 1 auto;
-	min-height: 0;
-	padding: 16px;
-	overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
 }
 
 /* Fullscreen-содержимое (сейчас — картинка кастомного лейаута в
@@ -350,15 +352,15 @@ export default {
    там нечего, а overflow-y: auto из обычного режима иногда рисует
    бесполезный скроллбар из-за субпиксельного округления. */
 .modal-content--fullscreen .modal-body {
-	overflow: hidden;
+  overflow: hidden;
 }
 
 .modal-body--minimal {
-	padding: 0;
+  padding: 0;
 }
 
 .modal-footer {
-	padding: 16px;
-	border-top: 1px solid #eee;
+  padding: 16px;
+  border-top: 1px solid #eee;
 }
 </style>

@@ -694,176 +694,6 @@
 
 					<v-divider class="mt-5 mb-5"></v-divider>
 
-					<div class="text-left">
-						<span class="red--text" v-if="correctiveActions.length === 0">
-							Добавьте данные при необходимости
-						</span>
-					</div>
-					<v-row
-						v-for="(value, index) in correctiveActions"
-						:key="value.id"
-						dense
-					>
-						<v-col cols="12">
-							<v-card outlined class="mb-4" elevation="2">
-								<v-card-text class="pa-4">
-									<div class="d-flex justify-space-between align-center mb-4">
-										<span class="font-weight-bold text-caption"
-											>Корректирующее действие {{ index + 1 }}</span
-										>
-										<v-btn
-											text
-											small
-											@click="deleteCorrectiveAction(index)"
-											color="error"
-										>
-											<v-icon>mdi-delete</v-icon>
-											<span class="ml-1">Удалить</span>
-										</v-btn>
-									</div>
-
-									<div class="horizontal-scroll-container">
-										<v-row
-											dense
-											class="flex-nowrap"
-											style="min-width: fit-content"
-										>
-											<v-col
-												cols="2"
-												class="d-flex flex-column"
-												style="min-width: 0"
-											>
-												<div class="text-left">
-													<span>Участок:</span>
-												</div>
-												<v-autocomplete
-													:items="areasData"
-													item-text="area_title"
-													item-value="id"
-													v-model="value.areaId"
-													outlined
-													dense
-													hide-details
-												></v-autocomplete>
-											</v-col>
-
-											<v-col
-												cols="2"
-												class="d-flex flex-column"
-												style="min-width: 0"
-											>
-												<div class="text-left">
-													<span>Норма план:</span>
-												</div>
-												<v-text-field
-													v-model="value.normPlan"
-													type="number"
-													outlined
-													dense
-													hide-details
-												></v-text-field>
-											</v-col>
-
-											<v-col
-												cols="2"
-												class="d-flex flex-column"
-												style="min-width: 0"
-											>
-												<div class="text-left">
-													<span>Норма факт:</span>
-												</div>
-												<v-text-field
-													v-model="value.normFact"
-													type="number"
-													outlined
-													dense
-													hide-details
-												></v-text-field>
-											</v-col>
-
-											<v-col
-												cols="2"
-												class="d-flex flex-column"
-												style="min-width: 0"
-											>
-												<div class="text-left">
-													<span>Потери в шт.:</span>
-												</div>
-												<v-text-field
-													v-model="value.losses"
-													type="number"
-													outlined
-													dense
-													hide-details
-												></v-text-field>
-											</v-col>
-
-											<v-col
-												cols="2"
-												class="d-flex flex-column"
-												style="min-width: 0"
-											>
-												<div class="text-left">
-													<span>Описание:</span>
-												</div>
-												<v-text-field
-													v-model="value.description"
-													outlined
-													dense
-													hide-details
-												></v-text-field>
-											</v-col>
-
-											<v-col
-												cols="2"
-												class="d-flex flex-column"
-												style="min-width: 0"
-											>
-												<div class="text-left">
-													<span>Причина:</span>
-												</div>
-												<v-text-field
-													v-model="value.reason"
-													outlined
-													dense
-													hide-details
-												></v-text-field>
-											</v-col>
-
-											<v-col
-												cols="2"
-												class="d-flex flex-column"
-												style="min-width: 0"
-											>
-												<div class="text-left">
-													<span>Действия:</span>
-												</div>
-												<v-text-field
-													v-model="value.measures"
-													outlined
-													dense
-													hide-details
-												></v-text-field>
-											</v-col>
-
-										</v-row>
-									</div>
-								</v-card-text>
-							</v-card>
-						</v-col>
-					</v-row>
-
-					<div class="d-flex align-center justify-end mt-3">
-						<v-btn text small @click="addCorrectiveAction">
-							<span class="mr-2">Добавить корректирующее действие</span>
-							<div class="icon-circle">
-								<v-icon small class="white--text">mdi-plus</v-icon>
-							</div>
-						</v-btn>
-					</div>
-
-					<v-divider class="mt-5 mb-5"></v-divider>
-
 					<!-- Участки -->
 					<div class="mt-3">
 						<div class="text-left">
@@ -1026,12 +856,6 @@ export default {
 			 * @data {Array} downTimes - Массив простоев
 			 */
 			downTimes: [],
-			/**
-			 * @data {Array} correctiveActions - Черновой блок «Корректирующие действия»,
-			 *   пока только на фронте - см. комментарий над вёрсткой блока. Не сохраняется
-			 *   на бэк, сбрасывается при закрытии/открытии диалога вместе с остальной формой.
-			 */
-			correctiveActions: [],
 			/**
 			 * @data {Array} defects - Массив дефектов
 			 */
@@ -1505,43 +1329,6 @@ export default {
 		},
 
 		/**
-		 * @method correctiveActionGroup
-		 * @description Создание нового элемента блока «Корректирующие действия».
-		 *   Поля/ключи payload'а - см. сборку payload'а ниже и ИНСТРУКЦИЮ от бэкенда
-		 *   (new_id_area/norm_plan/norm_fact/losses/description/reason/measures).
-		 * @returns {Object} Объект новой карточки
-		 */
-		correctiveActionGroup() {
-			return {
-				id: Date.now() + Math.random(),
-				areaId: null,
-				normPlan: null,
-				normFact: null,
-				losses: null,
-				description: "",
-				reason: "",
-				measures: "",
-			}
-		},
-
-		/**
-		 * @method addCorrectiveAction
-		 * @description Добавление новой карточки в черновой блок «Корректирующие действия»
-		 */
-		addCorrectiveAction() {
-			this.correctiveActions.push(this.correctiveActionGroup())
-		},
-
-		/**
-		 * @method deleteCorrectiveAction
-		 * @description Удаление карточки из чернового блока «Корректирующие действия»
-		 * @param {number} index - Индекс удаляемой карточки
-		 */
-		deleteCorrectiveAction(index) {
-			this.correctiveActions.splice(index, 1)
-		},
-
-		/**
 		 * @method addDefect
 		 * @description Добавление нового дефекта
 		 */
@@ -1655,16 +1442,6 @@ export default {
 					status_auto: false,
 				})),
 
-				corrective_actions: this.correctiveActions.map(action => ({
-					new_id_area: action.areaId,
-					norm_plan: action.normPlan,
-					norm_fact: action.normFact,
-					losses: action.losses,
-					description: action.description,
-					reason: action.reason,
-					measures: action.measures,
-				})),
-
 				area_in_out: this.areas.map(area => ({
 					area: area.area,
 					in: area.in,
@@ -1724,7 +1501,6 @@ export default {
 
 			// Сброс массивов
 			this.downTimes = []
-			this.correctiveActions = []
 			this.defects = []
 			this.areas = []
 			this.localSelectedAreas = []

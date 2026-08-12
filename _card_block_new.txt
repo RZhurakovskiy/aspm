@@ -1,0 +1,126 @@
+									<div class="horizontal-scroll-container">
+									<v-row dense class="flex-nowrap" style="min-width: fit-content">
+										<v-col cols="2" class="flex-col-min">
+											<div class="text-left">
+												<span class="text-no-wrap">Участок:</span>
+											</div>
+											<v-autocomplete
+												:items="areasData"
+												item-text="area_title"
+												item-value="id"
+												v-model="correctiveActions[0].areaId"
+												outlined
+												dense
+												hide-details
+											></v-autocomplete>
+										</v-col>
+
+										<v-col cols="2" class="flex-col-min">
+											<div class="text-left">
+												<span class="text-no-wrap">Норма план, шт/час:</span>
+											</div>
+											<v-text-field
+												:value="formatCorrectiveActionNumber(Number(planProductionRate))"
+												readonly
+												outlined
+												dense
+												hide-details
+											></v-text-field>
+											<div class="text-left mt-2">
+												<span class="text-no-wrap">Цикл тайм план, сек:</span>
+											</div>
+											<v-text-field
+												:value="formatCorrectiveActionNumber(cycleTimeSeconds(planProductionRate))"
+												readonly
+												outlined
+												dense
+												hide-details
+											></v-text-field>
+										</v-col>
+
+										<v-col cols="2" class="flex-col-min">
+											<div class="text-left">
+												<span class="text-no-wrap">Норма факт, шт/час:</span>
+											</div>
+											<v-text-field
+												:value="formatCorrectiveActionNumber(Number(ku))"
+												readonly
+												outlined
+												dense
+												hide-details
+											></v-text-field>
+											<div class="text-left mt-2">
+												<span class="text-no-wrap">Цикл тайм факт, сек:</span>
+											</div>
+											<v-text-field
+												:value="formatCorrectiveActionNumber(cycleTimeSeconds(ku))"
+												readonly
+												outlined
+												dense
+												hide-details
+											></v-text-field>
+										</v-col>
+
+										<v-col cols="2" class="flex-col-min">
+											<div class="text-left">
+												<span class="text-no-wrap">Потери в шт.:</span>
+											</div>
+											<v-text-field
+												:value="formatCorrectiveActionNumber(correctiveActionLossPieces())"
+												readonly
+												outlined
+												dense
+												hide-details
+												:class="{ 'time-loss-field--ahead': isCorrectiveActionTimeLossNegative() }"
+											></v-text-field>
+											<div class="text-left mt-2">
+												<span class="text-no-wrap">Потеря по времени, мин:</span>
+											</div>
+											<v-text-field
+												:value="formatCorrectiveActionNumber(correctiveActionTimeLossMinutes())"
+												readonly
+												outlined
+												dense
+												hide-details
+												:class="{ 'time-loss-field--ahead': isCorrectiveActionTimeLossNegative() }"
+											></v-text-field>
+										
+										</v-col>
+
+										<v-col cols="2" class="flex-col-min">
+											<div class="text-left">
+												<span class="text-no-wrap">Описание:</span>
+											</div>
+											<v-text-field
+												v-model="correctiveActions[0].description"
+												outlined
+												dense
+												hide-details
+											></v-text-field>
+										</v-col>
+
+										<v-col cols="2" class="flex-col-min">
+											<div class="text-left">
+												<span class="text-no-wrap">Причина:</span>
+											</div>
+											<v-text-field
+												v-model="correctiveActions[0].reason"
+												outlined
+												dense
+												hide-details
+											></v-text-field>
+										</v-col>
+
+										<v-col cols="2" class="flex-col-min">
+											<div class="text-left">
+												<span class="text-no-wrap">Действия:</span>
+											</div>
+											<v-text-field
+												v-model="correctiveActions[0].measures"
+												outlined
+												dense
+												hide-details
+											></v-text-field>
+										</v-col>
+									</v-row>
+									</div>

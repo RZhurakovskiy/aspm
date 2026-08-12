@@ -35,6 +35,12 @@ export default {
 			if (this.isLoading) return
 
 			this.isLoading = true
+			this.attemptLogin({ username, password })
+		},
+
+		// Отдельно от doLogin, чтобы можно было один раз тихо повторить запрос,
+		// если он не долетел до сервера (см. attemptLogin ниже).
+		attemptLogin({ username, password }, isRetry = false) {
 			httpServer
 				.post('/Auth/Login', {
 					login: username,
@@ -45,11 +51,27 @@ export default {
 					localStorage.setItem('expiresTimeInToken', res.data.expiresIn)
 					this.$router.push(`/LayoutsList/`)
 				})
-				.catch(() => {
-					this.messageSnackbar = 'Введен неверный пароль!'
+				.catch(error => {
+					// Сервер ответил ошибкой (неверный логин/пароль и т.п.) — показываем как есть, не повторяем.
+					if (error.response) {
+						this.isLoading = false
+						this.messageSnackbar = error.response.data?.message || 'Введен неверный пароль!'
+						this.errorSnackbar = true
+						this.$refs.messageSnackbar.showMessageSnackbar()
+						return
+					}
+
+					// Ответа не было вовсе (обрыв соединения и т.п.) — не сообщаем "неверный пароль" вслепую,
+					// а один раз тихо повторяем запрос: обычно именно из-за этого раньше приходилось жать "Войти" второй раз.
+					if (!isRetry) {
+						this.attemptLogin({ username, password }, true)
+						return
+					}
+
+					this.isLoading = false
+					this.messageSnackbar = 'Не удалось подключиться к серверу, попробуйте ещё раз'
 					this.errorSnackbar = true
 					this.$refs.messageSnackbar.showMessageSnackbar()
-					this.isLoading = false
 				})
 		},
 		doLoginGuest() {
