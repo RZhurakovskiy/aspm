@@ -516,20 +516,26 @@
             </v-col>
           </v-row>
 
-          <div
-            v-if="!getModelInfoLabelObject.flag_auto_downtime"
-            class="d-flex align-center justify-end mt-3"
-          >
+          <!--
+            Раньше при flag_auto_downtime (по факту — только на Bor, см. обсуждение с
+            пользователем) кнопка ручного добавления простоя пряталась целиком — участок сам
+            фиксирует простои автоматически, ручное добавление считалось не нужным. По просьбе
+            пользователя кнопка теперь доступна всегда — автоматика может зафиксировать не всё,
+            подсказка про автофиксацию остаётся рядом, просто уже не заменяет кнопку.
+          -->
+          <div class="d-flex align-center justify-end mt-3" style="gap: 12px">
+            <span
+              v-if="getModelInfoLabelObject.flag_auto_downtime"
+              class="text-caption grey--text"
+            >
+              Простои на этом участке фиксируются автоматически
+            </span>
             <v-btn text small @click="addDowntime">
               <span class="mr-2">Добавить простой</span>
               <div class="icon-circle">
                 <v-icon small class="white--text">mdi-plus</v-icon>
               </div>
             </v-btn>
-          </div>
-          <div v-else class="text-right mt-3 text-caption grey--text">
-            Простои на этом участке фиксируются автоматически — ручное
-            добавление отключено
           </div>
 
           <v-divider class="mt-5 mb-5"></v-divider>
