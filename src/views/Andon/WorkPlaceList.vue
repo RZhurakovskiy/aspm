@@ -3064,7 +3064,7 @@ export default {
 .shift-details-panel {
   position: fixed;
   inset: 0;
-  z-index: 1100;
+  z-index: 20001;
   display: flex;
   pointer-events: none;
 }
