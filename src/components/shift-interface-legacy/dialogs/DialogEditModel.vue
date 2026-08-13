@@ -355,10 +355,17 @@
                         <div class="text-left">
                           <span class="text-no-wrap">Время простоя, мин.:</span>
                         </div>
+                        <!--
+                          На Bor (isLocation) "Начало"/"Окончание простоя" не показываются вообще
+                          (v-if="!isLocation" ниже), это единственное редактируемое время простоя —
+                          по просьбе пользователя для Bor его больше не блокируем для авто-простоя
+                          (value.statusAuto), в отличие от остальных локаций, где поле остаётся
+                          заблокированным для авто-простоя (там время меняется через "Разделить").
+                        -->
                         <v-text-field
                           v-model="value.timeDownTime"
                           type="number"
-                          :disabled="value.statusAuto"
+                          :disabled="value.statusAuto && !isLocation"
                           outlined
                           dense
                           hide-details

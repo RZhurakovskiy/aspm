@@ -781,16 +781,18 @@ export default {
     /**
      * Переключает статус простоя по клику на карточку: выключение — без диалога, включение
      * — открывает диалог ремонта (maintenance-простои) или диалог комментария (остальные)
+     *
+     * Раньше включение простоя требовало начатой наработки (`inWorkModelData.length > 0`) —
+     * по просьбе пользователя это ограничение снято для не-Bor локаций (этот экран Bor не
+     * видит — там свой `OperatorWorkPlace.vue`): `changeDowntimeStatus` на backend принимает
+     * только `{id, status, showTimer}`, к модели/наработке простой никак не привязан (в
+     * отличие от дефектов — там `id_model_work` обязателен, см. `onRegisterDefect`), так что
+     * убрать проверку можно чисто на фронте, без изменений на backend.
      * @param {{problem: Object}} payload
      * @returns {Promise<void>}
      */
     async toggleDowntime({ problem }) {
       const isCurrentlyOff = problem.point_active === "выключен";
-
-      if (isCurrentlyOff && this.inWorkModelData.length === 0) {
-        this.$toast.error("Для фиксации простоя начните наработку!");
-        return;
-      }
 
       if (!isCurrentlyOff) {
         await this.setDowntimeStatus(problem, { turningOn: false });
@@ -1266,14 +1268,11 @@ export default {
      */
     async onRegisterDefect(type, item) {
       const currentModel = this.inWorkModelData[0];
-      if (!currentModel) {
-        this.$toast.error("Для фиксации дефекта начните наработку");
-        return;
-      }
+
       const idModel = this.idModelWorkForScrapPayload(currentModel);
       if (idModel == null) {
         this.$toast.error(
-          "Не удалось определить id наработки (model_work_id) для фиксации",
+          "Не удалось определить открытую наработку для фиксации",
         );
         return;
       }

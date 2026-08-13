@@ -357,8 +357,20 @@ export default {
 	padding: 0;
 }
 
+/*
+ * Раньше без display:flex/gap — кнопки в #footer (обычно 2+ штуки, напр. "Отменить" +
+ * "Сохранить") рассчитывали на межэлементный пробел между тегами в шаблоне, но vue-loader
+ * по умолчанию схлопывает whitespace-only текстовые узлы с переносом строки, так что кнопки
+ * рендерились вплотную друг к другу без зазора. Добавлен flex + gap — не ломает футеры с
+ * одной кнопкой, а многокнопочные теперь всегда с отступом и прижаты вправо.
+ */
 .modal-footer {
 	padding: 16px;
 	border-top: 1px solid #eee;
+	display: flex;
+	justify-content: flex-end;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
 }
 </style>
