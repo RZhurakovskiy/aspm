@@ -14,13 +14,11 @@
     <WorkBatchPanel
       :area-title="getAreaTitle"
       :shift-data="getShiftData"
-      :in-work-models="inWorkModelData"
-      :in-next-models="inNextModelData"
       :loading="isLoadingWorkBatchStatus"
-      @start="startWorkBatch"
-      @complete="completeWorkBatch"
-      @show-completed-models="isCompletedModelsDialogOpen = true"
+      @open-production-output="isProductionOutputDialogOpen = true"
     />
+
+    <DialogProductionOutput v-model="isProductionOutputDialogOpen" />
 
     <CompletedModelsDialog
       v-model="isCompletedModelsDialogOpen"
@@ -144,6 +142,7 @@ import DowntimeCommentDialog from "@/components/production-panel/dialogs/Downtim
 import DowntimeRepairDialog from "@/components/production-panel/dialogs/DowntimeRepairDialog.vue";
 import MassDefectDialog from "@/components/production-panel/dialogs/MassDefectDialog.vue";
 import ModelListDialog from "@/components/production-panel/dialogs/ModelListDialog.vue";
+import DialogProductionOutput from "@/components/operator-workplace/DialogProductionOutput.vue";
 import DefectRegistrationPanel from "@/components/production-panel/ui-components/DefectRegistrationPanel.vue";
 import DowntimesPanel from "@/components/production-panel/ui-components/DowntimesPanel.vue";
 import ProductionPanelHeader from "@/components/production-panel/ui-components/ProductionPanelHeader.vue";
@@ -165,6 +164,7 @@ export default {
     DefectRegistrationPanel,
     MassDefectDialog,
     ModelListDialog,
+    DialogProductionOutput,
   },
   /**
    * @vue-component ProductionPanel
@@ -276,6 +276,15 @@ export default {
        * @type {boolean} Открыт ли диалог «Информация о наработке» (список моделей)
        */
       isModelListDialogOpen: false,
+
+      /**
+       * @type {boolean} Открыт ли диалог «НАРАБОТКА» (`DialogProductionOutput`) — старт/пауза/
+       *   завершение по каждой модели + ввод произведённого количества. Заменяет собой блок
+       *   «текущая/следующая модель + начать/завершить наработку + завершённые модели» в
+       *   `WorkBatchPanel` (по просьбе пользователя, не касается Bor — там свой отдельный
+       *   `OperatorWorkPlace.vue`).
+       */
+      isProductionOutputDialogOpen: false,
     };
   },
 
@@ -772,16 +781,18 @@ export default {
     /**
      * Переключает статус простоя по клику на карточку: выключение — без диалога, включение
      * — открывает диалог ремонта (maintenance-простои) или диалог комментария (остальные)
+     *
+     * Раньше включение простоя требовало начатой наработки (`inWorkModelData.length > 0`) —
+     * по просьбе пользователя это ограничение снято для не-Bor локаций (этот экран Bor не
+     * видит — там свой `OperatorWorkPlace.vue`): `changeDowntimeStatus` на backend принимает
+     * только `{id, status, showTimer}`, к модели/наработке простой никак не привязан (в
+     * отличие от дефектов — там `id_model_work` обязателен, см. `onRegisterDefect`), так что
+     * убрать проверку можно чисто на фронте, без изменений на backend.
      * @param {{problem: Object}} payload
      * @returns {Promise<void>}
      */
     async toggleDowntime({ problem }) {
       const isCurrentlyOff = problem.point_active === "выключен";
-
-      if (isCurrentlyOff && this.inWorkModelData.length === 0) {
-        this.$toast.error("Для фиксации простоя начните наработку!");
-        return;
-      }
 
       if (!isCurrentlyOff) {
         await this.setDowntimeStatus(problem, { turningOn: false });
@@ -1257,14 +1268,11 @@ export default {
      */
     async onRegisterDefect(type, item) {
       const currentModel = this.inWorkModelData[0];
-      if (!currentModel) {
-        this.$toast.error("Для фиксации дефекта начните наработку");
-        return;
-      }
+
       const idModel = this.idModelWorkForScrapPayload(currentModel);
       if (idModel == null) {
         this.$toast.error(
-          "Не удалось определить id наработки (model_work_id) для фиксации",
+          "Не удалось определить открытую наработку для фиксации",
         );
         return;
       }

@@ -34,94 +34,14 @@
         </template>
       </div>
 
-      <div
-        class="work-batch-panel__block work-batch-panel__block--model work-batch-panel__block--model-current"
-      >
-        <div class="work-batch-panel__label">Текущая модель</div>
-        <div v-if="loading" class="work-batch-panel__value">Загрузка...</div>
-        <template v-else>
-          <div v-if="inWorkModels.length === 0" class="work-batch-panel__muted">
-            Нет в наработке
-          </div>
-          <div
-            v-for="model in inWorkModels"
-            :key="modelKey(model)"
-            class="work-batch-panel__value-wrap"
-          >
-            <div
-              class="work-batch-panel__value work-batch-panel__value--clamp"
-              @click="toggleTooltip(`work-${modelKey(model)}`)"
-            >
-              {{ modelLabel(model) }}
-            </div>
-            <div
-              v-if="isTooltipOpen(`work-${modelKey(model)}`)"
-              class="work-batch-panel__tooltip"
-            >
-              {{ modelLabel(model) }}
-            </div>
-          </div>
-        </template>
-      </div>
-
-      <div
-        class="work-batch-panel__block work-batch-panel__block--model work-batch-panel__block--model-next"
-      >
-        <div class="work-batch-panel__label">Следующая модель</div>
-        <div v-if="loading" class="work-batch-panel__value">Загрузка...</div>
-        <template v-else>
-          <div v-if="inNextModels.length === 0" class="work-batch-panel__muted">
-            Не запланирована
-          </div>
-          <div
-            v-for="model in inNextModels"
-            :key="modelKey(model)"
-            class="work-batch-panel__value-wrap"
-          >
-            <div
-              class="work-batch-panel__value work-batch-panel__value--clamp"
-              @click="toggleTooltip(`next-${modelKey(model)}`)"
-            >
-              {{ modelLabel(model) }}
-            </div>
-            <div
-              v-if="isTooltipOpen(`next-${modelKey(model)}`)"
-              class="work-batch-panel__tooltip"
-            >
-              {{ modelLabel(model) }}
-            </div>
-          </div>
-        </template>
-      </div>
-
       <div class="work-batch-panel__block work-batch-panel__block--action">
         <button
-          v-if="inWorkModels.length === 0"
           type="button"
           class="pp-button pp-button--start"
-          :disabled="loading || inNextModels.length === 0"
-          @click="$emit('start')"
-        >
-          НАЧАТЬ НАРАБОТКУ
-        </button>
-        <button
-          v-else
-          type="button"
-          class="pp-button pp-button--complete"
           :disabled="loading"
-          @click="$emit('complete')"
+          @click="$emit('open-production-output')"
         >
-          ЗАВЕРШИТЬ НАРАБОТКУ
-        </button>
-      </div>
-
-      <div class="work-batch-panel__block work-batch-panel__block--secondary">
-        <button
-          type="button"
-          class="pp-button pp-button--secondary"
-          @click="$emit('show-completed-models')"
-        >
-          ЗАВЕРШЁННЫЕ МОДЕЛИ
+          НАРАБОТКА
         </button>
       </div>
     </div>
@@ -140,16 +60,20 @@
  *
  * Пункт 27 плана: блоки получили фиксированную ширину (`flex: 0 0 <px>`), чтобы не «сужаться»
  * при переходе из состояния загрузки («Загрузка...») к реальным данным. Длинные значения
- * (название модели, ФИО мастера) сначала переносятся на вторую строку (обычный перенос текста),
- * а если не помещаются и в две строки — обрезаются многоточием (`-webkit-line-clamp: 2`); по
- * клику на обрезанный текст показывается всплывающая подсказка с полным значением — на
- * планшетах наведения (`:hover`) ненадёжны, поэтому именно клик, а не hover.
+ * (ФИО мастера) сначала переносятся на вторую строку (обычный перенос текста), а если не
+ * помещаются и в две строки — обрезаются многоточием (`-webkit-line-clamp: 2`); по клику на
+ * обрезанный текст показывается всплывающая подсказка с полным значением — на планшетах
+ * наведения (`:hover`) ненадёжны, поэтому именно клик, а не hover.
+ *
+ * Блок «текущая/следующая модель + начать/завершить наработку + завершённые модели» убран
+ * (по просьбе пользователя): для не-Bor локаций вместо него — одна кнопка «НАРАБОТКА»,
+ * открывающая `DialogProductionOutput` (там же старт/пауза/завершение по каждой модели и ввод
+ * количества). Bor эту правку не видит — там свой отдельный экран `OperatorWorkPlace.vue`.
  */
 export default {
   /**
    * @vue-component WorkBatchPanel
-   * @description Компактный ряд: участок/смена/мастер + текущая/следующая модель наработки +
-   *   кнопки старта/завершения наработки и открытия диалога завершённых моделей
+   * @description Компактный ряд: участок/смена/мастер + кнопка открытия диалога наработки
    */
   name: "WorkBatchPanel",
 
@@ -163,20 +87,6 @@ export default {
     shiftData: {
       type: Object,
       default: () => ({}),
-    },
-    /**
-     * @type {Array<Object>} Модели, находящиеся в наработке (getInWorkModelData)
-     */
-    inWorkModels: {
-      type: Array,
-      default: () => [],
-    },
-    /**
-     * @type {Array<Object>} Запланированные следующие модели (getInNextModelData)
-     */
-    inNextModels: {
-      type: Array,
-      default: () => [],
     },
     /**
      * @type {boolean} Идёт ли загрузка/сохранение статуса наработки
@@ -209,26 +119,6 @@ export default {
   },
 
   methods: {
-    /**
-     * Уникальный ключ модели для `:key` в `v-for`
-     * @param {Object} model
-     * @returns {number|string}
-     */
-    modelKey(model) {
-      return model?.data_model?.id ?? model?.model_work_id ?? model?.id;
-    },
-
-    /**
-     * Подпись модели: «Название, арт. Артикул»
-     * @param {Object} model
-     * @returns {string}
-     */
-    modelLabel(model) {
-      const name = model?.data_model?.model ?? "—";
-      const article = model?.data_model?.article;
-      return article ? `${name}, арт. ${article}` : name;
-    },
-
     /**
      * Открыть/закрыть тултип с полным текстом обрезанного значения по клику.
      * @param {string} key
@@ -299,16 +189,11 @@ export default {
   min-width: 320px;
 }
 
-.work-batch-panel__block--model {
-  flex-basis: 260px;
-  min-width: 260px;
-}
-
 /*
- * «ЗАВЕРШИТЬ/НАЧАТЬ НАРАБОТКУ» — по просьбе пользователя не компактная кнопка, а карточка,
- * похожая на остальные блоки ряда (кнопка внутри — на всю ширину и высоту блока), но без
- * бесконечного `flex-grow` — высота и ширина умеренные, чтобы не «раздувать» строку на узких
- * экранах (пункт 29).
+ * Кнопка «НАРАБОТКА» — по просьбе пользователя не компактная кнопка, а карточка, похожая на
+ * остальные блоки ряда (кнопка внутри — на всю ширину и высоту блока), но без бесконечного
+ * `flex-grow` — высота и ширина умеренные, чтобы не «раздувать» строку на узких экранах
+ * (пункт 29 старого плана).
  */
 .work-batch-panel__block--action {
   flex-basis: 220px;
@@ -425,29 +310,11 @@ export default {
   background: #718896;
 }
 
-.pp-button--complete {
-  background: #2d2d2d;
-}
-
-.pp-button--secondary {
-  background: #ffffff;
-  color: #2d2d2d;
-  border: 1px solid #b0b0b0;
-}
-
 /*
- * На небольших планшетах горизонтальный ряд из фиксированных блоков (пункт 27-29) не помещается
- * и переносится вразнобой — отдельные блоки переносятся каждый на свою строку, карточка действия
- * обрезается по ширине, а «ЗАВЕРШЁННЫЕ МОДЕЛИ» «отрывается» и уезжает к правому краю в одиночестве
- * на всю ширину строки.
- *
- * Пункт 36: вместо угадывания переносов через `flex-wrap` — явная grid-сетка на 6 равных колонок:
- * 1 ряд — три информационных блока (участок/смена, текущая модель, следующая модель) по 2 колонки
- * каждый; 2 ряд — кнопки «Начать/завершить наработку» и «Завершённые модели» по 3 колонки каждая
- * (то есть одинаковой ширины, ровно половина строки). Такая раскладка не «скачет» между разными
- * по смыслу группировками на разных ширинах экрана — всегда 2 чётких логических ряда: данные
- * сверху, действия снизу. На десктопе (см. `.work-batch-panel__block` без медиа-запроса) раскладка
- * не меняется — по просьбе пользователя там всё уже устраивает.
+ * На небольших планшетах горизонтальный ряд из фиксированных блоков (пункт 27-29 старого плана)
+ * не помещается и переносится вразнобой — блок «Участок/смена» и кнопка «НАРАБОТКА» переносятся
+ * каждый на свою строку неравномерно. Явная grid-сетка на 2 равные колонки держит их в одном
+ * логическом ряду на любой ширине.
  */
 @media (max-width: 1424px) {
   .work-batch-panel {
@@ -456,7 +323,7 @@ export default {
 
   .work-batch-panel__blocks {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 10px 16px;
     width: 100%;
   }
@@ -467,32 +334,6 @@ export default {
     width: auto;
     border-left: none;
     padding: 0;
-  }
-
-  .work-batch-panel__block--shift,
-  .work-batch-panel__block--model-current,
-  .work-batch-panel__block--model-next {
-    grid-column: span 2;
-  }
-
-  .work-batch-panel__block--action,
-  .work-batch-panel__block--secondary {
-    grid-column: span 3;
-    margin-left: 0;
-    padding-left: 0;
-  }
-
-  /* Обе кнопки в одном ряду — одинаковой ширины (grid-column: span 3 у обеих) и одинаково
-	   оформлены (та же типографика/паддинги, что у карточки «Начать/завершить наработку»),
-	   чтобы не отличаться визуально друг от друга. */
-  .work-batch-panel__block--secondary .pp-button {
-    width: 100%;
-    height: auto;
-    min-height: 40px;
-    font-size: 13px;
-    padding: 8px 12px;
-    white-space: normal;
-    line-height: 1.2;
   }
 }
 </style>

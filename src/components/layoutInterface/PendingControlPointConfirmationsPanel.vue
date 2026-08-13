@@ -1,5 +1,5 @@
 <template>
-  <BaseDialog :value="dialogVisible" @input="handleDialogInput" :width="600">
+  <BaseDialog :value="dialogVisible" @input="handleDialogInput" :width="960">
     <template #header>
       <div>Заявки на добавление контрольных точек</div>
     </template>
@@ -13,53 +13,55 @@
           Нет заявок, ожидающих решения
         </div>
 
-        <v-card
+        <div
           v-for="confirmation in pendingConfirmations"
           :key="confirmation.id"
-          class="confirmation-card mb-3"
-          flat
+          class="confirmation-row"
         >
-          <div class="confirmation-card__row">
-            <v-icon size="18" class="confirmation-card__icon"
-              >mdi-account</v-icon
-            >
-            <span>
-              <span class="confirmation-card__label">Инициатор:</span>
+          <div class="confirmation-row__fields">
+            <span class="confirmation-field">
+              <v-icon size="18" class="confirmation-field__icon"
+                >mdi-account</v-icon
+              >
+              <span class="confirmation-field__label">Инициатор:</span>
               {{ confirmation.initiator_fullname }}
               <span v-if="confirmation.initiator_role" class="grey--text">
                 ({{ confirmation.initiator_role }})
               </span>
             </span>
-          </div>
-          <div class="confirmation-card__row">
-            <v-icon size="18" class="confirmation-card__icon">
-              mdi-monitor-dashboard
-            </v-icon>
-            <span>
-              <span class="confirmation-card__label">Целевой лейаут:</span>
+
+            <span class="confirmation-divider"></span>
+
+            <span class="confirmation-field">
+              <v-icon size="18" class="confirmation-field__icon">
+                mdi-monitor-dashboard
+              </v-icon>
+              <span class="confirmation-field__label">Целевой лейаут:</span>
               {{ confirmation.parent_layout_title }}
             </span>
-          </div>
-          <div class="confirmation-card__row">
-            <v-icon size="18" class="confirmation-card__icon">
-              mdi-map-marker-outline
-            </v-icon>
-            <span>
-              <span class="confirmation-card__label">Участок:</span>
+
+            <span class="confirmation-divider"></span>
+
+            <span class="confirmation-field">
+              <v-icon size="18" class="confirmation-field__icon">
+                mdi-map-marker-outline
+              </v-icon>
+              <span class="confirmation-field__label">Участок:</span>
               {{ confirmation.area_title }}
             </span>
-          </div>
-          <div class="confirmation-card__row confirmation-card__row--last">
-            <v-icon size="18" class="confirmation-card__icon"
-              >mdi-clock-outline</v-icon
-            >
-            <span>
-              <span class="confirmation-card__label">Дата и время:</span>
+
+            <span class="confirmation-divider"></span>
+
+            <span class="confirmation-field">
+              <v-icon size="18" class="confirmation-field__icon"
+                >mdi-clock-outline</v-icon
+              >
+              <span class="confirmation-field__label">Дата и время:</span>
               {{ formatConfirmationDate(confirmation.created_at) }}
             </span>
           </div>
 
-          <div class="d-flex justify-end mt-4">
+          <div class="confirmation-row__actions">
             <v-btn
               class="white--text mr-2"
               :style="{ backgroundColor: buttonCanselBackground }"
@@ -80,7 +82,7 @@
               Разместить
             </v-btn>
           </div>
-        </v-card>
+        </div>
       </div>
     </template>
   </BaseDialog>
@@ -187,34 +189,67 @@ export default {
 </script>
 
 <style scoped>
-.confirmation-card {
+/*
+ * Одна заявка — одна строка: поля идут в ряд через вертикальные разделители, кнопки
+ * прижаты к правому краю. По просьбе пользователя (было — карточка с полями в столбик).
+ * На узких экранах ряд полей и кнопки переносятся (flex-wrap), сами поля внутри ряда не
+ * переносятся по отдельности (white-space: nowrap на каждом), чтобы не рвать пару
+ * "иконка + подпись + значение" посередине.
+ */
+.confirmation-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding: 14px 16px;
   border-left: 4px solid #718896;
   border-radius: 6px;
   background: #fafafa;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  padding: 14px 16px;
-}
-
-.confirmation-card__row {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
   font-size: 0.875rem;
-  line-height: 1.4;
 }
 
-.confirmation-card__row--last {
-  margin-bottom: 0;
+.confirmation-row__fields {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  min-width: 0;
 }
 
-.confirmation-card__icon {
-  margin-top: 1px;
+.confirmation-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.confirmation-field__icon {
   color: #718896 !important;
 }
 
-.confirmation-card__label {
+.confirmation-field__label {
   font-weight: 600;
   margin-right: 2px;
+}
+
+.confirmation-divider {
+  width: 1px;
+  align-self: stretch;
+  min-height: 18px;
+  background: #d8d8d8;
+}
+
+.confirmation-row__actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  /* space-between на .confirmation-row прижимает этот блок вправо, только пока оба блока
+     помещаются в одну строку - как только .confirmation-row__fields переносится и
+     .confirmation-row__actions остаётся в строке один, space-between для одного элемента
+     эквивалентен flex-start. margin-left: auto прижимает вправо в обоих случаях. */
+  margin-left: auto;
 }
 </style>
