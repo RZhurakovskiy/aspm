@@ -1,0 +1,18 @@
+name: andon_prodject
+
+# BOR-сервер без доступа к registry (10.25.9.65:20007) -- pull своего образа не пройдёт. Образ
+# доставляется офлайн: docker save/scp/docker load (см. make save-bor в Makefile). Плоский
+# локальный тег, без ${REGISTRY}-префикса. Без profiles/pull -- этот файл только для make prod-bor.
+
+services:
+  frontend:
+    image: andon-frontend-build:latest
+    container_name: andon-frontend
+    restart: "no"
+    environment:
+      BASE_URI: ${BASE_URI}
+      BASE_DOMAIN: ${BASE_DOMAIN}
+      BASE_LOCATION: ${BASE_LOCATION}
+      SIDEBAR_URL: ${SIDEBAR_URL}
+    volumes:
+      - ./dist:/output

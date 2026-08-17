@@ -49,3 +49,5 @@ pnpm-debug.log*
 
 # Claude Code local tooling
 .claude/launch.json
+
+*.7z
