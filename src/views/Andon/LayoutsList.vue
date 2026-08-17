@@ -203,10 +203,6 @@ export default {
 			this.loadingProgress = Math.min(100, Math.max(0, progress))
 		},
 
-		openPdf() {
-			window.open('/instruction/indormation-table.pdf', '_blank')
-		},
-
 		editLayout(id, index) {
 			this.save_id = id
 			this.save_index = index

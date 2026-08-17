@@ -1005,9 +1005,6 @@ export default {
 				console.log(err)
 			}
 		},
-		openPdf() {
-			window.open("/instruction/control-points.pdf", "_blank")
-		},
 		getDefectsListOneLevel(pointId) {
 			httpServer
 				.post(

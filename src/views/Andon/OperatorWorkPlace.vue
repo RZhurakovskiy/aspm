@@ -1894,13 +1894,6 @@ export default {
 				.finally(() => (this.isCircleLoading = false))
 		},
 		/**
-		 * Открывает PDF
-		 * @returns {void}
-		 */
-		openPdf() {
-			window.open("/instruction/downtime-list.pdf", "_blank")
-		},
-		/**
 		 * Выход из системы
 		 * @async
 		 * @returns {Promise<void>}
