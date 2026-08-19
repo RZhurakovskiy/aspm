@@ -355,17 +355,10 @@
                         <div class="text-left">
                           <span class="text-no-wrap">Время простоя, мин.:</span>
                         </div>
-                        <!--
-                          На Bor (isLocation) "Начало"/"Окончание простоя" не показываются вообще
-                          (v-if="!isLocation" ниже), это единственное редактируемое время простоя —
-                          по просьбе пользователя для Bor его больше не блокируем для авто-простоя
-                          (value.statusAuto), в отличие от остальных локаций, где поле остаётся
-                          заблокированным для авто-простоя (там время меняется через "Разделить").
-                        -->
                         <v-text-field
                           v-model="value.timeDownTime"
                           type="number"
-                          :disabled="value.statusAuto && !isLocation"
+                          :disabled="value.statusAuto"
                           outlined
                           dense
                           hide-details
@@ -516,26 +509,20 @@
             </v-col>
           </v-row>
 
-          <!--
-            Раньше при flag_auto_downtime (по факту — только на Bor, см. обсуждение с
-            пользователем) кнопка ручного добавления простоя пряталась целиком — участок сам
-            фиксирует простои автоматически, ручное добавление считалось не нужным. По просьбе
-            пользователя кнопка теперь доступна всегда — автоматика может зафиксировать не всё,
-            подсказка про автофиксацию остаётся рядом, просто уже не заменяет кнопку.
-          -->
-          <div class="d-flex align-center justify-end mt-3" style="gap: 12px">
-            <span
-              v-if="getModelInfoLabelObject.flag_auto_downtime"
-              class="text-caption grey--text"
-            >
-              Простои на этом участке фиксируются автоматически
-            </span>
+          <div
+            v-if="!getModelInfoLabelObject.flag_auto_downtime"
+            class="d-flex align-center justify-end mt-3"
+          >
             <v-btn text small @click="addDowntime">
               <span class="mr-2">Добавить простой</span>
               <div class="icon-circle">
                 <v-icon small class="white--text">mdi-plus</v-icon>
               </div>
             </v-btn>
+          </div>
+          <div v-else class="text-right mt-3 text-caption grey--text">
+            Простои на этом участке фиксируются автоматически — ручное
+            добавление отключено
           </div>
 
           <v-divider class="mt-5 mb-5"></v-divider>
@@ -730,36 +717,16 @@
             </v-btn>
           </div>
 
-          <v-divider v-if="!isLocation" class="mt-5 mb-5"></v-divider>
+          <v-divider class="mt-5 mb-5"></v-divider>
 
-          <template v-if="!isLocation">
-          <div>
-            <span class="red--text" v-if="correctiveActions.length === 0">
-              Добавьте данные при необходимости
-            </span>
-          </div>
-
-          <v-row
-            v-for="(value, index) in correctiveActions"
-            :key="value.id"
-            dense
-          >
+          <v-row v-if="hasCorrectiveActionDiscrepancy" dense>
             <v-col cols="12">
               <v-card outlined class="mb-4" elevation="2">
                 <v-card-text class="pa-4">
                   <div class="d-flex justify-space-between align-center mb-4">
                     <span class="font-weight-bold text-caption"
-                      >Корректирующее действие {{ index + 1 }}</span
+                      >Потери по времени</span
                     >
-                    <v-btn
-                      text
-                      small
-                      @click="deleteCorrectiveAction(index)"
-                      color="error"
-                    >
-                      <v-icon small>mdi-delete</v-icon>
-                      <span class="ml-1">Удалить</span>
-                    </v-btn>
                   </div>
 
                   <div class="horizontal-scroll-container">
@@ -776,7 +743,7 @@
                           :items="areasData"
                           item-text="area_title"
                           item-value="id"
-                          v-model="value.areaId"
+                          v-model="correctiveActions[0].areaId"
                           outlined
                           dense
                           hide-details
@@ -785,11 +752,29 @@
 
                       <v-col cols="2" class="flex-col-min">
                         <div class="text-left">
-                          <span class="text-no-wrap">Норма план:</span>
+                          <span class="text-no-wrap">Норма план, шт/час:</span>
                         </div>
                         <v-text-field
-                          v-model="value.normPlan"
-                          type="number"
+                          :value="
+                            formatCorrectiveActionNumber(
+                              Number(planProductionRate),
+                            )
+                          "
+                          readonly
+                          outlined
+                          dense
+                          hide-details
+                        ></v-text-field>
+                        <div class="text-left mt-2">
+                          <span class="text-no-wrap">Цикл тайм план, сек:</span>
+                        </div>
+                        <v-text-field
+                          :value="
+                            formatCorrectiveActionNumber(
+                              cycleTimeSeconds(planProductionRate),
+                            )
+                          "
+                          readonly
                           outlined
                           dense
                           hide-details
@@ -798,27 +783,71 @@
 
                       <v-col cols="2" class="flex-col-min">
                         <div class="text-left">
-                          <span class="text-no-wrap">Норма факт:</span>
+                          <span class="text-no-wrap">Норма факт, шт/час:</span>
                         </div>
                         <v-text-field
-                          v-model="value.normFact"
-                          type="number"
+                          :value="formatCorrectiveActionNumber(Number(ku))"
+                          readonly
+                          outlined
+                          dense
+                          hide-details
+                        ></v-text-field>
+                        <div class="text-left mt-2">
+                          <span class="text-no-wrap">Цикл тайм факт, сек:</span>
+                        </div>
+                        <v-text-field
+                          :value="
+                            formatCorrectiveActionNumber(cycleTimeSeconds(ku))
+                          "
+                          readonly
                           outlined
                           dense
                           hide-details
                         ></v-text-field>
                       </v-col>
 
-                      <v-col cols="2" class="flex-col-min">
+                      <v-col
+                        cols="2"
+                        class="flex-col-min"
+                        style="position: relative"
+                      >
                         <div class="text-left">
                           <span class="text-no-wrap">Потери в шт.:</span>
                         </div>
                         <v-text-field
-                          v-model="value.losses"
-                          type="number"
+                          :value="
+                            formatCorrectiveActionNumber(
+                              correctiveActionLossPieces(),
+                            )
+                          "
+                          readonly
                           outlined
                           dense
                           hide-details
+                          :class="{
+                            'time-loss-field--ahead':
+                              isCorrectiveActionTimeLossNegative(),
+                          }"
+                        ></v-text-field>
+                        <div class="text-left mt-2">
+                          <span class="text-no-wrap"
+                            >Потеря по времени, мин:</span
+                          >
+                        </div>
+                        <v-text-field
+                          :value="
+                            formatCorrectiveActionNumber(
+                              correctiveActionTimeLossMinutes(),
+                            )
+                          "
+                          readonly
+                          outlined
+                          dense
+                          hide-details
+                          :class="{
+                            'time-loss-field--ahead':
+                              isCorrectiveActionTimeLossNegative(),
+                          }"
                         ></v-text-field>
                       </v-col>
 
@@ -827,7 +856,7 @@
                           <span class="text-no-wrap">Описание:</span>
                         </div>
                         <v-text-field
-                          v-model="value.description"
+                          v-model="correctiveActions[0].description"
                           outlined
                           dense
                           hide-details
@@ -839,7 +868,7 @@
                           <span class="text-no-wrap">Причина:</span>
                         </div>
                         <v-text-field
-                          v-model="value.reason"
+                          v-model="correctiveActions[0].reason"
                           outlined
                           dense
                           hide-details
@@ -851,7 +880,7 @@
                           <span class="text-no-wrap">Действия:</span>
                         </div>
                         <v-text-field
-                          v-model="value.measures"
+                          v-model="correctiveActions[0].measures"
                           outlined
                           dense
                           hide-details
@@ -864,17 +893,10 @@
             </v-col>
           </v-row>
 
-          <div class="d-flex align-center justify-end mt-3">
-            <v-btn text small @click="addCorrectiveAction">
-              <span class="mr-2">Добавить корректирующее действие</span>
-              <div class="icon-circle">
-                <v-icon small class="white--text">mdi-plus</v-icon>
-              </div>
-            </v-btn>
-          </div>
-          </template>
-
-          <v-divider class="mt-5 mb-5"></v-divider>
+          <v-divider
+            v-if="hasCorrectiveActionDiscrepancy"
+            class="mt-5 mb-5"
+          ></v-divider>
 
           <!-- Участки -->
           <div class="mt-3">
@@ -1422,11 +1444,19 @@ export default {
        */
       downTimes: [],
       /**
-       * @data {Array} correctiveActions - Черновой блок «Корректирующие действия»,
-       *   пока только на фронте - см. комментарий над вёрсткой блока. Не сохраняется
-       *   на бэк, сбрасывается при закрытии/открытии диалога вместе с остальной формой.
+       * @data {Array} correctiveActions - «Потери по времени» - авто-появляющаяся карточка
+       *   (не более одной), заводится сама при расхождении план/факт нормы выработки, без
+       *   участия пользователя. См. fillFormFromData/hasCorrectiveActionDiscrepancy.
        */
       correctiveActions: [],
+      /**
+       * @data {number|null} planProductionRate - план нормы выработки (data.speed) для
+       *   карточки «Потери по времени» - сравнивается с фактом, которым здесь считается
+       *   this.ku (то самое поле «Норма выработки, шт/час»/«Норма факт» в карточке).
+       *   Не путать с ku_budget - это отдельная история, тут своя пара план/факт по
+       *   явному решению пользователя. Только не-Бор, см. fillFormFromData.
+       */
+      planProductionRate: null,
       /**
        * @data {Array} defects - Массив дефектов
        */
@@ -1832,6 +1862,15 @@ export default {
           };
         }) || [];
 
+      // План нормы выработки для блока «Потери по времени» - только не-Бор (см.
+      // hasCorrectiveActionDiscrepancy: на Боре блок не показывается вообще, потому что
+      // ku/ku_budget там - это % использования оборудования, а не штук в час, сравнивать
+      // с ними «норму выработки» бессмысленно - решение пользователя). Факт в этой
+      // карточке - живое поле this.ku (то же, что «Норма выработки, шт/час» вверху формы),
+      // не отдельная переменная - по явному решению пользователя план/факт здесь заведены
+      // наоборот относительно ku_budget/data.speed, см. комментарий у data.planProductionRate.
+      this.planProductionRate = this.isLocation ? null : data.speed ?? null;
+
       this.correctiveActions =
         data.corrective_actions?.map((ca, index) => ({
           id: Date.now() + Math.random() + index,
@@ -1843,6 +1882,30 @@ export default {
           reason: ca.reason || "",
           measures: ca.measures || "",
         })) || [];
+
+      // Автопоявление «Потери по времени» - только не-Бор, если бэк ещё не прислал
+      // сохранённую карточку и план/факт нормы выработки расходятся, заводим ровно одну
+      // карточку сами, без участия пользователя (без кнопок добавить/удалить - см. план).
+      if (
+        !this.isLocation &&
+        this.correctiveActions.length === 0 &&
+        data.ku_budget != null &&
+        this.planProductionRate != null &&
+        Number(data.ku_budget) !== Number(this.planProductionRate)
+      ) {
+        this.correctiveActions = [
+          {
+            id: Date.now() + Math.random(),
+            areaId: this.getModelInfoLabelObject?.area_id ?? null,
+            normPlan: this.planProductionRate,
+            normFact: data.ku_budget,
+            losses: null,
+            description: "",
+            reason: "",
+            measures: "",
+          },
+        ];
+      }
 
       this.areas =
         data.area_in_out?.map((area, index) => ({
@@ -1863,6 +1926,7 @@ export default {
     resetFormData() {
       this.downTimes = [];
       this.correctiveActions = [];
+      this.planProductionRate = null;
       this.defects = [];
       this.areas = [];
 
@@ -1988,40 +2052,76 @@ export default {
     },
 
     /**
-     * @method correctiveActionGroup
-     * @description Создание нового элемента блока «Корректирующие действия».
-     *   Поля/ключи payload'а - см. onSubmit и ИНСТРУКЦИЮ от бэкенда
-     *   (new_id_area/norm_plan/norm_fact/losses/description/reason/measures).
-     * @returns {Object} Объект новой карточки
+     * @method cycleTimeSeconds
+     * @description Время цикла в секундах по норме выработки в штуках в час
+     *   (3600 / норма). Используется для «Цикл тайм план/факт» в карточке
+     *   «Потери по времени» - см. CORRECTIVE_ACTIONS_AUTO_TRIGGER_PLAN.md.
+     * @param {number|string|null} ratePerHour - норма выработки, шт/час
+     * @returns {number|null} секунд на деталь, либо null, если норма не задана/некорректна
      */
-    correctiveActionGroup() {
-      return {
-        id: Date.now() + Math.random(),
-        areaId: null,
-        normPlan: null,
-        normFact: null,
-        losses: null,
-        description: "",
-        reason: "",
-        measures: "",
-      };
+    cycleTimeSeconds(ratePerHour) {
+      const rate = Number(ratePerHour);
+      if (!rate || rate <= 0) return null;
+      return 3600 / rate;
     },
 
     /**
-     * @method addCorrectiveAction
-     * @description Добавление новой карточки в черновой блок «Корректирующие действия»
+     * @method correctiveActionTimeLossMinutes
+     * @description Потеря по времени, мин - на сколько дольше (или быстрее, если
+     *   отрицательное) отработали за рабочее время смены из-за расхождения план/факт
+     *   по норме выработки. План = this.planProductionRate (data.speed), факт = this.ku
+     *   (то самое поле «Норма выработки, шт/час» вверху формы) - живые значения формы, а
+     *   не из отдельно хранимой копии в correctiveActions[0] - пользователь попросил,
+     *   чтобы карточка всегда отражала актуальные план/факт, а не застывший снимок на
+     *   момент открытия диалога. Количество произведённого в этой форме не отслеживается,
+     *   поэтому формула выражена через рабочее время, что математически эквивалентно:
+     *   потеря = рабочее_время × (1 − норма_факт / норма_план).
+     * @returns {number|null}
      */
-    addCorrectiveAction() {
-      this.correctiveActions.push(this.correctiveActionGroup());
+    correctiveActionTimeLossMinutes() {
+      const plan = Number(this.planProductionRate);
+      const fact = Number(this.ku);
+      const workTime = Number(this.workingHoursInStream);
+      if (!plan || plan <= 0 || !workTime) return null;
+      return workTime * (1 - fact / plan);
     },
 
     /**
-     * @method deleteCorrectiveAction
-     * @description Удаление карточки из чернового блока «Корректирующие действия»
-     * @param {number} index - Индекс удаляемой карточки
+     * @method correctiveActionLossPieces
+     * @description Потери в штуках - эквивалент correctiveActionTimeLossMinutes, но в
+     *   штуках, а не в минутах: сколько деталей недосчитались (или сделали сверх плана,
+     *   если отрицательное) за рабочее время смены из-за расхождения план/факт.
+     *   потери_шт = потеря_мин × норма_план / 60.
+     * @returns {number|null}
      */
-    deleteCorrectiveAction(index) {
-      this.correctiveActions.splice(index, 1);
+    correctiveActionLossPieces() {
+      const lossMinutes = this.correctiveActionTimeLossMinutes();
+      const plan = Number(this.planProductionRate);
+      if (lossMinutes == null || !plan) return null;
+      return (lossMinutes * plan) / 60;
+    },
+
+    /**
+     * @method isCorrectiveActionTimeLossNegative
+     * @description Отрицательная «Потеря по времени» значит факт опередил план (успели
+     *   больше, чем планировали) - не реальная потеря. Подсвечивается зелёным + текст-
+     *   пояснение вместо обычного вида поля, см. вёрстку карточки «Потери по времени».
+     * @returns {boolean}
+     */
+    isCorrectiveActionTimeLossNegative() {
+      const loss = this.correctiveActionTimeLossMinutes();
+      return loss != null && loss < 0;
+    },
+
+    /**
+     * @method formatCorrectiveActionNumber
+     * @description Форматирование расчётных read-only полей карточки «Потери по
+     *   времени» - 2 знака после запятой, либо «—», если посчитать не удалось.
+     * @param {number|null} value
+     * @returns {string}
+     */
+    formatCorrectiveActionNumber(value) {
+      return value == null || isNaN(value) ? "–" : value.toFixed(2);
     },
 
     /**
@@ -2809,9 +2909,9 @@ export default {
 
         corrective_actions: this.correctiveActions.map((action) => ({
           new_id_area: action.areaId,
-          norm_plan: action.normPlan,
-          norm_fact: action.normFact,
-          losses: action.losses,
+          norm_plan: this.planProductionRate,
+          norm_fact: this.ku,
+          losses: this.correctiveActionLossPieces(),
           description: action.description,
           reason: action.reason,
           measures: action.measures,
@@ -2958,6 +3058,22 @@ export default {
     },
     isLocation() {
       return BASE_LOCATION === "Bor";
+    },
+
+    /**
+     * @computed hasCorrectiveActionDiscrepancy
+     * @description Показывать ли карточку «Потери по времени» - решается один раз при
+     *   заполнении формы (fillFormFromData), не пересчитывается на лету при правке полей
+     *   самой карточки пользователем (см. план CORRECTIVE_ACTIONS_AUTO_TRIGGER_PLAN.md).
+     *   На Боре блок не показывается никогда - гейт на всякий случай продублирован и
+     *   здесь (не только в fillFormFromData), чтобы не показать блок, даже если в
+     *   correctiveActions что-то попало с бэка (ku/ku_budget там - % использования
+     *   оборудования, не штук в час, сравнивать с ними «норму выработки» бессмысленно).
+     * @returns {boolean}
+     */
+    hasCorrectiveActionDiscrepancy() {
+      if (this.isLocation) return false;
+      return this.correctiveActions.length > 0;
     },
 
     isNpOrScrap() {
@@ -3149,6 +3265,12 @@ export default {
 
 .horizontal-scroll-container {
   overflow-x: auto;
+  /* Явно visible - иначе браузер по спецификации CSS сам подставляет overflow-y: auto
+     раз overflow-x не visible (правило вычисленного значения overflow), и карточка
+     «Потери по времени» (два ряда полей в колонке, выше остальных блоков) начинает
+     скроллиться вертикально сама по себе, что не нужно - тут нужен только горизонтальный
+     скролл, как и было для остальных карточек (Простои/Дефекты). */
+  overflow-y: visible;
   padding: 8px 0;
   position: relative;
   -webkit-overflow-scrolling: touch;
@@ -3543,5 +3665,36 @@ export default {
 .split-validation-dialog__item .v-icon {
   flex-shrink: 0;
   margin-top: 2px;
+}
+
+/*
+ * Отрицательная «Потеря по времени» (факт опередил план) - подсветка зелёным вместо
+ * обычного вида readonly-поля, см. isCorrectiveActionTimeLossNegative.
+ */
+.time-loss-field--ahead ::v-deep .v-input__slot {
+  background: rgba(76, 175, 80, 0.1);
+}
+
+.time-loss-field--ahead ::v-deep fieldset {
+  border-color: #4caf50 !important;
+}
+
+.time-loss-field--ahead ::v-deep input {
+  color: #2e7d32;
+  font-weight: 700;
+}
+
+/*
+ * Подпись «Работали быстрее плана» выведена из потока (position: absolute) - иначе её
+ * текст делает эту колонку выше соседних (Норма план/Норма факт) и весь ряд карточки
+ * визуально "едет" (см. правку пользователя).
+ */
+.time-loss-hint {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  white-space: nowrap;
 }
 </style>

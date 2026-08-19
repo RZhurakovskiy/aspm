@@ -1686,11 +1686,11 @@ export default {
     },
     openOperatorsInstruction() {
       this.isOperatorsHelpMenuOpen = false;
-      this.$router.push("/InstructionLibrary/").catch((err) => {
-        if (err.name !== "NavigationDuplicated") {
-          throw err;
-        }
-      });
+      window.open(
+        "/instruction/placing-operators-instruction.pdf",
+        "_blank",
+        "noopener",
+      );
     },
     startOperatorsDialogTour() {
       this.isOperatorsHelpMenuOpen = false;
@@ -3064,7 +3064,7 @@ export default {
 .shift-details-panel {
   position: fixed;
   inset: 0;
-  z-index: 20001;
+  z-index: 20010;
   display: flex;
   pointer-events: none;
 }
