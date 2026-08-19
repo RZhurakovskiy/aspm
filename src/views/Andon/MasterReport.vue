@@ -378,9 +378,6 @@ export default {
 					})
 			}
 		},
-		openPdf() {
-			window.open("/instruction/master-report.pdf", "_blank")
-		},
 		isShowScrapDetailDialogDay(dayId, key, context) {
 			this.showPreloader(
 				"Загрузка детальной информации",

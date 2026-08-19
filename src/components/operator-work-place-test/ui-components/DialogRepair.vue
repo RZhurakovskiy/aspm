@@ -6,9 +6,6 @@
         <div class="d-flex align-center justify-space-between">
           <span class="text-subtitle-2">Ремонт11</span>
           <div class="mr-10">
-            <v-btn text @click="openPdf">
-              <v-icon color="#fff">mdi-help-box-multiple</v-icon>
-            </v-btn>
             <v-btn icon small @click="toggleMinimize" dark>
               <v-icon>{{
                 isMinimized ? "mdi-arrow-expand-up" : "mdi-arrow-expand-down"
@@ -891,9 +888,6 @@ export default {
   methods: {
     toggleMinimize() {
       this.$store.dispatch("stateDialogSettings/toggleMinimize");
-    },
-    openPdf() {
-      window.open("/instruction/instruction-maitanence.pdf", "_blank");
     },
     validateHours(value) {
       if (value < 0 || value > 23) {

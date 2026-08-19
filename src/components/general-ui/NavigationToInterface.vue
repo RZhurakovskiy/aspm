@@ -36,7 +36,7 @@
             :key="itemIndex"
             type="button"
             class="app-nav__panel-item"
-            @click="navigateTo(item.route)"
+            @click="onPanelItemClick(item)"
           >
             {{ item.label }}
           </button>
@@ -44,29 +44,45 @@
       </div>
     </nav>
 
-    <div class="app-nav__account" data-dropdown-key="account">
+    <div class="app-nav__trailing">
+      <div class="app-nav__account" data-dropdown-key="account">
+        <button
+          type="button"
+          class="app-nav__account-trigger"
+          @click="toggleDropdown('account')"
+        >
+          <i class="mdi mdi-account-box-outline app-nav__account-icon"></i>
+          <span class="app-nav__account-info">
+            <span v-if="expiresIn" class="app-nav__session-timer">
+              До истечения сессии: {{ formattedExpiresIn }}
+            </span>
+            <span class="app-nav__account-name">{{ fullname }}</span>
+          </span>
+        </button>
+
+        <div
+          v-if="openDropdownKey === 'account'"
+          class="app-nav__panel app-nav__panel--account"
+        >
+          <button type="button" class="app-nav__panel-item" @click="logout">
+            сменить пользователя
+          </button>
+        </div>
+      </div>
+
+      <span class="app-nav__trailing-sep" aria-hidden="true"></span>
+
       <button
         type="button"
-        class="app-nav__account-trigger"
-        @click="toggleDropdown('account')"
+        class="app-nav__library"
+        title="Библиотека инструкций"
+        :class="{ 'app-nav__library--active': isLibraryActive }"
+        @click="navigateTo('/InstructionLibrary/')"
       >
-        <i class="mdi mdi-account-box-outline app-nav__account-icon"></i>
-        <span class="app-nav__account-info">
-          <span v-if="expiresIn" class="app-nav__session-timer">
-            До истечения сессии: {{ formattedExpiresIn }}
-          </span>
-          <span class="app-nav__account-name">{{ fullname }}</span>
-        </span>
+        <i
+          class="mdi mdi-book-open-page-variant-outline app-nav__library-icon"
+        ></i>
       </button>
-
-      <div
-        v-if="openDropdownKey === 'account'"
-        class="app-nav__panel app-nav__panel--account"
-      >
-        <button type="button" class="app-nav__panel-item" @click="logout">
-          сменить пользователя
-        </button>
-      </div>
     </div>
   </header>
 </template>
@@ -176,6 +192,10 @@ export default {
 
       this.closeAllDropdowns();
     },
+    /** Переход по пункту выпадающей панели меню. */
+    onPanelItemClick(item) {
+      this.navigateTo(item.route);
+    },
     logout() {
       this.closeAllDropdowns();
       httpServer
@@ -209,6 +229,12 @@ export default {
     },
     activeMenuColor() {
       return this.isJssLocation ? "#90BA87" : "red";
+    },
+    isLibraryActive() {
+      return (
+        this.$route.path === "/InstructionLibrary/" ||
+        this.$route.path.startsWith("/InstructionLibrary")
+      );
     },
     navMenu() {
       const reportsItems = [
@@ -458,10 +484,51 @@ export default {
   background-color: #f0f0f0;
 }
 
+.app-nav__trailing {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.app-nav__trailing-sep {
+  display: block;
+  flex-shrink: 0;
+  width: 1px;
+  height: 28px;
+  background-color: rgba(255, 255, 255, 0.35);
+}
+
 .app-nav__account {
   position: relative;
   flex-shrink: 0;
-  margin-left: auto;
+}
+
+.app-nav__library {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  padding: 6px;
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.app-nav__library:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.app-nav__library--active {
+  color: var(--active-accent, red);
+}
+
+.app-nav__library-icon {
+  font-size: 22px;
 }
 
 .app-nav__account-trigger {

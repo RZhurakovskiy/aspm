@@ -9,7 +9,7 @@ node_modules/
 /dist
 /dist-*
 
-# jsdoc-выхлоп, генерится по `pnpm run docs` — не коммитим (руками написанное — в pc_andon_dev/frontend_docs)
+# jsdoc-выхлоп, генерится по `pnpm run docs`
 /docs
 
 # =============================

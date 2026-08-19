@@ -1686,11 +1686,11 @@ export default {
     },
     openOperatorsInstruction() {
       this.isOperatorsHelpMenuOpen = false;
-      window.open(
-        "/instruction/placing-operators-instruction.pdf",
-        "_blank",
-        "noopener",
-      );
+      this.$router.push("/InstructionLibrary/").catch((err) => {
+        if (err.name !== "NavigationDuplicated") {
+          throw err;
+        }
+      });
     },
     startOperatorsDialogTour() {
       this.isOperatorsHelpMenuOpen = false;

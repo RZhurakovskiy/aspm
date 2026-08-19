@@ -184,6 +184,11 @@ const router = new Router({
       component: () => import("@/views/Andon/PackingInstructions.vue"),
     },
     {
+      path: "/InstructionLibrary",
+      name: "InstructionLibrary",
+      component: () => import("@/views/Andon/InstructionLibrary.vue"),
+    },
+    {
       path: "/LayoutsList/WorkPlaceList/OperatorWorkPlace/DefectsList/:id",
       name: "DefectsList",
       component: () => import("@/views/Andon/DefectsList.vue"),
