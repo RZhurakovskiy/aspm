@@ -21,7 +21,7 @@
 		<template v-if="!loading">
 			<EmptyState v-if="visibleDefects.length === 0" message="Нет данных" />
 
-			<div v-else class="defect-registration-panel__grid">
+			<div class="defect-registration-panel__grid">
 				<button
 					v-for="item in visibleDefects"
 					:key="item.id"
@@ -36,8 +36,8 @@
 
 				<button
 					type="button"
-					class="defect-registration-panel__card"
-					:style="cardStyle"
+					class="defect-registration-panel__card defect-registration-panel__card--toggle"
+					:style="toggleStyle"
 					@click="showSecondLevel = !showSecondLevel"
 				>
 					{{ showSecondLevel ? "НАЗАД" : "ПРОЧЕЕ" }}
@@ -56,9 +56,11 @@
  *
  * Цвета приведены к палитре референса `reference/Рабочее место оператора *.png` (пункт 20
  * плана) — светлый градиент в шапке секции (розовый для Брака, лавандовый для Доработки),
- * такой же светлый тон карточек (включая «ПРОЧЕЕ» — на макете она не отличается от остальных
- * карточек цветом, в отличие от старой версии этого компонента), и отдельный более
- * насыщенный акцент только для кнопки «МАССОВЫЙ ДЕФЕКТ».
+ * такой же светлый тон карточек дефектов. Кнопки «ПРОЧЕЕ» / «НАЗАД» — служебные
+ * (переключение уровня, не фиксация дефекта): чуть более насыщенный пастельный
+ * тон той же секции и тонкая обводка, чтобы не сливаться с карточками и не
+ * выбиваться тёмным нейтральным пятном. Насыщенный акцент секции остаётся у
+ * кнопки «МАССОВЫЙ ДЕФЕКТ».
  *
  * Счётчик на карточке (`countFor`) сознательно НЕ повторяет старую логику
  * `Defects-cards.vue`, где при `!statusNrftOrScrap` показывался `item.nrft`, а при
@@ -82,6 +84,12 @@ const ACCENT_COLORS = {
 const CARD_COLORS = {
 	scrap: { backgroundColor: "#f2d6d6", color: "#2d2d2d" },
 	nrft: { backgroundColor: "#d6dbf2", color: "#2d2d2d" },
+}
+
+/** «ПРОЧЕЕ» / «НАЗАД»: мягче карточек по насыщенности, без тёмного нейтрального */
+const TOGGLE_COLORS = {
+	scrap: { backgroundColor: "#e8c5c5", color: "#2d2d2d", borderColor: "#d4a3a3" },
+	nrft: { backgroundColor: "#c5cbe8", color: "#2d2d2d", borderColor: "#a3aad4" },
 }
 
 const TITLES = {
@@ -159,6 +167,15 @@ export default {
 			return CARD_COLORS[this.defectType]
 		},
 
+		toggleStyle() {
+			const colors = TOGGLE_COLORS[this.defectType]
+			return {
+				backgroundColor: colors.backgroundColor,
+				color: colors.color,
+				borderColor: colors.borderColor,
+			}
+		},
+
 		visibleDefects() {
 			return this.showSecondLevel ? this.catalogNotActive : this.catalogActive
 		},
@@ -234,6 +251,11 @@ export default {
 
 .defect-registration-panel__card:hover {
 	filter: brightness(0.96);
+}
+
+.defect-registration-panel__card--toggle {
+	border: 1.5px solid;
+	box-sizing: border-box;
 }
 
 .defect-registration-panel__card-count {
