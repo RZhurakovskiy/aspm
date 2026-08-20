@@ -755,11 +755,7 @@
                           <span class="text-no-wrap">Норма план, шт/час:</span>
                         </div>
                         <v-text-field
-                          :value="
-                            formatCorrectiveActionNumber(
-                              Number(planProductionRate),
-                            )
-                          "
+                          :value="formatCorrectiveActionNumber(Number(ku))"
                           readonly
                           outlined
                           dense
@@ -770,9 +766,7 @@
                         </div>
                         <v-text-field
                           :value="
-                            formatCorrectiveActionNumber(
-                              cycleTimeSeconds(planProductionRate),
-                            )
+                            formatCorrectiveActionNumber(cycleTimeSeconds(ku))
                           "
                           readonly
                           outlined
@@ -786,7 +780,11 @@
                           <span class="text-no-wrap">Норма факт, шт/час:</span>
                         </div>
                         <v-text-field
-                          :value="formatCorrectiveActionNumber(Number(ku))"
+                          :value="
+                            formatCorrectiveActionNumber(
+                              Number(actualProductionRate),
+                            )
+                          "
                           readonly
                           outlined
                           dense
@@ -797,7 +795,9 @@
                         </div>
                         <v-text-field
                           :value="
-                            formatCorrectiveActionNumber(cycleTimeSeconds(ku))
+                            formatCorrectiveActionNumber(
+                              cycleTimeSeconds(actualProductionRate),
+                            )
                           "
                           readonly
                           outlined
@@ -824,10 +824,7 @@
                           outlined
                           dense
                           hide-details
-                          :class="{
-                            'time-loss-field--ahead':
-                              isCorrectiveActionTimeLossNegative(),
-                          }"
+                          :class="correctiveActionTimeLossFieldClass"
                         ></v-text-field>
                         <div class="text-left mt-2">
                           <span class="text-no-wrap"
@@ -844,10 +841,7 @@
                           outlined
                           dense
                           hide-details
-                          :class="{
-                            'time-loss-field--ahead':
-                              isCorrectiveActionTimeLossNegative(),
-                          }"
+                          :class="correctiveActionTimeLossFieldClass"
                         ></v-text-field>
                       </v-col>
 
@@ -1450,13 +1444,11 @@ export default {
        */
       correctiveActions: [],
       /**
-       * @data {number|null} planProductionRate - план нормы выработки (data.speed) для
-       *   карточки «Потери по времени» - сравнивается с фактом, которым здесь считается
-       *   this.ku (то самое поле «Норма выработки, шт/час»/«Норма факт» в карточке).
-       *   Не путать с ku_budget - это отдельная история, тут своя пара план/факт по
-       *   явному решению пользователя. Только не-Бор, см. fillFormFromData.
+       * @data {number|null} actualProductionRate - «Фактическая норма выработки, шт/ч»
+       *   из таблицы смены (data.speed). В карточке «Потери по времени» это
+       *   «Норма факт». План там - this.ku («Норма выработки, шт/час»). Только не-Бор.
        */
-      planProductionRate: null,
+      actualProductionRate: null,
       /**
        * @data {Array} defects - Массив дефектов
        */
@@ -1862,14 +1854,9 @@ export default {
           };
         }) || [];
 
-      // План нормы выработки для блока «Потери по времени» - только не-Бор (см.
-      // hasCorrectiveActionDiscrepancy: на Боре блок не показывается вообще, потому что
-      // ku/ku_budget там - это % использования оборудования, а не штук в час, сравнивать
-      // с ними «норму выработки» бессмысленно - решение пользователя). Факт в этой
-      // карточке - живое поле this.ku (то же, что «Норма выработки, шт/час» вверху формы),
-      // не отдельная переменная - по явному решению пользователя план/факт здесь заведены
-      // наоборот относительно ku_budget/data.speed, см. комментарий у data.planProductionRate.
-      this.planProductionRate = this.isLocation ? null : data.speed ?? null;
+      // Норма план = this.ku («Норма выработки, шт/час»).
+      // Норма факт = data.speed («Фактическая норма выработки, шт/ч» в таблице).
+      this.actualProductionRate = this.isLocation ? null : data.speed ?? null;
 
       this.correctiveActions =
         data.corrective_actions?.map((ca, index) => ({
@@ -1890,15 +1877,15 @@ export default {
         !this.isLocation &&
         this.correctiveActions.length === 0 &&
         data.ku_budget != null &&
-        this.planProductionRate != null &&
-        Number(data.ku_budget) !== Number(this.planProductionRate)
+        this.actualProductionRate != null &&
+        Number(data.ku_budget) !== Number(this.actualProductionRate)
       ) {
         this.correctiveActions = [
           {
             id: Date.now() + Math.random(),
             areaId: this.getModelInfoLabelObject?.area_id ?? null,
-            normPlan: this.planProductionRate,
-            normFact: data.ku_budget,
+            normPlan: data.ku_budget,
+            normFact: this.actualProductionRate,
             losses: null,
             description: "",
             reason: "",
@@ -1926,7 +1913,7 @@ export default {
     resetFormData() {
       this.downTimes = [];
       this.correctiveActions = [];
-      this.planProductionRate = null;
+      this.actualProductionRate = null;
       this.defects = [];
       this.areas = [];
 
@@ -2069,18 +2056,14 @@ export default {
      * @method correctiveActionTimeLossMinutes
      * @description Потеря по времени, мин - на сколько дольше (или быстрее, если
      *   отрицательное) отработали за рабочее время смены из-за расхождения план/факт
-     *   по норме выработки. План = this.planProductionRate (data.speed), факт = this.ku
-     *   (то самое поле «Норма выработки, шт/час» вверху формы) - живые значения формы, а
-     *   не из отдельно хранимой копии в correctiveActions[0] - пользователь попросил,
-     *   чтобы карточка всегда отражала актуальные план/факт, а не застывший снимок на
-     *   момент открытия диалога. Количество произведённого в этой форме не отслеживается,
-     *   поэтому формула выражена через рабочее время, что математически эквивалентно:
+     *   по норме выработки. План = this.ku («Норма выработки, шт/час»),
+     *   факт = this.actualProductionRate («Фактическая норма выработки, шт/ч»).
      *   потеря = рабочее_время × (1 − норма_факт / норма_план).
      * @returns {number|null}
      */
     correctiveActionTimeLossMinutes() {
-      const plan = Number(this.planProductionRate);
-      const fact = Number(this.ku);
+      const plan = Number(this.ku);
+      const fact = Number(this.actualProductionRate);
       const workTime = Number(this.workingHoursInStream);
       if (!plan || plan <= 0 || !workTime) return null;
       return workTime * (1 - fact / plan);
@@ -2096,21 +2079,9 @@ export default {
      */
     correctiveActionLossPieces() {
       const lossMinutes = this.correctiveActionTimeLossMinutes();
-      const plan = Number(this.planProductionRate);
+      const plan = Number(this.ku);
       if (lossMinutes == null || !plan) return null;
       return (lossMinutes * plan) / 60;
-    },
-
-    /**
-     * @method isCorrectiveActionTimeLossNegative
-     * @description Отрицательная «Потеря по времени» значит факт опередил план (успели
-     *   больше, чем планировали) - не реальная потеря. Подсвечивается зелёным + текст-
-     *   пояснение вместо обычного вида поля, см. вёрстку карточки «Потери по времени».
-     * @returns {boolean}
-     */
-    isCorrectiveActionTimeLossNegative() {
-      const loss = this.correctiveActionTimeLossMinutes();
-      return loss != null && loss < 0;
     },
 
     /**
@@ -2909,8 +2880,8 @@ export default {
 
         corrective_actions: this.correctiveActions.map((action) => ({
           new_id_area: action.areaId,
-          norm_plan: this.planProductionRate,
-          norm_fact: this.ku,
+          norm_plan: this.ku,
+          norm_fact: this.actualProductionRate,
           losses: this.correctiveActionLossPieces(),
           description: action.description,
           reason: action.reason,
@@ -2957,6 +2928,19 @@ export default {
   },
 
   computed: {
+    /**
+     * @computed correctiveActionTimeLossFieldClass
+     * @description Подсветка «Потери в шт.» и «Потеря по времени, мин»:
+     *   > 0 красный, < 0 зелёный, 0 / нет значения - без подсветки.
+     * @returns {Record<string, boolean>}
+     */
+    correctiveActionTimeLossFieldClass() {
+      const loss = this.correctiveActionTimeLossMinutes();
+      if (loss == null || loss === 0) return {};
+      if (loss < 0) return { "time-loss-field--ahead": true };
+      return { "time-loss-field--loss": true };
+    },
+
     /**
      * @computed splitSourceDowntime
      * @description Исходная запись простоя, выбранная для разделения (для отображения времени в диалоге)
@@ -3668,8 +3652,9 @@ export default {
 }
 
 /*
- * Отрицательная «Потеря по времени» (факт опередил план) - подсветка зелёным вместо
- * обычного вида readonly-поля, см. isCorrectiveActionTimeLossNegative.
+ * Подсветка «Потери в шт.» / «Потеря по времени, мин»:
+ *   --ahead (зелёный) - отрицательное (факт опередил план);
+ *   --loss (красный) - положительное (реальная потеря).
  */
 .time-loss-field--ahead ::v-deep .v-input__slot {
   background: rgba(76, 175, 80, 0.1);
@@ -3681,6 +3666,19 @@ export default {
 
 .time-loss-field--ahead ::v-deep input {
   color: #2e7d32;
+  font-weight: 700;
+}
+
+.time-loss-field--loss ::v-deep .v-input__slot {
+  background: rgba(198, 40, 40, 0.1);
+}
+
+.time-loss-field--loss ::v-deep fieldset {
+  border-color: #c62828 !important;
+}
+
+.time-loss-field--loss ::v-deep input {
+  color: #c62828;
   font-weight: 700;
 }
 
