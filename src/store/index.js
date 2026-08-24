@@ -103,6 +103,7 @@ import getDefectsCatalog from "./modules/production-panel/getDefectsCatalog";
 import getDowntimesList from "./modules/production-panel/getDowntimesList";
 import getEquipmentsListStruct from "./modules/production-panel/getEquipmentsListStruct";
 import getModelProductionData from "./modules/production-panel/getModelProductionData";
+import getShiftDowntimeTotals from "./modules/production-panel/getShiftDowntimeTotals";
 import getShiftTimelineData from "./modules/production-panel/getShiftTimelineData";
 import getWorkBatchStatus from "./modules/production-panel/getWorkBatchStatus";
 import getWorkersByPosition from "./modules/production-panel/getWorkersByPosition";
@@ -221,6 +222,7 @@ export default new Vuex.Store({
     cancelMaintProblem,
     addCommentDowntime,
     getProductionPanelAreaTitle,
+    getShiftDowntimeTotals,
     getShiftTimelineData,
     getModelProductionData,
     saveAutoDowntime,

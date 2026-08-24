@@ -235,6 +235,70 @@ class MasterReportService {
 		})
 		return response.data
 	}
+
+	/**
+	 * Недели участка за год — те же строки, что верхний уровень отчёта мастера.
+	 * @param {{areaId: string|number, year: string|number}} payload
+	 * @returns {Promise<Array<Object>>}
+	 */
+	async getWeeks({ areaId, year }) {
+		const response = await this.http.post(
+			'/master_workplace/getShift2Area_week',
+			{
+				area_id: areaId,
+				year: String(year),
+			}
+		)
+		return response.data.week
+	}
+
+	/**
+	 * Дни недели участка — второй уровень отчёта мастера.
+	 * @param {{weekId: string|number, areaId: string|number}} payload
+	 * @returns {Promise<Array<Object>>}
+	 */
+	async getDaysForWeek({ weekId, areaId }) {
+		const response = await this.http.post(
+			'/master_workplace/getShift2Area_day',
+			{
+				id_week: weekId,
+				area_id: areaId,
+			}
+		)
+		return response.data.day
+	}
+
+	/**
+	 * Смены дня участка — ячейки `time_downtime` / `time_downtime_plan`.
+	 * @param {{dayId: string|number, areaId: string|number}} payload
+	 * @returns {Promise<Array<Object>>}
+	 */
+	async getShiftsForDay({ dayId, areaId }) {
+		const response = await this.http.post(
+			'/master_workplace/getShift2Area_shift',
+			{
+				id_day: dayId,
+				area_id: areaId,
+			}
+		)
+		return response.data.shift
+	}
+
+	/**
+	 * Смены дня по календарной дате (если бэкенд принимает `day` вместо `id_day`).
+	 * @param {{date: string, areaId: string|number}} payload
+	 * @returns {Promise<Array<Object>>}
+	 */
+	async getShiftsForDayByDate({ date, areaId }) {
+		const response = await this.http.post(
+			'/master_workplace/getShift2Area_shift',
+			{
+				day: date,
+				area_id: areaId,
+			}
+		)
+		return response.data.shift
+	}
 }
 
 export default MasterReportService

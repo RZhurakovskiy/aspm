@@ -15,6 +15,9 @@
       :area-title="getAreaTitle"
       :shift-data="getShiftData"
       :loading="isLoadingWorkBatchStatus"
+      :planned-downtime="getPlannedDowntime"
+      :unplanned-downtime="getUnplannedDowntime"
+      :downtime-loading="isLoadingShiftDowntimeTotals"
       @open-production-output="isProductionOutputDialogOpen = true"
     />
 
@@ -400,6 +403,11 @@ export default {
       "getFlagAutoDowntime",
       "getStructureId",
     ]),
+    ...mapGetters("getShiftDowntimeTotals", {
+      getPlannedDowntime: "getPlannedDowntime",
+      getUnplannedDowntime: "getUnplannedDowntime",
+      isLoadingShiftDowntimeTotals: "getIsLoading",
+    }),
     ...mapGetters("getShiftTimelineData", ["getShiftTimelineData"]),
     ...mapGetters("getModelProductionData", ["getModelProductionData"]),
     ...mapGetters("maintProblem", ["getStatusShowFields"]),
@@ -561,6 +569,10 @@ export default {
     },
   },
 
+  created() {
+    this.$store.dispatch("getShiftDowntimeTotals/beginFetch");
+  },
+
   mounted() {
     this.loadInitialData();
     this.currentTimeIntervalId = setInterval(() => {
@@ -578,6 +590,7 @@ export default {
     clearInterval(this.shiftTimelineIntervalId);
     clearInterval(this.activityPingIntervalId);
     this.stopDowntimeSoundIndication();
+    this.$store.dispatch("getShiftDowntimeTotals/reset");
   },
 
   watch: {
@@ -594,11 +607,23 @@ export default {
     },
 
     /**
+     * При смене участка (тот же экран, другой :id) сразу перезагружаем данные,
+     * иначе Vuex продолжает держать цифры предыдущего РМ.
+     */
+    areaId(newId, oldId) {
+      if (oldId == null || String(newId) === String(oldId)) {
+        return;
+      }
+      this.loadInitialData();
+    },
+
+    /**
      * Как только смена стала известна (появился её id) и участок поддерживает
      * авто-простои — загружаем таймлайн и запускаем его периодический опрос
      * (перенос watcher'а `getShiftData` из старого `OperatorWorkPlace.vue`)
      */
     getShiftData(shiftData) {
+      this.fetchShiftDowntimeTotals();
       if (shiftData?.id && this.getFlagAutoDowntime != null) {
         this.fetchShiftTimelineData();
         this.setupShiftTimelinePolling();
@@ -638,6 +663,7 @@ export default {
      */
     async loadInitialData() {
       const areaId = this.areaId;
+      this.$store.dispatch("getShiftDowntimeTotals/beginFetch");
       try {
         await Promise.all([
           this.$store.dispatch("getWorkBatchStatus/fetchWorkBatchStatus", {
@@ -653,12 +679,47 @@ export default {
             areaId,
           }),
         ]);
+        await this.fetchShiftDowntimeTotals();
       } catch (error) {
+        this.$store.dispatch("getShiftDowntimeTotals/reset");
         console.error(
           "ProductionPanel: ошибка загрузки исходных данных",
           error,
         );
         this.$toast.error("Ошибка загрузки данных участка");
+      }
+    },
+
+    /**
+     * Загружает итоги плановых/неплановых простоев текущей смены из той же
+     * строки, что колонки отчёта мастера (`getShift2Area_shift`).
+     * @returns {Promise<void>}
+     * @fires getShiftDowntimeTotals/fetchShiftDowntimeTotals
+     * @fires getShiftDowntimeTotals/reset
+     */
+    async fetchShiftDowntimeTotals() {
+      const shiftId = this.getShiftData?.id;
+      const areaId = this.areaId;
+      if (!shiftId || areaId == null || areaId === "") {
+        this.$store.dispatch("getShiftDowntimeTotals/reset");
+        return;
+      }
+      try {
+        await this.$store.dispatch(
+          "getShiftDowntimeTotals/fetchShiftDowntimeTotals",
+          {
+            shiftId,
+            areaId,
+            shiftDate: this.getShiftData?.date,
+            dayId:
+              this.getShiftData?.id_day ??
+              this.getShiftData?.day_id ??
+              this.getShiftData?.idDay ??
+              null,
+          },
+        );
+      } catch (error) {
+        console.error("ProductionPanel: fetchShiftDowntimeTotals", error);
       }
     },
 

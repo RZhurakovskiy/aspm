@@ -44,11 +44,49 @@
           НАРАБОТКА
         </button>
       </div>
+
+      <div
+        class="work-batch-panel__block work-batch-panel__block--downtime work-batch-panel__block--downtime-planned"
+      >
+        <div class="work-batch-panel__label">Плановые простои</div>
+        <div
+          v-if="downtimeLoading"
+          class="work-batch-panel__value work-batch-panel__muted"
+        >
+          Загрузка...
+        </div>
+        <div
+          v-else
+          class="work-batch-panel__value work-batch-panel__value--planned"
+        >
+          {{ formattedPlannedDowntime }}
+        </div>
+      </div>
+
+      <div
+        class="work-batch-panel__block work-batch-panel__block--downtime work-batch-panel__block--downtime-unplanned"
+      >
+        <div class="work-batch-panel__label">Неплановые простои</div>
+        <div
+          v-if="downtimeLoading"
+          class="work-batch-panel__value work-batch-panel__muted"
+        >
+          Загрузка...
+        </div>
+        <div
+          v-else
+          class="work-batch-panel__value work-batch-panel__value--unplanned"
+        >
+          {{ formattedUnplannedDowntime }}
+        </div>
+      </div>
     </div>
   </section>
 </template>
 
 <script>
+import { formatDowntimeMinutes } from "@/general-functions/sumShiftDowntimeTotals";
+
 /**
  * @fileoverview UI-компонент секции «Наработка» экрана `ProductionPanel`. «Глупый» компонент —
  * только пропсы и `$emit`, вся работа с Vuex — в `ProductionPanel.vue`.
@@ -95,6 +133,27 @@ export default {
       type: Boolean,
       default: false,
     },
+    /**
+     * @type {number|null} Сумма плановых простоев смены из таблицы ShiftInterface, мин
+     */
+    plannedDowntime: {
+      type: Number,
+      default: null,
+    },
+    /**
+     * @type {number|null} Сумма неплановых простоев смены из таблицы ShiftInterface, мин
+     */
+    unplannedDowntime: {
+      type: Number,
+      default: null,
+    },
+    /**
+     * @type {boolean} Идёт ли загрузка итогов простоев из таблицы смены
+     */
+    downtimeLoading: {
+      type: Boolean,
+      default: false,
+    },
   },
 
   data() {
@@ -115,6 +174,14 @@ export default {
     formattedDate() {
       if (!this.shiftData?.date) return "";
       return new Date(this.shiftData.date).toLocaleDateString();
+    },
+
+    formattedPlannedDowntime() {
+      return formatDowntimeMinutes(this.plannedDowntime);
+    },
+
+    formattedUnplannedDowntime() {
+      return formatDowntimeMinutes(this.unplannedDowntime);
     },
   },
 
@@ -200,6 +267,21 @@ export default {
   min-width: 220px;
   display: flex;
   align-items: stretch;
+}
+
+.work-batch-panel__block--downtime {
+  flex-basis: 160px;
+  min-width: 160px;
+}
+
+.work-batch-panel__value--planned {
+  color: #6b8f5e;
+  font-size: 16px;
+}
+
+.work-batch-panel__value--unplanned {
+  color: #983221;
+  font-size: 16px;
 }
 
 .work-batch-panel__block--action .pp-button {
