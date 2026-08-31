@@ -11,6 +11,11 @@
       :models="getAllModelListData"
     />
 
+    <PrintLabelsDialog
+      v-model="isPrintLabelsDialogOpen"
+      :models="printLabelsModels"
+    />
+
     <WorkBatchPanel
       :area-title="getAreaTitle"
       :shift-data="getShiftData"
@@ -18,7 +23,10 @@
       :planned-downtime="getPlannedDowntime"
       :unplanned-downtime="getUnplannedDowntime"
       :downtime-loading="isLoadingShiftDowntimeTotals"
+      :has-in-work-model="hasInWorkModel"
       @open-production-output="isProductionOutputDialogOpen = true"
+      @print-standard-tare="openPrintLabels('standard')"
+      @print-non-standard-tare="openPrintLabels('non_standard')"
     />
 
     <DialogProductionOutput v-model="isProductionOutputDialogOpen" />
@@ -145,6 +153,7 @@ import DowntimeCommentDialog from "@/components/production-panel/dialogs/Downtim
 import DowntimeRepairDialog from "@/components/production-panel/dialogs/DowntimeRepairDialog.vue";
 import MassDefectDialog from "@/components/production-panel/dialogs/MassDefectDialog.vue";
 import ModelListDialog from "@/components/production-panel/dialogs/ModelListDialog.vue";
+import PrintLabelsDialog from "@/components/production-panel/dialogs/PrintLabelsDialog.vue";
 import DialogProductionOutput from "@/components/operator-workplace/DialogProductionOutput.vue";
 import DefectRegistrationPanel from "@/components/production-panel/ui-components/DefectRegistrationPanel.vue";
 import DowntimesPanel from "@/components/production-panel/ui-components/DowntimesPanel.vue";
@@ -153,6 +162,7 @@ import ShiftTimeline from "@/components/production-panel/ui-components/ShiftTime
 import WorkBatchPanel from "@/components/production-panel/ui-components/WorkBatchPanel.vue";
 
 import { httpServer } from "@/api/httpClient";
+import { isNonStandardTare } from "@/general-functions/tareLabelCount";
 
 export default {
   components: {
@@ -167,6 +177,7 @@ export default {
     DefectRegistrationPanel,
     MassDefectDialog,
     ModelListDialog,
+    PrintLabelsDialog,
     DialogProductionOutput,
   },
   /**
@@ -281,6 +292,18 @@ export default {
       isModelListDialogOpen: false,
 
       /**
+       * @type {boolean} Открыт ли диалог печати бирок по модели в наработке
+       */
+      isPrintLabelsDialogOpen: false,
+
+      /**
+       * @type {'standard'|'non_standard'|null} Тип тары, по которому отфильтрован список
+       *   моделей в открытом `PrintLabelsDialog` — какая из двух кнопок («Стандартная тара» /
+       *   «Нестандартная тара» в `WorkBatchPanel`) его открыла
+       */
+      printLabelsTareType: null,
+
+      /**
        * @type {boolean} Открыт ли диалог «НАРАБОТКА» (`DialogProductionOutput`) — старт/пауза/
        *   завершение по каждой модели + ввод произведённого количества. Заменяет собой блок
        *   «текущая/следующая модель + начать/завершить наработку + завершённые модели» в
@@ -323,6 +346,27 @@ export default {
      */
     inWorkModelData() {
       return this.getInWorkModelData;
+    },
+
+    /**
+     * @returns {boolean} Есть ли модель в наработке — кнопки печати бирок «Стандартная тара» /
+     *   «Нестандартная тара» в `WorkBatchPanel`
+     */
+    hasInWorkModel() {
+      return this.inWorkModelData.length > 0;
+    },
+
+    /**
+     * Модели в наработке, отфильтрованные по типу тары — для `PrintLabelsDialog`, открытого
+     * одной из двух кнопок в `WorkBatchPanel` (см. `openPrintLabels`/`printLabelsTareType`)
+     * @returns {Array<Object>}
+     */
+    printLabelsModels() {
+      if (!this.printLabelsTareType) return [];
+      const wantNonStandard = this.printLabelsTareType === "non_standard";
+      return this.inWorkModelData.filter(
+        (model) => isNonStandardTare(model) === wantNonStandard,
+      );
     },
 
     /**
@@ -1400,6 +1444,17 @@ export default {
         .catch((error) => {
           console.error("ProductionPanel: logOut", error);
         });
+    },
+
+    /**
+     * Открывает диалог печати бирок, отфильтрованный по типу тары — обработчик кнопок
+     * «Стандартная тара» / «Нестандартная тара» в `WorkBatchPanel`
+     * @param {'standard'|'non_standard'} tareType
+     * @returns {void}
+     */
+    openPrintLabels(tareType) {
+      this.printLabelsTareType = tareType;
+      this.isPrintLabelsDialogOpen = true;
     },
 
     /**

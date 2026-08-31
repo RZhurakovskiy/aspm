@@ -80,6 +80,28 @@
           {{ formattedUnplannedDowntime }}
         </div>
       </div>
+
+      <div class="work-batch-panel__block work-batch-panel__block--action">
+        <button
+          type="button"
+          class="pp-button pp-button--tare"
+          :disabled="!hasInWorkModel"
+          @click="$emit('print-standard-tare')"
+        >
+          СТАНДАРТНАЯ ТАРА
+        </button>
+      </div>
+
+      <div class="work-batch-panel__block work-batch-panel__block--action">
+        <button
+          type="button"
+          class="pp-button pp-button--tare"
+          :disabled="!hasInWorkModel"
+          @click="$emit('print-non-standard-tare')"
+        >
+          НЕСТАНДАРТНАЯ ТАРА
+        </button>
+      </div>
     </div>
   </section>
 </template>
@@ -151,6 +173,11 @@ export default {
      * @type {boolean} Идёт ли загрузка итогов простоев из таблицы смены
      */
     downtimeLoading: {
+      type: Boolean,
+      default: false,
+    },
+    /** @type {boolean} Есть ли модель в наработке — кнопки печати бирок доступны только тогда */
+    hasInWorkModel: {
       type: Boolean,
       default: false,
     },
@@ -390,6 +417,10 @@ export default {
 
 .pp-button--start {
   background: #718896;
+}
+
+.pp-button--tare {
+  background: #a3adde;
 }
 
 /*

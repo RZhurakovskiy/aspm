@@ -234,19 +234,38 @@
 					<div v-if="tabContentLoading" class="text-center pa-4">
 						<v-progress-circular indeterminate color="#2d2d2d" />
 					</div>
-					<div v-else-if="problems_area.length" class="downtime-card__row">
+					<draggable
+						v-else-if="problems_area.length"
+						v-model="problems_area"
+						class="downtime-card__row"
+						handle=".downtime-card__drag-handle"
+						filter=".no-drag"
+						:preventOnFilter="false"
+						:animation="200"
+						ghost-class="downtime-card--ghost"
+						drag-class="downtime-card--drag"
+						@end="onDowntimeTypesReorder"
+					>
 						<v-card
 							class="downtime-card"
 							v-for="(problem, ind) in problems_area"
 							:key="problem.id"
 							color="#FFF"
 						>
-							<div class="downtime-card__title">{{ problem.title }}</div>
+							<div class="downtime-card__head">
+								<v-icon
+									class="downtime-card__drag-handle"
+									title="Переместить"
+								>
+									mdi-drag-vertical
+								</v-icon>
+								<div class="downtime-card__title">{{ problem.title }}</div>
+							</div>
 
 							<div class="downtime-card__row-icon">
 								<v-img
 									width="20"
-									class="cursor-pointer"
+									class="cursor-pointer no-drag"
 									src="../../../public/icon-project/add-settings-icon.svg"
 									@click="
 										openDialogAddOptions(
@@ -261,7 +280,7 @@
 
 								<v-img
 									width="20"
-									class="cursor-pointer"
+									class="cursor-pointer no-drag"
 									src="../../../public/icon-project/music_added.png"
 									@click="addMelody(problem.id, ind, point.id)"
 									title="Прикрепить аудиофайл к типу простоя"
@@ -269,7 +288,7 @@
 								></v-img>
 								<v-img
 									width="20"
-									class="cursor-pointer"
+									class="cursor-pointer no-drag"
 									src="../../../public/icon-project/music_add.png"
 									@click="addMelody(problem.id, ind, point.id)"
 									title="Прикрепить аудиофайл к типу простоя"
@@ -277,14 +296,14 @@
 								></v-img>
 								<v-img
 									width="20"
-									class="cursor-pointer"
+									class="cursor-pointer no-drag"
 									src="../../../public/icon-project/delete-downtime-icon.svg"
 									@click="deleteProblem(problem.id, point.id, index)"
 									title="Удалить тип простоя"
 								></v-img>
 							</div>
 						</v-card>
-					</div>
+					</draggable>
 					<div v-else>
 						<span
 							v-if="problems_area.length == 0"
@@ -551,6 +570,9 @@
 			:users="users"
 			:selectedUsers="selectedUsers"
 			:intervalTime="intervalTime"
+			:typesDownTime="typesDownTime"
+			:skipExternal="skipExternal"
+			:audios="audios"
 			@newIdlePoint="newIdlePoint"
 		/>
 
@@ -662,6 +684,12 @@
 import { httpServer } from "@/api/httpClient"
 import MessageSnackbar from "@/components/general-ui/message-ui/MessageSnackbar.vue"
 import AddButton from "@/components/general-ui/AddButton.vue"
+import {
+	applySavedDowntimeTypeOrder,
+	readSavedDowntimeTypeOrder,
+	writeSavedDowntimeTypeOrder,
+} from "@/general-functions/downtimeTypesOrder"
+import draggable from "vuedraggable"
 
 import DialogAddIdlePoint from "@/components/controlPoints/dialogs/DialogAddIdlePoint.vue"
 import DialogAddMelodySelection from "@/components/controlPoints/dialogs/DialogAddMelodySelection.vue"
@@ -692,6 +720,7 @@ export default {
 		AddButton,
 		DialogAddDefectLevelOne,
 		DialogAddIdlePoint,
+		draggable,
 		DialogEditingStructure,
 		DialogAddMelodySelection,
 		DialogAddOptions,
@@ -1061,7 +1090,10 @@ export default {
 					}
 				)
 				.then(async res => {
-					this.problems_area = res.data
+					this.problems_area = this.sortDowntimeTypes(
+						res.data,
+						this.save_point_id
+					)
 					this.dialogAddOptions = false
 				})
 				.catch(error => {
@@ -1328,7 +1360,7 @@ export default {
 			httpServer
 				.post("/andon/getProblemListByArea", { point_id: id })
 				.then(res => {
-					this.problems_area = res.data
+					this.problems_area = this.sortDowntimeTypes(res.data, id)
 				})
 				.catch(error => console.log(error))
 				.finally(() => {
@@ -1465,6 +1497,7 @@ export default {
 			this.save_id = id
 
 			this.save_index = index
+			this.getSkipExternal()
 		},
 
 		showDefectsOneLevelAddDialog(point_id, index) {
@@ -1639,7 +1672,12 @@ export default {
 
 		// emits компонента DialogAddIdlePoint
 
-		newIdlePoint(reason_downtime_title, selectedUsers, intervalTime) {
+		newIdlePoint(
+			reason_downtime_title,
+			selectedUsers,
+			intervalTime,
+			extras = {}
+		) {
 			httpServer
 				.post(
 					"/andon/newProblemByArea",
@@ -1656,7 +1694,12 @@ export default {
 					}
 				)
 				.then(async () => {
-					this.showProblemListByArea(this.save_id, this.save_index)
+					await this.showProblemListByArea(this.save_id, this.save_index)
+					const created = this.findCreatedDowntimeType(reason_downtime_title)
+					if (created?.id) {
+						await this.applyIdlePointCreateExtras(created.id, extras)
+						await this.showProblemListByArea(this.save_id, this.save_index)
+					}
 
 					this.new_problem_title = ""
 					this.selectedUsers = []
@@ -1671,6 +1714,70 @@ export default {
 					this.textSnackbarMessage = "Ошибка сохранения"
 				})
 			this.dialog1 = false
+		},
+		findCreatedDowntimeType(title) {
+			const matches = (this.problems_area || []).filter(
+				(item) => item.title === title
+			)
+			return matches[matches.length - 1] || null
+		},
+		/**
+		 * Доп. поля с единого экрана создания. Контракт newProblemByArea не меняем —
+		 * остальное вешаем существующими ручками, пока бэкенд не соберёт один payload.
+		 */
+		async applyIdlePointCreateExtras(problemId, extras) {
+			if (!problemId || !extras || typeof extras !== "object") {
+				return
+			}
+			const auth = {
+				headers: { Authorization: "Bearer " + localStorage.jwt },
+			}
+			try {
+				if (extras.classification) {
+					await httpServer.post(
+						"/andon/classification_downtime_edit",
+						{ id: problemId, title: extras.classification },
+						auth
+					)
+				}
+				if (extras.callDuty) {
+					await httpServer.post(
+						"/maitanence/edit_problem_status_maitanence ",
+						{ id: problemId, flag: true },
+						auth
+					)
+					if (extras.dutyId) {
+						await httpServer.post("/maitanence/set_sip_external", {
+							id: problemId,
+							id_sip: extras.dutyId,
+						})
+					}
+				}
+				for (const optionTitle of extras.options || []) {
+					await httpServer.post(
+						"/andon/pr_save",
+						{ operation_id: problemId, title: optionTitle },
+						auth
+					)
+				}
+				if (extras.audioName) {
+					await httpServer.post("/andon/saveMusicAlerts", {
+						operation_id: problemId,
+						melodu: extras.audioName,
+					})
+				}
+			} catch (error) {
+				console.error("ControlPoints: applyIdlePointCreateExtras", error)
+			}
+		},
+		sortDowntimeTypes(items, pointId) {
+			return applySavedDowntimeTypeOrder(
+				items,
+				readSavedDowntimeTypeOrder(pointId)
+			)
+		},
+		onDowntimeTypesReorder() {
+			writeSavedDowntimeTypeOrder(this.activePointId, this.problems_area)
 		},
 
 		// emit события из компонента DialogAddDefect
@@ -1793,7 +1900,10 @@ export default {
 							}
 						)
 						.then(async res => {
-							this.problems_area = res.data
+							this.problems_area = this.sortDowntimeTypes(
+								res.data,
+								this.save_point_id
+							)
 						})
 						.catch(error => {
 							console.log(error)
@@ -2138,6 +2248,20 @@ export default {
 		flex-wrap: wrap;
 	}
 
+	&__head {
+		display: flex;
+		align-items: flex-start;
+		gap: 4px;
+		padding: 12px 12px 0 8px;
+	}
+
+	&__drag-handle {
+		cursor: grab;
+		color: #718896;
+		flex: 0 0 auto;
+		margin-top: 4px;
+	}
+
 	&__title {
 		font-weight: 700;
 		font-size: 14px;
@@ -2145,7 +2269,8 @@ export default {
 		display: flex;
 		align-items: flex-start;
 		text-align: left;
-		padding: 20px;
+		padding: 8px 8px 20px 0;
+		flex: 1;
 	}
 
 	&__row-icon {
@@ -2155,6 +2280,15 @@ export default {
 		margin-left: auto;
 		padding: 10px;
 		align-self: end;
+	}
+
+	&--ghost {
+		opacity: 0.4;
+	}
+
+	&--drag {
+		opacity: 1;
+		box-shadow: 0 8px 18px rgba(45, 45, 45, 0.18);
 	}
 }
 
