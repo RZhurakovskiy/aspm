@@ -684,11 +684,6 @@
 import { httpServer } from "@/api/httpClient"
 import MessageSnackbar from "@/components/general-ui/message-ui/MessageSnackbar.vue"
 import AddButton from "@/components/general-ui/AddButton.vue"
-import {
-	applySavedDowntimeTypeOrder,
-	readSavedDowntimeTypeOrder,
-	writeSavedDowntimeTypeOrder,
-} from "@/general-functions/downtimeTypesOrder"
 import draggable from "vuedraggable"
 
 import DialogAddIdlePoint from "@/components/controlPoints/dialogs/DialogAddIdlePoint.vue"
@@ -1090,10 +1085,7 @@ export default {
 					}
 				)
 				.then(async res => {
-					this.problems_area = this.sortDowntimeTypes(
-						res.data,
-						this.save_point_id
-					)
+					this.problems_area = res.data
 					this.dialogAddOptions = false
 				})
 				.catch(error => {
@@ -1360,7 +1352,7 @@ export default {
 			httpServer
 				.post("/andon/getProblemListByArea", { point_id: id })
 				.then(res => {
-					this.problems_area = this.sortDowntimeTypes(res.data, id)
+					this.problems_area = res.data
 				})
 				.catch(error => console.log(error))
 				.finally(() => {
@@ -1770,14 +1762,23 @@ export default {
 				console.error("ControlPoints: applyIdlePointCreateExtras", error)
 			}
 		},
-		sortDowntimeTypes(items, pointId) {
-			return applySavedDowntimeTypeOrder(
-				items,
-				readSavedDowntimeTypeOrder(pointId)
-			)
-		},
-		onDowntimeTypesReorder() {
-			writeSavedDowntimeTypeOrder(this.activePointId, this.problems_area)
+		async onDowntimeTypesReorder(evt) {
+			const moved = this.problems_area[evt.newIndex]
+			try {
+				await httpServer.post("/andon/moveProblem", {
+					id: moved.id,
+					position: evt.newIndex,
+				})
+				this.showSnackbar = true
+				this.backgroundSnackbarMessage = "success"
+				this.textSnackbarMessage = "Порядок типов простоя сохранён"
+			} catch (e) {
+				console.log(e)
+				this.showSnackbar = true
+				this.backgroundSnackbarMessage = "error"
+				this.textSnackbarMessage = "Не удалось сохранить порядок, список восстановлен"
+				this.showProblemListByArea(this.activePointId, this.save_index)
+			}
 		},
 
 		// emit события из компонента DialogAddDefect
@@ -1900,10 +1901,7 @@ export default {
 							}
 						)
 						.then(async res => {
-							this.problems_area = this.sortDowntimeTypes(
-								res.data,
-								this.save_point_id
-							)
+							this.problems_area = res.data
 						})
 						.catch(error => {
 							console.log(error)
