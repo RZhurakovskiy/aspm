@@ -883,6 +883,14 @@ export default {
       type: Boolean,
       required: true,
     },
+    /**
+     * @prop {Number|String} shiftId - ID смены (fallback на $route.params.id
+     * для обратной совместимости с прямым роутом ShiftInterface)
+     */
+    shiftId: {
+      type: [String, Number],
+      default: null,
+    },
   },
 
   beforeDestroy() {
@@ -1485,7 +1493,7 @@ export default {
      */
     async saveModelData() {
       const payload = {
-        id_shift: this.$route.params.id,
+        id_shift: this.shiftId || this.$route.params.id,
         model: this.model,
         article: this.article,
         Series_Development: this.isLocation
@@ -1621,7 +1629,7 @@ export default {
     selectTypeOfModel(value) {
       if (this.getModelInfoLabelObject.flag_two_way === true) {
         this.$store.dispatch("getRelatedModelNew/fetchRelatedModel", {
-          shiftId: this.$route.params.id,
+          shiftId: this.shiftId || this.$route.params.id,
           seriesDevelopment: value,
         });
       }
@@ -1659,6 +1667,14 @@ export default {
       if (isOpen) {
         try {
           this.setDefaultValues();
+
+          // Сброс "хвоста" от предыдущего открытия: диалог не пересоздаётся между
+          // открытиями (v-if только внутри BaseDialog), поэтому старый searchArticle
+          // остаётся в data. Для JSS (:no-filter="false") Vuetify фильтрует
+          // articleSuggestions локально по этому значению — если его не сбросить,
+          // свежезагруженный список молча схлопывается до пустого, потому что не
+          // совпадает со старым текстом поиска.
+          this.searchArticle = null;
 
           this.$nextTick(() => {
             if (!this.isLocation) {
@@ -1699,6 +1715,10 @@ export default {
      * @description Поиск артиклей при изменении значения поиска
      */
     async searchArticle(value) {
+      if (!this.isLocation) {
+        return;
+      }
+
       if (value && value.length >= 7) {
         try {
           const suggestions = await this.$store.dispatch(

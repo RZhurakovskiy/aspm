@@ -1569,6 +1569,14 @@ export default {
 				try {
 					this.setDefaultValues()
 
+					// Сброс "хвоста" от предыдущего открытия: диалог не пересоздаётся между
+					// открытиями (v-if только внутри BaseDialog), поэтому старый searchArticle
+					// остаётся в data. Для JSS (:no-filter="false") Vuetify фильтрует
+					// articleSuggestions локально по этому значению — если его не сбросить,
+					// свежезагруженный список молча схлопывается до пустого, потому что не
+					// совпадает со старым текстом поиска.
+					this.searchArticle = null
+
 					this.$nextTick(() => {
 						if (!this.isLocation) {
 							this.getModelsByArticle()
@@ -1608,6 +1616,10 @@ export default {
 		 * @description Поиск артиклей при изменении значения поиска
 		 */
 		async searchArticle(value) {
+			if (!this.isLocation) {
+				return
+			}
+
 			if (value && value.length >= 7) {
 				try {
 					const suggestions = await this.$store.dispatch(

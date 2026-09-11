@@ -971,7 +971,11 @@
       </template>
     </BaseDialog>
 
-    <div v-if="isShiftDetailsDialogOpen" class="shift-details-panel">
+    <div
+      v-if="isShiftDetailsDialogOpen"
+      class="shift-details-panel"
+      :style="{ zIndex: shiftDetailsPanelZIndex }"
+    >
       <div class="shift-details-panel__surface">
         <div class="shift-details-panel__header">
           <div class="shift-details-card__title-wrap">
@@ -1052,6 +1056,7 @@ import CalendarLine from "@/components/CalendarLine.vue";
 import CustomCalendar from "@/components/CustomCalendar.vue";
 import EmptyState from "@/components/general-ui/EmptyState.vue";
 import ShiftInterface from "@/views/Andon/ShiftInterface.vue";
+import { getNextOverlayZIndex } from "@/utils/overlayZIndex";
 
 import {
   accentBackground,
@@ -1094,6 +1099,7 @@ export default {
       isShiftDetailsDialogOpen: false,
       selectedShiftDetailsId: null,
       selectedShiftDetailsTitle: "",
+      shiftDetailsPanelZIndex: null,
 
       isGroupShiftDialogOpen: false,
       groupShiftRows: [],
@@ -1436,7 +1442,13 @@ export default {
       deep: true,
     },
     isShiftDetailsDialogOpen(value) {
-      if (!value) {
+      if (value) {
+        // Панель может открываться как напрямую, так и из уже открытого
+        // диалога «Расстановка операторов» (BaseDialog) — динамический
+        // z-index гарантирует, что она окажется поверх того, что уже
+        // открыто, вне зависимости от порядка.
+        this.shiftDetailsPanelZIndex = getNextOverlayZIndex();
+      } else {
         this.selectedShiftDetailsId = null;
         this.selectedShiftDetailsTitle = "";
       }
@@ -3064,7 +3076,12 @@ export default {
 .shift-details-panel {
   position: fixed;
   inset: 0;
-  z-index: 20010;
+  /* Реальный z-index выставляется инлайн-стилем через shiftDetailsPanelZIndex
+     (см. <script>) — эта панель может открываться и напрямую, и из уже
+     открытого диалога «Расстановка операторов» (BaseDialog), так что
+     статичное значение не может гарантированно быть выше или ниже него.
+     Значение ниже - просто safety-дефолт. */
+  z-index: 20000;
   display: flex;
   pointer-events: none;
 }

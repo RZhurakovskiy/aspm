@@ -7,6 +7,7 @@
       role="dialog"
       aria-modal="true"
       tabindex="-1"
+      :style="{ zIndex: dynamicZIndex }"
       @keydown.esc="close"
     >
       <div
@@ -72,8 +73,22 @@
 </template>
 
 <script>
+import { getNextOverlayZIndex } from "@/utils/overlayZIndex";
+
 export default {
   name: "BaseDialog",
+
+  data() {
+    return {
+      // Ниже статичного дефолта из CSS, пока диалог не открылся ни разу -
+      // реальное значение выше всех остальных открытых оверлеев выставляется
+      // при открытии (см. watch.value/mounted), т.к. эти оверлеи (в т.ч.
+      // .shift-details-panel в WorkPlaceList.vue) могут открываться друг из
+      // друга в любом порядке, и какой из них должен быть выше - зависит от
+      // того, что открыли позже, а не от типа компонента.
+      dynamicZIndex: null,
+    };
+  },
 
   props: {
     value: {
@@ -134,6 +149,8 @@ export default {
   watch: {
     value(newVal) {
       if (newVal) {
+        this.dynamicZIndex = getNextOverlayZIndex();
+
         this.$nextTick(() => {
           if (this.$refs.dialog) {
             this.$refs.dialog.focus();
@@ -149,6 +166,8 @@ export default {
 
   mounted() {
     if (this.value) {
+      this.dynamicZIndex = getNextOverlayZIndex();
+
       this.$nextTick(() => {
         if (this.$refs.dialog) {
           this.$refs.dialog.focus();
@@ -209,6 +228,12 @@ export default {
   left: 0;
   width: 100vw;
   height: 100vh;
+  /* Фактический z-index выставляется инлайн-стилем через dynamicZIndex
+     (см. <script>) - растёт с каждым новым открытым оверлеем, поэтому
+     последний открытый диалог всегда оказывается сверху, независимо от
+     порядка вложенности относительно .shift-details-panel и других BaseDialog.
+     Значение ниже - просто safety-дефолт на случай, если стиль ещё не успел
+     примениться. */
   z-index: 20000;
   display: flex;
   align-items: center;

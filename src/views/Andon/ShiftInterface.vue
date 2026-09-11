@@ -34,6 +34,7 @@
 		<DialogAddNewModel
 			:is-show-dialog-new-model.sync="isShowDialogNewModel"
 			:store-namespace="storeNamespace"
+			:shift-id="resolvedShiftId"
 			@saveModelData="saveModelData"
 		/>
 
