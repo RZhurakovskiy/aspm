@@ -249,12 +249,13 @@
 
           <v-row v-for="(value, index) in downTimes" :key="value.id" dense>
             <v-col cols="12">
-              <v-card outlined class="mb-4" elevation="2">
+              <v-card outlined class="mb-4 field-card">
                 <v-card-text class="pa-4">
-                  <div class="d-flex justify-space-between align-center mb-4">
-                    <span class="font-weight-bold text-caption"
-                      >Простой {{ index + 1 }}</span
-                    >
+                  <div class="field-card__header">
+                    <div class="field-card__title">
+                      <span class="field-card__index">{{ index + 1 }}</span>
+                      <span>Простой</span>
+                    </div>
                     <div class="d-flex align-center" style="gap: 4px">
                       <v-menu
                         v-if="canMergeWithAny(index)"
@@ -315,194 +316,187 @@
                     </div>
                   </div>
 
-                  <div class="horizontal-scroll-container">
-                    <v-row
-                      dense
-                      class="flex-nowrap"
-                      style="min-width: fit-content"
+                  <div class="field-grid">
+                    <div class="field-grid__item">
+                      <div class="text-left">
+                        <span class="text-no-wrap">Участок:</span>
+                      </div>
+                      <v-autocomplete
+                        :items="areasData"
+                        item-text="area_title"
+                        item-value="area_title"
+                        v-model="value.area"
+                        outlined
+                        dense
+                        hide-details
+                      ></v-autocomplete>
+                    </div>
+
+                    <div class="field-grid__item">
+                      <div class="text-left">
+                        <span class="text-no-wrap">Вид простоя:</span>
+                      </div>
+                      <v-autocomplete
+                        :items="downtimeTypes"
+                        item-text="title"
+                        item-value="value"
+                        v-model="value.typeDownTime"
+                        outlined
+                        dense
+                        hide-details
+                      ></v-autocomplete>
+                    </div>
+
+                    <div class="field-grid__item">
+                      <div class="text-left">
+                        <span class="text-no-wrap">Время простоя, мин.:</span>
+                      </div>
+                      <v-text-field
+                        v-model="value.timeDownTime"
+                        type="number"
+                        :disabled="value.statusAuto"
+                        outlined
+                        dense
+                        hide-details
+                      ></v-text-field>
+                    </div>
+
+                    <div v-if="!isLocation" class="field-grid__item">
+                      <div class="text-left">
+                        <span class="text-no-wrap">Начало простоя:</span>
+                      </div>
+                      <v-text-field
+                        v-model="value.time_start"
+                        type="time"
+                        :disabled="value.statusAuto"
+                        outlined
+                        dense
+                        hide-details
+                      ></v-text-field>
+                    </div>
+
+                    <div v-if="!isLocation" class="field-grid__item">
+                      <div class="text-left">
+                        <span class="text-no-wrap">Окончание простоя:</span>
+                      </div>
+                      <v-text-field
+                        v-model="value.time_end"
+                        type="time"
+                        :disabled="value.statusAuto"
+                        outlined
+                        dense
+                        hide-details
+                      ></v-text-field>
+                    </div>
+
+                    <div class="field-grid__item">
+                      <div class="text-left">
+                        <span class="text-no-wrap">Потери в шт.:</span>
+                      </div>
+                      <v-text-field
+                        v-model="value.losses"
+                        type="number"
+                        outlined
+                        dense
+                        hide-details
+                      ></v-text-field>
+                    </div>
+
+                    <div
+                      v-if="getModelInfoLabelObject.flag_18_way"
+                      class="field-grid__item"
                     >
-                      <v-col cols="2" class="flex-col-min">
-                        <div class="text-left">
-                          <span class="text-no-wrap">Участок:</span>
-                        </div>
-                        <v-autocomplete
-                          :items="areasData"
-                          item-text="area_title"
-                          item-value="area_title"
-                          v-model="value.area"
-                          outlined
-                          dense
-                          hide-details
-                        ></v-autocomplete>
-                      </v-col>
+                      <div class="text-left">
+                        <span class="text-no-wrap">Модели:</span>
+                      </div>
+                      <v-autocomplete
+                        :items="getRelatedModelData"
+                        item-text="model"
+                        item-value="id"
+                        v-model="value.relatedModel"
+                        outlined
+                        dense
+                        hide-details
+                      ></v-autocomplete>
+                    </div>
 
-                      <v-col cols="2" class="flex-col-min">
-                        <div class="text-left">
-                          <span class="text-no-wrap">Вид простоя:</span>
-                        </div>
-                        <v-autocomplete
-                          :items="downtimeTypes"
-                          item-text="title"
-                          item-value="value"
-                          v-model="value.typeDownTime"
-                          outlined
-                          dense
-                          hide-details
-                        ></v-autocomplete>
-                      </v-col>
+                    <div class="field-grid__item">
+                      <div class="text-left field-label-with-help">
+                        <span class="text-no-wrap">Описание:</span>
+                        <v-tooltip v-if="isLocation" bottom max-width="360">
+                          <template v-slot:activator="{ on, attrs }">
+                            <v-icon
+                              v-bind="attrs"
+                              small
+                              class="field-help-icon"
+                              color="#8a94a6"
+                              v-on="on"
+                            >
+                              mdi-information-outline
+                            </v-icon>
+                          </template>
+                          <span>{{ downtimeFieldHints.description }}</span>
+                        </v-tooltip>
+                      </div>
+                      <v-text-field
+                        v-model="value.description"
+                        outlined
+                        dense
+                        hide-details
+                      ></v-text-field>
+                    </div>
 
-                      <v-col cols="2" class="flex-col-min">
-                        <div class="text-left">
-                          <span class="text-no-wrap">Время простоя, мин.:</span>
-                        </div>
-                        <v-text-field
-                          v-model="value.timeDownTime"
-                          type="number"
-                          :disabled="value.statusAuto"
-                          outlined
-                          dense
-                          hide-details
-                        ></v-text-field>
-                      </v-col>
+                    <div class="field-grid__item">
+                      <div class="text-left field-label-with-help">
+                        <span class="text-no-wrap">Корневая причина:</span>
+                        <v-tooltip v-if="isLocation" bottom max-width="360">
+                          <template v-slot:activator="{ on, attrs }">
+                            <v-icon
+                              v-bind="attrs"
+                              small
+                              class="field-help-icon"
+                              color="#8a94a6"
+                              v-on="on"
+                            >
+                              mdi-information-outline
+                            </v-icon>
+                          </template>
+                          <span>{{ downtimeFieldHints.rootCause }}</span>
+                        </v-tooltip>
+                      </div>
+                      <v-text-field
+                        v-model="value.rootCause"
+                        outlined
+                        dense
+                        hide-details
+                      ></v-text-field>
+                    </div>
 
-                      <v-col v-if="!isLocation" cols="2" class="flex-col-min">
-                        <div class="text-left">
-                          <span class="text-no-wrap">Начало простоя:</span>
-                        </div>
-                        <v-text-field
-                          v-model="value.time_start"
-                          type="time"
-                          :disabled="value.statusAuto"
-                          outlined
-                          dense
-                          hide-details
-                        ></v-text-field>
-                      </v-col>
-
-                      <v-col v-if="!isLocation" cols="2" class="flex-col-min">
-                        <div class="text-left">
-                          <span class="text-no-wrap">Окончание простоя:</span>
-                        </div>
-                        <v-text-field
-                          v-model="value.time_end"
-                          type="time"
-                          :disabled="value.statusAuto"
-                          outlined
-                          dense
-                          hide-details
-                        ></v-text-field>
-                      </v-col>
-
-                      <v-col cols="2" class="flex-col-min">
-                        <div class="text-left">
-                          <span class="text-no-wrap">Потери в шт.:</span>
-                        </div>
-                        <v-text-field
-                          v-model="value.losses"
-                          type="number"
-                          outlined
-                          dense
-                          hide-details
-                        ></v-text-field>
-                      </v-col>
-
-                      <v-col
-                        v-if="getModelInfoLabelObject.flag_18_way"
-                        cols="2"
-                        class="flex-col-min"
-                      >
-                        <div class="text-left">
-                          <span class="text-no-wrap">Модели:</span>
-                        </div>
-                        <v-autocomplete
-                          :items="getRelatedModelData"
-                          item-text="model"
-                          item-value="id"
-                          v-model="value.relatedModel"
-                          outlined
-                          dense
-                          hide-details
-                        ></v-autocomplete>
-                      </v-col>
-
-                      <v-col cols="2" class="flex-col-min">
-                        <div class="text-left field-label-with-help">
-                          <span class="text-no-wrap">Описание:</span>
-                          <v-tooltip v-if="isLocation" bottom max-width="360">
-                            <template v-slot:activator="{ on, attrs }">
-                              <v-icon
-                                v-bind="attrs"
-                                small
-                                class="field-help-icon"
-                                color="#8a94a6"
-                                v-on="on"
-                              >
-                                mdi-information-outline
-                              </v-icon>
-                            </template>
-                            <span>{{ downtimeFieldHints.description }}</span>
-                          </v-tooltip>
-                        </div>
-                        <v-text-field
-                          v-model="value.description"
-                          outlined
-                          dense
-                          hide-details
-                        ></v-text-field>
-                      </v-col>
-
-                      <v-col cols="2" class="flex-col-min">
-                        <div class="text-left field-label-with-help">
-                          <span class="text-no-wrap">Корневая причина:</span>
-                          <v-tooltip v-if="isLocation" bottom max-width="360">
-                            <template v-slot:activator="{ on, attrs }">
-                              <v-icon
-                                v-bind="attrs"
-                                small
-                                class="field-help-icon"
-                                color="#8a94a6"
-                                v-on="on"
-                              >
-                                mdi-information-outline
-                              </v-icon>
-                            </template>
-                            <span>{{ downtimeFieldHints.rootCause }}</span>
-                          </v-tooltip>
-                        </div>
-                        <v-text-field
-                          v-model="value.rootCause"
-                          outlined
-                          dense
-                          hide-details
-                        ></v-text-field>
-                      </v-col>
-
-                      <v-col cols="2" class="flex-col-min">
-                        <div class="text-left field-label-with-help">
-                          <span class="text-no-wrap">Действия:</span>
-                          <v-tooltip v-if="isLocation" bottom max-width="360">
-                            <template v-slot:activator="{ on, attrs }">
-                              <v-icon
-                                v-bind="attrs"
-                                small
-                                class="field-help-icon"
-                                color="#8a94a6"
-                                v-on="on"
-                              >
-                                mdi-information-outline
-                              </v-icon>
-                            </template>
-                            <span>{{ downtimeFieldHints.actions }}</span>
-                          </v-tooltip>
-                        </div>
-                        <v-text-field
-                          v-model="value.measuresTaken"
-                          outlined
-                          dense
-                          hide-details
-                        ></v-text-field>
-                      </v-col>
-                    </v-row>
+                    <div class="field-grid__item">
+                      <div class="text-left field-label-with-help">
+                        <span class="text-no-wrap">Действия:</span>
+                        <v-tooltip v-if="isLocation" bottom max-width="360">
+                          <template v-slot:activator="{ on, attrs }">
+                            <v-icon
+                              v-bind="attrs"
+                              small
+                              class="field-help-icon"
+                              color="#8a94a6"
+                              v-on="on"
+                            >
+                              mdi-information-outline
+                            </v-icon>
+                          </template>
+                          <span>{{ downtimeFieldHints.actions }}</span>
+                        </v-tooltip>
+                      </div>
+                      <v-text-field
+                        v-model="value.measuresTaken"
+                        outlined
+                        dense
+                        hide-details
+                      ></v-text-field>
+                    </div>
                   </div>
                 </v-card-text>
               </v-card>
@@ -539,12 +533,13 @@
           </div>
           <v-row v-for="(value, index) in defects" :key="value.id" dense>
             <v-col cols="12">
-              <v-card outlined class="mb-4" elevation="2">
+              <v-card outlined class="mb-4 field-card">
                 <v-card-text class="pa-4">
-                  <div class="d-flex justify-space-between align-center mb-4">
-                    <span class="font-weight-bold text-caption"
-                      >Дефект {{ index + 1 }}</span
-                    >
+                  <div class="field-card__header">
+                    <div class="field-card__title">
+                      <span class="field-card__index">{{ index + 1 }}</span>
+                      <span>Дефект</span>
+                    </div>
                     <v-btn
                       text
                       small
@@ -556,152 +551,146 @@
                     </v-btn>
                   </div>
 
-                  <div class="horizontal-scroll-container">
-                    <v-row
-                      dense
-                      class="flex-nowrap"
-                      style="min-width: fit-content"
-                    >
-                      <v-col cols="2" class="flex-col-min">
-                        <div class="text-left">
-                          <span class="text-no-wrap">Дефект 1-го уровня:</span>
-                        </div>
-                        <v-autocomplete
-                          :items="getDefectsFirstLevel"
-                          item-text="title"
-                          item-value="id"
-                          v-model="value.defectFirstLevel"
-                          @change="onDefectFirstLevelChange(value, $event)"
-                          outlined
-                          dense
-                          clearable
-                        />
-                      </v-col>
-                      <v-col cols="2" class="flex-col-min">
-                        <div class="text-left">
-                          <span class="text-no-wrap">Дефект 2-го уровня:</span>
-                        </div>
-                        <v-autocomplete
-                          :key="value.defectFirstLevel"
-                          :items="
-                            value.defectFirstLevel != null
-                              ? getAllDefectsSecondLevelFlat.filter(
-                                  (d) => d.id_1lvl === value.defectFirstLevel,
-                                )
-                              : getAllDefectsSecondLevelFlat
-                          "
-                          item-text="title"
-                          item-value="id"
-                          v-model="value.defectSecondLevel"
-                          @change="onDefectSecondLevelChange(value, $event)"
-                          outlined
-                          dense
-                          clearable
-                        />
-                      </v-col>
-                      <v-col cols="2" class="flex-col-min">
-                        <div class="text-left">
-                          <span class="text-no-wrap">Участок:</span>
-                        </div>
-                        <v-autocomplete
-                          :items="areasData"
-                          item-text="area_title"
-                          item-value="id"
-                          v-model="value.areaId"
-                          outlined
-                          dense
-                          hide-details
-                        />
-                      </v-col>
-                      <v-col cols="1" class="flex-col-min">
-                        <div class="text-left">
-                          <span class="text-no-wrap">Потери в шт:</span>
-                        </div>
-                        <v-text-field
-                          v-model="value.quantity"
-                          type="number"
-                          outlined
-                          dense
-                        />
-                      </v-col>
-                      <v-col cols="1" class="flex-col-min">
-                        <div class="text-left">
-                          <span>{{ isLocation ? "НП" : "Ремонт" }}/Брак:</span>
-                        </div>
-                        <v-autocomplete
-                          :items="isNpOrScrap"
-                          item-text="value"
-                          item-value="value"
-                          v-model="value.nrftOrScrap"
-                          outlined
-                          dense
-                        />
-                      </v-col>
-                      <v-col cols="2" class="flex-col-min">
-                        <div class="text-left field-label-with-help">
-                          <span class="text-no-wrap">Описание:</span>
-                          <v-tooltip v-if="isLocation" bottom max-width="360">
-                            <template v-slot:activator="{ on, attrs }">
-                              <v-icon
-                                v-bind="attrs"
-                                small
-                                class="field-help-icon"
-                                color="#8a94a6"
-                                v-on="on"
-                              >
-                                mdi-information-outline
-                              </v-icon>
-                            </template>
-                            <span>{{ fieldHints.description }}</span>
-                          </v-tooltip>
-                        </div>
-                        <v-text-field
-                          v-model="value.description"
-                          outlined
-                          dense
-                        />
-                      </v-col>
-                      <v-col cols="2" class="flex-col-min">
-                        <div class="text-left field-label-with-help">
-                          <span class="text-no-wrap">Корневая причина:</span>
-                          <v-tooltip v-if="isLocation" bottom max-width="360">
-                            <template v-slot:activator="{ on, attrs }">
-                              <v-icon
-                                v-bind="attrs"
-                                small
-                                class="field-help-icon"
-                                color="#8a94a6"
-                                v-on="on"
-                              >
-                                mdi-information-outline
-                              </v-icon>
-                            </template>
-                            <span>{{ fieldHints.rootCause }}</span>
-                          </v-tooltip>
-                        </div>
-                        <v-text-field v-model="value.root" outlined dense />
-                      </v-col>
-                      <v-col cols="2" class="flex-col-min">
-                        <div class="text-left field-label-with-help">
-                          <span class="text-no-wrap">Действия:</span>
-                          <v-tooltip v-if="isLocation" bottom max-width="360">
-                            <template v-slot:activator="{ on, attrs }">
-                              <v-icon
-                                v-bind="attrs"
-                                small
-                                class="field-help-icon"
-                                color="#8a94a6"
-                                v-on="on"
-                              >
-                                mdi-information-outline
-                              </v-icon>
-                            </template>
-                            <span>{{ fieldHints.actions }}</span>
-                          </v-tooltip>
-                        </div>
-                        <v-text-field v-model="value.measures" outlined dense />
-                      </v-col>
-                    </v-row>
+                  <div class="field-grid">
+                    <div class="field-grid__item">
+                      <div class="text-left">
+                        <span class="text-no-wrap">Дефект 1-го уровня:</span>
+                      </div>
+                      <v-autocomplete
+                        :items="getDefectsFirstLevel"
+                        item-text="title"
+                        item-value="id"
+                        v-model="value.defectFirstLevel"
+                        @change="onDefectFirstLevelChange(value, $event)"
+                        outlined
+                        dense
+                        clearable
+                      />
+                    </div>
+                    <div class="field-grid__item">
+                      <div class="text-left">
+                        <span class="text-no-wrap">Дефект 2-го уровня:</span>
+                      </div>
+                      <v-autocomplete
+                        :key="value.defectFirstLevel"
+                        :items="
+                          value.defectFirstLevel != null
+                            ? getAllDefectsSecondLevelFlat.filter(
+                                (d) => d.id_1lvl === value.defectFirstLevel,
+                              )
+                            : getAllDefectsSecondLevelFlat
+                        "
+                        item-text="title"
+                        item-value="id"
+                        v-model="value.defectSecondLevel"
+                        @change="onDefectSecondLevelChange(value, $event)"
+                        outlined
+                        dense
+                        clearable
+                      />
+                    </div>
+                    <div class="field-grid__item">
+                      <div class="text-left">
+                        <span class="text-no-wrap">Участок:</span>
+                      </div>
+                      <v-autocomplete
+                        :items="areasData"
+                        item-text="area_title"
+                        item-value="id"
+                        v-model="value.areaId"
+                        outlined
+                        dense
+                        hide-details
+                      />
+                    </div>
+                    <div class="field-grid__item">
+                      <div class="text-left">
+                        <span class="text-no-wrap">Потери в шт:</span>
+                      </div>
+                      <v-text-field
+                        v-model="value.quantity"
+                        type="number"
+                        outlined
+                        dense
+                      />
+                    </div>
+                    <div class="field-grid__item">
+                      <div class="text-left">
+                        <span>{{ isLocation ? "НП" : "Ремонт" }}/Брак:</span>
+                      </div>
+                      <v-autocomplete
+                        :items="isNpOrScrap"
+                        item-text="value"
+                        item-value="value"
+                        v-model="value.nrftOrScrap"
+                        outlined
+                        dense
+                      />
+                    </div>
+                    <div class="field-grid__item">
+                      <div class="text-left field-label-with-help">
+                        <span class="text-no-wrap">Описание:</span>
+                        <v-tooltip v-if="isLocation" bottom max-width="360">
+                          <template v-slot:activator="{ on, attrs }">
+                            <v-icon
+                              v-bind="attrs"
+                              small
+                              class="field-help-icon"
+                              color="#8a94a6"
+                              v-on="on"
+                            >
+                              mdi-information-outline
+                            </v-icon>
+                          </template>
+                          <span>{{ fieldHints.description }}</span>
+                        </v-tooltip>
+                      </div>
+                      <v-text-field
+                        v-model="value.description"
+                        outlined
+                        dense
+                      />
+                    </div>
+                    <div class="field-grid__item">
+                      <div class="text-left field-label-with-help">
+                        <span class="text-no-wrap">Корневая причина:</span>
+                        <v-tooltip v-if="isLocation" bottom max-width="360">
+                          <template v-slot:activator="{ on, attrs }">
+                            <v-icon
+                              v-bind="attrs"
+                              small
+                              class="field-help-icon"
+                              color="#8a94a6"
+                              v-on="on"
+                            >
+                              mdi-information-outline
+                            </v-icon>
+                          </template>
+                          <span>{{ fieldHints.rootCause }}</span>
+                        </v-tooltip>
+                      </div>
+                      <v-text-field v-model="value.root" outlined dense />
+                    </div>
+                    <div class="field-grid__item">
+                      <div class="text-left field-label-with-help">
+                        <span class="text-no-wrap">Действия:</span>
+                        <v-tooltip v-if="isLocation" bottom max-width="360">
+                          <template v-slot:activator="{ on, attrs }">
+                            <v-icon
+                              v-bind="attrs"
+                              small
+                              class="field-help-icon"
+                              color="#8a94a6"
+                              v-on="on"
+                            >
+                              mdi-information-outline
+                            </v-icon>
+                          </template>
+                          <span>{{ fieldHints.actions }}</span>
+                        </v-tooltip>
+                      </div>
+                      <v-text-field v-model="value.measures" outlined dense />
+                    </div>
                   </div>
                 </v-card-text>
               </v-card>
@@ -721,166 +710,156 @@
 
           <v-row v-if="hasCorrectiveActionDiscrepancy" dense>
             <v-col cols="12">
-              <v-card outlined class="mb-4" elevation="2">
+              <v-card outlined class="mb-4 field-card">
                 <v-card-text class="pa-4">
-                  <div class="d-flex justify-space-between align-center mb-4">
-                    <span class="font-weight-bold text-caption"
-                      >Потери по времени</span
-                    >
+                  <div class="field-card__header">
+                    <div class="field-card__title">
+                      <span>Потери по времени</span>
+                    </div>
                   </div>
 
-                  <div class="horizontal-scroll-container">
-                    <v-row
-                      dense
-                      class="flex-nowrap"
-                      style="min-width: fit-content"
-                    >
-                      <v-col cols="2" class="flex-col-min">
-                        <div class="text-left">
-                          <span class="text-no-wrap">Участок:</span>
-                        </div>
-                        <v-autocomplete
-                          :items="areasData"
-                          item-text="area_title"
-                          item-value="id"
-                          v-model="correctiveActions[0].areaId"
-                          outlined
-                          dense
-                          hide-details
-                        ></v-autocomplete>
-                      </v-col>
+                  <div class="field-grid">
+                    <div class="field-grid__item">
+                      <div class="text-left">
+                        <span class="text-no-wrap">Участок:</span>
+                      </div>
+                      <v-autocomplete
+                        :items="areasData"
+                        item-text="area_title"
+                        item-value="id"
+                        v-model="correctiveActions[0].areaId"
+                        outlined
+                        dense
+                        hide-details
+                      ></v-autocomplete>
+                    </div>
 
-                      <v-col cols="2" class="flex-col-min">
-                        <div class="text-left">
-                          <span class="text-no-wrap">Норма план, шт/час:</span>
-                        </div>
-                        <v-text-field
-                          :value="formatCorrectiveActionNumber(Number(ku))"
-                          readonly
-                          outlined
-                          dense
-                          hide-details
-                        ></v-text-field>
-                        <div class="text-left mt-2">
-                          <span class="text-no-wrap">Цикл тайм план, сек:</span>
-                        </div>
-                        <v-text-field
-                          :value="
-                            formatCorrectiveActionNumber(cycleTimeSeconds(ku))
-                          "
-                          readonly
-                          outlined
-                          dense
-                          hide-details
-                        ></v-text-field>
-                      </v-col>
+                    <div class="field-grid__item">
+                      <div class="text-left">
+                        <span class="text-no-wrap">Норма план, шт/час:</span>
+                      </div>
+                      <v-text-field
+                        :value="formatCorrectiveActionNumber(Number(ku))"
+                        readonly
+                        outlined
+                        dense
+                        hide-details
+                      ></v-text-field>
+                      <div class="text-left mt-2">
+                        <span class="text-no-wrap">Цикл тайм план, сек:</span>
+                      </div>
+                      <v-text-field
+                        :value="
+                          formatCorrectiveActionNumber(cycleTimeSeconds(ku))
+                        "
+                        readonly
+                        outlined
+                        dense
+                        hide-details
+                      ></v-text-field>
+                    </div>
 
-                      <v-col cols="2" class="flex-col-min">
-                        <div class="text-left">
-                          <span class="text-no-wrap">Норма факт, шт/час:</span>
-                        </div>
-                        <v-text-field
-                          :value="
-                            formatCorrectiveActionNumber(
-                              Number(actualProductionRate),
-                            )
-                          "
-                          readonly
-                          outlined
-                          dense
-                          hide-details
-                        ></v-text-field>
-                        <div class="text-left mt-2">
-                          <span class="text-no-wrap">Цикл тайм факт, сек:</span>
-                        </div>
-                        <v-text-field
-                          :value="
-                            formatCorrectiveActionNumber(
-                              cycleTimeSeconds(actualProductionRate),
-                            )
-                          "
-                          readonly
-                          outlined
-                          dense
-                          hide-details
-                        ></v-text-field>
-                      </v-col>
+                    <div class="field-grid__item">
+                      <div class="text-left">
+                        <span class="text-no-wrap">Норма факт, шт/час:</span>
+                      </div>
+                      <v-text-field
+                        :value="
+                          formatCorrectiveActionNumber(
+                            Number(actualProductionRate),
+                          )
+                        "
+                        readonly
+                        outlined
+                        dense
+                        hide-details
+                      ></v-text-field>
+                      <div class="text-left mt-2">
+                        <span class="text-no-wrap">Цикл тайм факт, сек:</span>
+                      </div>
+                      <v-text-field
+                        :value="
+                          formatCorrectiveActionNumber(
+                            cycleTimeSeconds(actualProductionRate),
+                          )
+                        "
+                        readonly
+                        outlined
+                        dense
+                        hide-details
+                      ></v-text-field>
+                    </div>
 
-                      <v-col
-                        cols="2"
-                        class="flex-col-min"
-                        style="position: relative"
-                      >
-                        <div class="text-left">
-                          <span class="text-no-wrap">Потери в шт.:</span>
-                        </div>
-                        <v-text-field
-                          :value="
-                            formatCorrectiveActionNumber(
-                              correctiveActionLossPieces(),
-                            )
-                          "
-                          readonly
-                          outlined
-                          dense
-                          hide-details
-                          :class="correctiveActionTimeLossFieldClass"
-                        ></v-text-field>
-                        <div class="text-left mt-2">
-                          <span class="text-no-wrap"
-                            >Потеря по времени, мин:</span
-                          >
-                        </div>
-                        <v-text-field
-                          :value="
-                            formatCorrectiveActionNumber(
-                              correctiveActionTimeLossMinutes(),
-                            )
-                          "
-                          readonly
-                          outlined
-                          dense
-                          hide-details
-                          :class="correctiveActionTimeLossFieldClass"
-                        ></v-text-field>
-                      </v-col>
+                    <div class="field-grid__item" style="position: relative">
+                      <div class="text-left">
+                        <span class="text-no-wrap">Потери в шт.:</span>
+                      </div>
+                      <v-text-field
+                        :value="
+                          formatCorrectiveActionNumber(
+                            correctiveActionLossPieces(),
+                          )
+                        "
+                        readonly
+                        outlined
+                        dense
+                        hide-details
+                        :class="correctiveActionTimeLossFieldClass"
+                      ></v-text-field>
+                      <div class="text-left mt-2">
+                        <span class="text-no-wrap"
+                          >Потеря по времени, мин:</span
+                        >
+                      </div>
+                      <v-text-field
+                        :value="
+                          formatCorrectiveActionNumber(
+                            correctiveActionTimeLossMinutes(),
+                          )
+                        "
+                        readonly
+                        outlined
+                        dense
+                        hide-details
+                        :class="correctiveActionTimeLossFieldClass"
+                      ></v-text-field>
+                    </div>
 
-                      <v-col cols="2" class="flex-col-min">
-                        <div class="text-left">
-                          <span class="text-no-wrap">Описание:</span>
-                        </div>
-                        <v-text-field
-                          v-model="correctiveActions[0].description"
-                          outlined
-                          dense
-                          hide-details
-                        ></v-text-field>
-                      </v-col>
+                    <div class="field-grid__item">
+                      <div class="text-left">
+                        <span class="text-no-wrap">Описание:</span>
+                      </div>
+                      <v-text-field
+                        v-model="correctiveActions[0].description"
+                        outlined
+                        dense
+                        hide-details
+                      ></v-text-field>
+                    </div>
 
-                      <v-col cols="2" class="flex-col-min">
-                        <div class="text-left">
-                          <span class="text-no-wrap">Причина:</span>
-                        </div>
-                        <v-text-field
-                          v-model="correctiveActions[0].reason"
-                          outlined
-                          dense
-                          hide-details
-                        ></v-text-field>
-                      </v-col>
+                    <div class="field-grid__item">
+                      <div class="text-left">
+                        <span class="text-no-wrap">Причина:</span>
+                      </div>
+                      <v-text-field
+                        v-model="correctiveActions[0].reason"
+                        outlined
+                        dense
+                        hide-details
+                      ></v-text-field>
+                    </div>
 
-                      <v-col cols="2" class="flex-col-min">
-                        <div class="text-left">
-                          <span class="text-no-wrap">Действия:</span>
-                        </div>
-                        <v-text-field
-                          v-model="correctiveActions[0].measures"
-                          outlined
-                          dense
-                          hide-details
-                        ></v-text-field>
-                      </v-col>
-                    </v-row>
+                    <div class="field-grid__item">
+                      <div class="text-left">
+                        <span class="text-no-wrap">Действия:</span>
+                      </div>
+                      <v-text-field
+                        v-model="correctiveActions[0].measures"
+                        outlined
+                        dense
+                        hide-details
+                      ></v-text-field>
+                    </div>
                   </div>
                 </v-card-text>
               </v-card>
@@ -3247,62 +3226,56 @@ export default {
   justify-content: center;
 }
 
-.horizontal-scroll-container {
-  overflow-x: auto;
-  /* Явно visible - иначе браузер по спецификации CSS сам подставляет overflow-y: auto
-     раз overflow-x не visible (правило вычисленного значения overflow), и карточка
-     «Потери по времени» (два ряда полей в колонке, выше остальных блоков) начинает
-     скроллиться вертикально сама по себе, что не нужно - тут нужен только горизонтальный
-     скролл, как и было для остальных карточек (Простои/Дефекты). */
-  overflow-y: visible;
-  padding: 8px 0;
-  position: relative;
-  -webkit-overflow-scrolling: touch;
-  scroll-behavior: smooth;
-}
-
-.horizontal-scroll-container::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 30px;
-  background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.8));
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.3s;
-  z-index: 2;
-}
-
-.horizontal-scroll-container:hover::after {
-  opacity: 1;
-}
-
 .text-no-wrap {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.flex-col-min {
+.field-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.field-card__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #2d2d2d;
+}
+
+.field-card__index {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background-color: #2d2d2d;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Сетка полей карточек «Простой»/«Дефект»/«Потери по времени»: чистый CSS
+   Grid вместо Vuetify-строки с cols="N" - число колонок пересчитывается по
+   ширине диалога само, без горизонтального скролла на любом разрешении. */
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 16px 12px;
+}
+
+.field-grid__item {
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-
-.horizontal-scroll-container::-webkit-scrollbar {
-  height: 6px;
-}
-
-.horizontal-scroll-container::-webkit-scrollbar-thumb {
-  background: #ccc;
-  border-radius: 3px;
-}
-
-.horizontal-scroll-container::-webkit-scrollbar-track {
-  background: #f1f1f1;
-  border-radius: 3px;
 }
 
 .series-type {
