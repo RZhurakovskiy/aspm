@@ -226,6 +226,12 @@ const router = new Router({
       component: () => import("@/views/Andon/ShiftSchedule.vue"),
     },
     {
+      // Печать этикеток через локальный драйвер принтера. Только по прямой ссылке — в меню нет
+      path: "/LabelPrint",
+      name: "LabelPrint",
+      component: () => import("@/views/Andon/LabelPrint.vue"),
+    },
+    {
       path: "/not-found",
       name: "NotFound",
       component: () => import("@/views/Andon/NotFound.vue"),
