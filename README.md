@@ -40,8 +40,8 @@ src/
 ### Как это работает
 
 `public/index.html` подключает `<script src="/config.js"></script>` — этот файл **не хранится в
-репозитории**. В `docker-compose.prod.yml` контейнеру `frontend` передаются четыре переменные —
-`BASE_URI`, `BASE_DOMAIN`, `BASE_LOCATION`, `SIDEBAR_URL` — а `scripts/generate-config.sh` (см.
+репозитории**. В `docker-compose.prod.yml` контейнеру `frontend` передаются переменные —
+`BASE_URI`, `BASE_DOMAIN`, `BASE_LOCATION`, `SIDEBAR_URL`, `LABEL_DRIVER_URL` (необязательная) — а `scripts/generate-config.sh` (см.
 `Dockerfile.prod`) собирает из них `config.js` при каждом запуске контейнера. Значения для каждой
 площадки — в `pc_andon_dev/DEPLOY_FRONT_ENV.md`.
 
@@ -72,6 +72,7 @@ pnpm run build         # production-сборка -> /dist
 | `VUE_APP_BASE_DOMAIN` | Базовый домен для sidebar, production-board и ссылок в меню (`agcru.ad`) |
 | `VUE_APP_BASE_LOCATION` | Локация установки (`Bor`, `Jss`, ...) — UI и заголовок `Location-Web` |
 | `VUE_APP_SIDEBAR_URL` | URL сервиса sidebar |
+| `VUE_APP_LABEL_DRIVER_URL` | Адрес локального драйвера этикеточного принтера для страницы `/LabelPrint` (по умолчанию `http://127.0.0.1:8790`; в проде — `LABEL_DRIVER_URL`) |
 
 Все переменные собираются в `src/config/appEnv.js`. Перед prod-сборкой достаточно изменить `.env.production`.
 

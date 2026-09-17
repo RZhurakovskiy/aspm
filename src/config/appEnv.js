@@ -38,6 +38,16 @@ export function externalAppUrl(subdomain, path = "") {
 	return `https://${host}${normalizedPath}`
 }
 
+/**
+ * Адрес локального драйвера этикеточного принтера (mark3-driver). Драйвер работает на компьютере
+ * оператора, поэтому адрес — loopback: с https-страницы браузер пустит только на 127.0.0.1.
+ */
+export const LABEL_DRIVER_URL = normalizeBaseUri(
+	runtimeConfig.LABEL_DRIVER_URL ||
+		process.env.VUE_APP_LABEL_DRIVER_URL ||
+		"http://127.0.0.1:8790"
+)
+
 export const SIDEBAR_API_URL = runtimeConfig.SIDEBAR_URL
 	? normalizeBaseUri(runtimeConfig.SIDEBAR_URL)
 	: process.env.VUE_APP_SIDEBAR_URL
