@@ -275,6 +275,7 @@ import BaseDialog from "@/components/base-components/BaseDialog.vue"
 import PageHeader from "@/components/general-ui/PageHeader.vue"
 import AddButton from "@/components/general-ui/AddButton.vue"
 import { BASE_LOCATION } from "@/config/appEnv"
+import { parseDecimalInput } from "@/general-functions/parseDecimalInput"
 
 export default {
 	name: "AdministrationModelsArticles",
@@ -438,8 +439,12 @@ export default {
 					...(this.isLocation
 						? {}
 						: {
-								acceptable_marriage: this.editedItem.defectRate,
-								production_rate: this.editedItem.productionRate,
+								acceptable_marriage: parseDecimalInput(
+									this.editedItem.defectRate
+								),
+								production_rate: parseDecimalInput(
+									this.editedItem.productionRate
+								),
 								type_article: this.editedItem.typeArticle,
 						  }),
 				}
@@ -468,8 +473,12 @@ export default {
 					...(this.isLocation
 						? {}
 						: {
-								acceptable_marriage: this.newItem.defectRate,
-								production_rate: this.newItem.productionRate,
+								acceptable_marriage: parseDecimalInput(
+									this.newItem.defectRate
+								),
+								production_rate: parseDecimalInput(
+									this.newItem.productionRate
+								),
 								type_article: this.newItem.typeArticle,
 						  }),
 				}

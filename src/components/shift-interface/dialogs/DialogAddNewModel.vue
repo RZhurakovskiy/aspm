@@ -259,19 +259,6 @@
 											></v-autocomplete>
 										</div>
 
-										<div class="field-grid__item">
-											<div class="text-left">
-												<span class="text-no-wrap">Время простоя, мин.:</span>
-											</div>
-											<v-text-field
-												v-model="value.timeDownTime"
-												type="number"
-												outlined
-												dense
-												hide-details
-											></v-text-field>
-										</div>
-
 										<div v-if="!isLocation" class="field-grid__item">
 											<div class="text-left">
 												<span class="text-no-wrap">Начало простоя:</span>
@@ -282,6 +269,7 @@
 												outlined
 												dense
 												hide-details
+												@change="calcDowntimeDuration(value)"
 											></v-text-field>
 										</div>
 
@@ -292,6 +280,20 @@
 											<v-text-field
 												v-model="value.time_end"
 												type="time"
+												outlined
+												dense
+												hide-details
+												@change="calcDowntimeDuration(value)"
+											></v-text-field>
+										</div>
+
+										<div class="field-grid__item">
+											<div class="text-left">
+												<span class="text-no-wrap">Время простоя, мин.:</span>
+											</div>
+											<v-text-field
+												v-model="value.timeDownTime"
+												type="number"
 												outlined
 												dense
 												hide-details
@@ -744,6 +746,7 @@ import BaseDialog from "@/components/base-components/BaseDialog.vue"
 import { DOWNTIME_TYPES } from "@/constants/downTimeTypes"
 import { mapGetters, mapState } from "vuex"
 import { BASE_LOCATION } from "@/config/appEnv"
+import { parseDecimalInput } from "@/general-functions/parseDecimalInput"
 
 /**
  * @component AddNewModelDialog
@@ -1106,6 +1109,27 @@ export default {
 		},
 
 		/**
+		 * @method calcDowntimeDuration
+		 * @description Автоматически пересчитывает "Время простоя, мин." по разнице
+		 * "Начало простоя" / "Окончание простоя" (оба - строки "ЧЧ:мм"). Если простой
+		 * переходит через полночь (окончание раньше начала), считает как переход на
+		 * следующие сутки.
+		 * @param {Object} downtime
+		 */
+		calcDowntimeDuration(downtime) {
+			if (!downtime.time_start || !downtime.time_end) {
+				return
+			}
+			const [startHours, startMinutes] = downtime.time_start.split(":").map(Number)
+			const [endHours, endMinutes] = downtime.time_end.split(":").map(Number)
+			let diff = (endHours * 60 + endMinutes) - (startHours * 60 + startMinutes)
+			if (diff < 0) {
+				diff += 24 * 60
+			}
+			downtime.timeDownTime = diff
+		},
+
+		/**
 		 * Обработчик выбора дефекта второго уровня
 		 * Автоматически устанавливает соответствующий дефект первого уровня
 		 */
@@ -1162,8 +1186,8 @@ export default {
 					this.model = selected.materialname
 
 					if (!this.isLocation) {
-						this.yeld = selected.acceptable_marriage ?? null
-						this.ku = selected.production_rate ?? null
+						this.yeld = parseDecimalInput(selected.acceptable_marriage)
+						this.ku = parseDecimalInput(selected.production_rate)
 						this.selectedTypeArticle = selected.type_article
 					}
 				}
@@ -1535,6 +1559,18 @@ export default {
 		 */
 		async searchArticle(value) {
 			if (!this.isLocation) {
+				// Здесь список подсказок не ищется на сервере по каждому вводу — он
+				// загружен целиком заранее, а Vuetify (:no-filter="false") фильтрует
+				// его на клиенте по searchArticle. Баг на проде: после ввода текста,
+				// не совпавшего ни с одним партномером ("No data available"), очистка
+				// поля (Backspace или крестик) оставляет список пустым до закрытия и
+				// повторного открытия формы — при этом сами данные (articleSuggestions)
+				// никуда не пропадают, просто Vuetify не перерисовывает список обратно.
+				// Пересоздаём массив новой ссылкой, чтобы принудительно дёрнуть
+				// реактивность и заставить Vuetify пересчитать отфильтрованный список.
+				if (!value) {
+					this.articleSuggestions = [...this.articleSuggestions]
+				}
 				return
 			}
 

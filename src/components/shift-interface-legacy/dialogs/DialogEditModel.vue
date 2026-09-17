@@ -93,10 +93,21 @@
                 </template>
               </v-autocomplete>
             </v-col>
-            <v-col
-              :cols="isLocation ? '3' : '1'"
-              :class="isLocation ? 'mt-0' : 'mt-5'"
-            >
+            <v-col :cols="isLocation ? '3' : '1'" class="mt-0">
+              <!-- Невидимая копия строки "label" из соседних колонок (Модель /
+              Парт номер) — раньше плашка выравнивалась магическим mt-5, который
+              не совпадал точно с высотой лейбла и "плыл" при любом отклонении
+              рендеринга (масштаб экрана, DPI ноутбука). Одинаковая по структуре
+              строка-подпись гарантирует то же смещение сверху, что и у полей. -->
+              <div
+                v-if="
+                  !isLocation && (selectedTypeArticle || initialTypeArticle)
+                "
+                class="text-left"
+                style="visibility: hidden"
+              >
+                <span>&nbsp;</span>
+              </div>
               <div
                 v-if="
                   !isLocation && (selectedTypeArticle || initialTypeArticle)
@@ -347,20 +358,6 @@
                       ></v-autocomplete>
                     </div>
 
-                    <div class="field-grid__item">
-                      <div class="text-left">
-                        <span class="text-no-wrap">Время простоя, мин.:</span>
-                      </div>
-                      <v-text-field
-                        v-model="value.timeDownTime"
-                        type="number"
-                        :disabled="value.statusAuto"
-                        outlined
-                        dense
-                        hide-details
-                      ></v-text-field>
-                    </div>
-
                     <div v-if="!isLocation" class="field-grid__item">
                       <div class="text-left">
                         <span class="text-no-wrap">Начало простоя:</span>
@@ -372,6 +369,7 @@
                         outlined
                         dense
                         hide-details
+                        @change="calcDowntimeDuration(value)"
                       ></v-text-field>
                     </div>
 
@@ -382,6 +380,21 @@
                       <v-text-field
                         v-model="value.time_end"
                         type="time"
+                        :disabled="value.statusAuto"
+                        outlined
+                        dense
+                        hide-details
+                        @change="calcDowntimeDuration(value)"
+                      ></v-text-field>
+                    </div>
+
+                    <div class="field-grid__item">
+                      <div class="text-left">
+                        <span class="text-no-wrap">Время простоя, мин.:</span>
+                      </div>
+                      <v-text-field
+                        v-model="value.timeDownTime"
+                        type="number"
                         :disabled="value.statusAuto"
                         outlined
                         dense
@@ -1350,6 +1363,7 @@ import {
 import { mapGetters, mapState } from "vuex";
 import shiftLegacyStoreMixin from "../shiftLegacyStoreMixin.js";
 import { BASE_LOCATION } from "@/config/appEnv";
+import { parseDecimalInput } from "@/general-functions/parseDecimalInput";
 /**
  * @component EditModelDialog
  * @description Компонент диалога редактирования модели
@@ -1929,8 +1943,8 @@ export default {
           this.initialTypeArticle = selected.type_article;
 
           if (!this.isLocation) {
-            this.yeld = selected.acceptable_marriage ?? null;
-            this.ku = selected.production_rate ?? null;
+            this.yeld = parseDecimalInput(selected.acceptable_marriage);
+            this.ku = parseDecimalInput(selected.production_rate);
           }
         }
       } else {
@@ -2705,6 +2719,27 @@ export default {
     },
 
     /**
+     * @method calcDowntimeDuration
+     * @description Автоматически пересчитывает "Время простоя, мин." по разнице
+     * "Начало простоя" / "Окончание простоя" (обе строки "ЧЧ:мм"). Если простой
+     * переходит через полночь (окончание раньше начала), считает как переход на
+     * следующие сутки.
+     * @param {Object} downtime
+     */
+    calcDowntimeDuration(downtime) {
+      if (!downtime.time_start || !downtime.time_end) {
+        return;
+      }
+      const [startHours, startMinutes] = downtime.time_start.split(":").map(Number);
+      const [endHours, endMinutes] = downtime.time_end.split(":").map(Number);
+      let diff = (endHours * 60 + endMinutes) - (startHours * 60 + startMinutes);
+      if (diff < 0) {
+        diff += 24 * 60;
+      }
+      downtime.timeDownTime = diff;
+    },
+
+    /**
      * @method formatDurationMs
      * @description Форматирует длительность (мс) в "ч мин сек"
      * @param {number|null} ms
@@ -3291,6 +3326,8 @@ export default {
   padding: 8px;
   border-radius: 5px;
   color: #f1f1f1;
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .other-type-block {
@@ -3298,6 +3335,8 @@ export default {
   padding: 10px;
   color: #f1f1f1;
   border-radius: 5px;
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .split-downtime {

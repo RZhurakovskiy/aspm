@@ -363,11 +363,34 @@ export default {
 			)
 		},
 		resetModels() {
+			const previousModels = this.models
 			const sourceModels = this.useLiveMgcApi
 				? this.getAllModelListData.map(this.mapWorkBatchModel)
 				: INITIAL_MODELS
-			this.models = sourceModels.map(cloneModel)
+			this.models = sourceModels
+				.map(cloneModel)
+				.map((model) => this.mergeLocalEdits(model, previousModels))
 			this.clearValidation()
+		},
+		// Обновление списка моделей (после действий по другим строкам, повторное
+		// открытие диалога) не должно стирать ещё не отправленный на backend
+		// ввод "произведено" — переносим его, если статус строки не изменился.
+		mergeLocalEdits(model, previousModels) {
+			const previous = previousModels.find((item) => item.id === model.id)
+			if (!previous || model.status === "completed") {
+				return model
+			}
+			return {
+				...model,
+				isEditing: previous.isEditing,
+				draftQuantities: previous.draftQuantities
+					? { ...previous.draftQuantities }
+					: undefined,
+				quantities: {
+					...model.quantities,
+					produced: previous.quantities.produced,
+				},
+			}
 		},
 		mapWorkBatchModel(item) {
 			const dataModel = item?.data_model || {}
@@ -855,6 +878,12 @@ export default {
 	padding: 12px 14px;
 	font-size: 14px;
 	color: #1e1e1e;
+	/* Строки — независимые grid-контейнеры (общий grid-template-columns, но без
+	   subgrid), поэтому браузер по умолчанию учитывает min-content каждой ячейки
+	   при распределении fr — при разном контенте (2 vs 3 кнопки в "Действия")
+	   колонки в разных строках расходились по ширине ("плывущая" вёрстка).
+	   min-width: 0 отключает это и держит колонки одной ширины во всех строках. */
+	min-width: 0;
 }
 
 .production-output-col--model {
@@ -960,17 +989,25 @@ export default {
 .production-output-actions {
 	display: flex;
 	flex-direction: row;
+	flex-wrap: wrap;
 	align-items: stretch;
 	justify-content: center;
-	gap: 10px;
+	gap: 8px;
 	width: 100%;
 	max-width: 340px;
 	margin: 0 auto;
 }
 
 .production-output-action-btn {
-	flex: 1 1 0;
-	min-width: 0;
+	/* Кнопки без пробелов ("Завершить", "Возобновить") не могут перенестись по
+	   словам — на узкой колонке flex сжимал бокс кнопки, но текст не помещался
+	   и вылезал за её границы, наезжая на соседние колонки. flex-wrap на
+	   контейнере переносит саму кнопку на новую строку, а min-width + word-break
+	   не дают тексту вылезти, если перенос всё же не хватил места. */
+	flex: 1 1 76px;
+	min-width: 76px;
+	overflow-wrap: break-word;
+	word-break: break-word;
 	border: 1px solid transparent;
 	border-radius: 8px;
 	padding: 9px 10px;
@@ -1047,12 +1084,18 @@ export default {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-width: 118px;
-	padding: 8px 16px;
+	/* Раньше был жёсткий min-width: 118px — на узкой колонке "Статус" плашка не
+	   сжималась и вылезала за её границы с обеих сторон. min(118px, 100%) даёт
+	   ей ту же ширину там, где место есть, и ужимает без переполнения там, где
+	   его не хватает. */
+	width: min(118px, 100%);
+	box-sizing: border-box;
+	padding: 8px 12px;
 	border-radius: 8px;
 	font-size: 14px;
 	font-weight: 600;
 	line-height: 1.2;
+	text-align: center;
 	border: 1px solid transparent;
 }
 

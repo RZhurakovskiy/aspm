@@ -30,7 +30,7 @@ import { BASE_LOCATION } from "@/config/appEnv";
 document.title =
   BASE_LOCATION === "Bor"
     ? "ASPM - простои + дефекты"
-    : "Производственный контур";
+    : "ПК - Простои и дефекты";
 
 const faviconHref =
   BASE_LOCATION === "Jss"
