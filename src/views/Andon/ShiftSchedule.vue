@@ -131,6 +131,12 @@
           </div>
         </div>
 
+        <ul v-if="scheduleConflicts(schedule).length" class="schedule-conflicts">
+          <li v-for="conflict in scheduleConflicts(schedule)" :key="conflict">
+            {{ conflict }}
+          </li>
+        </ul>
+
         <div class="shift-actions">
           <div class="shift-actions__left">
             <template v-if="scheduleIndex === schedules.length - 1">
@@ -155,6 +161,7 @@
               depressed
               class="save-shift-btn"
               :loading="schedule.saving"
+              :disabled="scheduleConflicts(schedule).length > 0"
               @click="saveSchedule(schedule.key)"
             >
               Сохранить
@@ -207,6 +214,13 @@ import {
   updateShiftSchedule,
   deleteShiftSchedule,
 } from "@/api/shift-schedule/shiftScheduleService";
+import {
+  dayTitle,
+  findFreeSlot,
+  findItemConflicts,
+  freeShiftNumber,
+  nextItemPlacement,
+} from "@/general-functions/shiftScheduleIntervals";
 
 const DAYS = [
   { value: 1, text: "пн" },
@@ -382,17 +396,66 @@ export default {
         );
       return options;
     },
-    createItem(previous = null) {
-      const timeStart = previous?.timeEnd || "08:00";
-      const lastShiftNumber = SHIFT_NUMBERS[SHIFT_NUMBERS.length - 1];
+    // первая смена нового графика: 08:00-16:00, каждый день
+    createItem() {
       return {
         key: nextKey("item"),
         id: null,
-        shift: previous ? Math.min(previous.shift + 1, lastShiftNumber) : 1,
-        timeStart,
-        timeEnd: addMinutes(timeStart, DEFAULT_SHIFT_MINUTES),
-        days: previous ? [...previous.days] : [],
+        shift: 1,
+        timeStart: "08:00",
+        timeEnd: addMinutes("08:00", DEFAULT_SHIFT_MINUTES),
+        days: [],
       };
+    },
+    // Следующая смена графика встаёт с окончания последней (перешла через полночь - уже на
+    // следующий день) и только на свободное время: смены графика не пересекаются на ленте
+    // недели. Возвращает { item } или { error } - свободного времени или номера смены нет.
+    createNextItem(schedule) {
+      const items = schedule.items.map(toPayloadItem);
+      const placement = nextItemPlacement(items[items.length - 1]);
+      const daysText = placement.days
+        ? placement.days.map(dayTitle).join(", ")
+        : "каждый день";
+
+      const slot = findFreeSlot(
+        items,
+        placement.days,
+        placement.timeStart,
+        DEFAULT_SHIFT_MINUTES
+      );
+      if (slot.blockedBy) {
+        const { day, timeStart, timeEnd } = slot.blockedBy;
+        return {
+          error:
+            `Свободного времени нет (${daysText}): ${dayTitle(day)} ${timeStart}–${timeEnd} ` +
+            "уже занято. Сократите другую смену или выберите другие дни",
+        };
+      }
+
+      const shift = freeShiftNumber(
+        items,
+        placement.days,
+        items[items.length - 1].shift + 1,
+        SHIFT_NUMBERS
+      );
+      if (shift === null) {
+        return { error: `В эти дни (${daysText}) заняты все номера смен` };
+      }
+
+      return {
+        item: {
+          key: nextKey("item"),
+          id: null,
+          shift,
+          timeStart: slot.timeStart,
+          timeEnd: slot.timeEnd,
+          days: placement.days ? [...placement.days] : [],
+        },
+      };
+    },
+    // пересечения смен и повтор номера смены в один день - те же сообщения, что вернул бы сервер
+    scheduleConflicts(schedule) {
+      return findItemConflicts(schedule.items.map(toPayloadItem));
     },
     createSchedule() {
       const schedule = {
@@ -424,7 +487,12 @@ export default {
       this.schedules.push(this.createSchedule());
     },
     addItem(schedule) {
-      schedule.items.push(this.createItem(schedule.items[schedule.items.length - 1]));
+      const { item, error } = this.createNextItem(schedule);
+      if (error) {
+        this.$toast.error(error);
+        return;
+      }
+      schedule.items.push(item);
     },
     removeItem(schedule, itemIndex) {
       // в графике должна остаться хотя бы одна смена - удаляется весь график отдельной кнопкой
@@ -441,7 +509,7 @@ export default {
       if (emptyIndex !== -1) {
         return `Строка ${emptyIndex + 1}: укажите время начала и окончания`;
       }
-      return "";
+      return this.scheduleConflicts(schedule)[0] || "";
     },
     async saveSchedule(key, { moveAreas = false } = {}) {
       const schedule = this.findSchedule(key);
@@ -744,6 +812,16 @@ export default {
 .unsaved-hint {
   margin-right: 6px;
   color: #b26a00;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.schedule-conflicts {
+  margin: 4px 0 10px;
+  padding: 8px 12px 8px 28px;
+  border-radius: 4px;
+  background: #ffebee;
+  color: #b71c1c;
   font-size: 13px;
   font-weight: 500;
 }

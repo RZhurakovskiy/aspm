@@ -238,20 +238,102 @@ describe("ShiftSchedule", () => {
 		expect(wrapper.vm.isDirty(schedule)).toBe(false)
 		expect(wrapper.find(".unsaved-hint").exists()).toBe(false)
 
-		schedule.items[0].timeEnd = "15:00"
+		schedule.items[0].timeEnd = "14:00"
 		await wrapper.vm.$nextTick()
 
 		expect(wrapper.vm.isDirty(schedule)).toBe(true)
 		expect(wrapper.find(".unsaved-hint").text()).toBe("Есть несохранённые изменения")
 
 		const saved = serverSchedule()
-		saved.items[0].time_end = "15:00"
+		saved.items[0].time_end = "14:00"
 		updateShiftSchedule.mockResolvedValue(saved)
 		await wrapper.vm.saveSchedule(schedule.key)
 		await wrapper.vm.$nextTick()
 
 		expect(wrapper.vm.isDirty(wrapper.vm.schedules[0])).toBe(false)
 		expect(wrapper.find(".unsaved-hint").exists()).toBe(false)
+	})
+
+	test("смена после ночной встаёт на следующий день с её окончания", async () => {
+		const { wrapper } = await mountComponent({
+			schedules: [
+				serverSchedule({
+					items: [
+						{ id: 10, shift: 1, time_start: "08:00", time_end: "16:00", days_of_week: [2] },
+						{ id: 11, shift: 2, time_start: "22:00", time_end: "06:00", days_of_week: [2] },
+					],
+				}),
+			],
+		})
+		const schedule = wrapper.vm.schedules[0]
+
+		wrapper.vm.addItem(schedule)
+
+		expect(schedule.items[2]).toMatchObject({ shift: 3, timeStart: "06:00", timeEnd: "14:00", days: [3] })
+		expect(wrapper.vm.scheduleConflicts(schedule)).toEqual([])
+	})
+
+	test("сутки распределены полностью - смена не добавляется, показывается причина", async () => {
+		const { wrapper, toast } = await mountComponent({
+			schedules: [
+				serverSchedule({
+					items: [
+						{ id: 10, shift: 1, time_start: "08:00", time_end: "16:00", days_of_week: [2] },
+						{ id: 11, shift: 2, time_start: "16:00", time_end: "00:00", days_of_week: [2] },
+						{ id: 12, shift: 3, time_start: "00:00", time_end: "08:00", days_of_week: [2] },
+					],
+				}),
+			],
+		})
+		const schedule = wrapper.vm.schedules[0]
+
+		wrapper.vm.addItem(schedule)
+
+		expect(schedule.items).toHaveLength(3)
+		expect(wrapper.vm.isDirty(schedule)).toBe(false)
+		expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Свободного времени нет (вт): вт 08:00–16:00 уже занято"))
+	})
+
+	test("«каждый день» распределён полностью - смена не добавляется", async () => {
+		const { wrapper, toast } = await mountComponent({
+			schedules: [
+				serverSchedule({
+					items: [
+						{ id: 10, shift: 1, time_start: "08:00", time_end: "16:00", days_of_week: null },
+						{ id: 11, shift: 2, time_start: "16:00", time_end: "00:00", days_of_week: null },
+						{ id: 12, shift: 3, time_start: "00:00", time_end: "08:00", days_of_week: null },
+					],
+				}),
+			],
+		})
+		const schedule = wrapper.vm.schedules[0]
+
+		wrapper.vm.addItem(schedule)
+
+		expect(schedule.items).toHaveLength(3)
+		expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Свободного времени нет (каждый день)"))
+	})
+
+	test("пересечение, выставленное руками, видно сразу и не даёт сохранить", async () => {
+		const { wrapper, toast } = await mountComponent()
+		const schedule = wrapper.vm.schedules[0]
+
+		schedule.items[0].timeEnd = "15:00"
+		await wrapper.vm.$nextTick()
+
+		expect(wrapper.vm.scheduleConflicts(schedule)).toEqual([
+			"Смены пересекаются: смена 1 (06:45–15:00) и смена 2 (14:45–22:45) (пн)",
+		])
+		expect(wrapper.find(".schedule-conflicts").text()).toContain("Смены пересекаются")
+
+		await wrapper.vm.saveSchedule(schedule.key)
+
+		expect(updateShiftSchedule).not.toHaveBeenCalled()
+		expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Смены пересекаются"))
+
+		schedule.items[0].timeEnd = "14:45"
+		await wrapper.vm.$nextTick()
+		expect(wrapper.find(".schedule-conflicts").exists()).toBe(false)
 	})
 
 	test("несохранённые изменения: название, участки, удалённая или добавленная смена", async () => {
