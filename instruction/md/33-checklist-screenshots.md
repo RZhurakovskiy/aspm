@@ -253,7 +253,6 @@ internal: true
 ## [31-shift-schedule.md](31-shift-schedule.md)
 
 - [ ] `56-1-shift-schedule.png` - экран управления сменами
-- [ ] `56-2-shift-schedule-no-areas.png` - предупреждение об отсутствии интеграции ISTM
 
 ## [32-sluzhebnye-stranicy.md](32-sluzhebnye-stranicy.md)
 

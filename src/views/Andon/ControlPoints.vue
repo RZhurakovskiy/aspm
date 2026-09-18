@@ -227,7 +227,7 @@
 				>
 					<div class="d-flex justify-end mb-5">
 						<AddButton
-							label="Новый тип простоев"
+							label="Добавить простой из справочника"
 							@click="showDialogSimple(point.id, index)"
 						/>
 					</div>
@@ -248,7 +248,7 @@
 					>
 						<v-card
 							class="downtime-card"
-							v-for="(problem, ind) in problems_area"
+							v-for="problem in problems_area"
 							:key="problem.id"
 							color="#FFF"
 						>
@@ -265,37 +265,7 @@
 							<div class="downtime-card__row-icon">
 								<v-img
 									width="20"
-									class="cursor-pointer no-drag"
-									src="../../../public/icon-project/add-settings-icon.svg"
-									@click="
-										openDialogAddOptions(
-											problem.id,
-											ind,
-											point.id,
-											problem.kd_melodu
-										)
-									"
-									title="Добавить настройку"
-								></v-img>
-
-								<v-img
-									width="20"
-									class="cursor-pointer no-drag"
-									src="../../../public/icon-project/music_added.png"
-									@click="addMelody(problem.id, ind, point.id)"
-									title="Прикрепить аудиофайл к типу простоя"
-									v-if="problem.melodu != ''"
-								></v-img>
-								<v-img
-									width="20"
-									class="cursor-pointer no-drag"
-									src="../../../public/icon-project/music_add.png"
-									@click="addMelody(problem.id, ind, point.id)"
-									title="Прикрепить аудиофайл к типу простоя"
-									v-else
-								></v-img>
-								<v-img
-									width="20"
+									max-width="20"
 									class="cursor-pointer no-drag"
 									src="../../../public/icon-project/delete-downtime-icon.svg"
 									@click="deleteProblem(problem.id, point.id, index)"
@@ -528,25 +498,6 @@
 			@saveResponsible="saveResponsible"
 		/>
 
-		<!-- окно добавления опций -->
-		<DialogAddOptions
-			:dialogAddOptions.sync="dialogAddOptions"
-			:skipExternal="skipExternal"
-			:checkbox_actions="checkbox_actions"
-			:headers_options="headers_options"
-			:options_list="options_list"
-			:maitanenceSipExternalName="maitanenceSipExternalName"
-			:typesDownTime="typesDownTime"
-			:typeDownTime.sync="typeDownTime"
-			:saveIntervalTime="saveIntervalTime"
-			@changeClassification="changeClassification"
-			@editProblemStatusMaitanence="editProblemStatusMaitanence"
-			@completeAddOptions="completeAddOptions"
-			@closeDialogAddOptions="closeDialogAddOptions"
-			@setIntervalTime="setIntervalTime"
-			@saveResponsibleId="saveResponsibleId"
-		/>
-
 		<!-- окно добавления нового дефекта -->
 		<DialogAddDefectLevelOne
 			:dialog-add-defect-level-one.sync="dialogAddDefectLevelOne"
@@ -563,16 +514,13 @@
 			@save-defect-two-level="saveDefectTwoLevel"
 		/>
 
-		<!-- окно добавления новой точки простоя -->
+		<!-- окно добавления простоя из справочника в контрольную точку -->
 		<DialogAddIdlePoint
 			:dialogAddIdlePoint.sync="dialogAddIdlePoint"
-			:reason_downtime_title="reason_downtime_title"
+			:downtimes="downtimes"
+			:downtimesLoading="downtimesLoading"
+			:usedDowntimeIds="usedDowntimeIds"
 			:users="users"
-			:selectedUsers="selectedUsers"
-			:intervalTime="intervalTime"
-			:typesDownTime="typesDownTime"
-			:skipExternal="skipExternal"
-			:audios="audios"
 			@newIdlePoint="newIdlePoint"
 		/>
 
@@ -591,13 +539,6 @@
 			:streamValue="streamValue"
 			@confirm_complete="confirm_complete"
 		/>
-		<!-- окно добавления мелоди к простою-->
-		<DialogAddMelodySelection
-			:dialogMelodySelection.sync="dialogMelodySelection"
-			:audios="audios"
-			@addAudio="addAudio"
-		/>
-
 		<BaseDialog v-model="confrimDeleteDialog" width="50%">
 			<template #header>
 				<div
@@ -687,8 +628,6 @@ import AddButton from "@/components/general-ui/AddButton.vue"
 import draggable from "vuedraggable"
 
 import DialogAddIdlePoint from "@/components/controlPoints/dialogs/DialogAddIdlePoint.vue"
-import DialogAddMelodySelection from "@/components/controlPoints/dialogs/DialogAddMelodySelection.vue"
-import DialogAddOptions from "@/components/controlPoints/dialogs/DialogAddOptions.vue"
 import DialogAddResponsible from "@/components/controlPoints/dialogs/DialogAddResponsible.vue"
 import DialogEditingStructure from "@/components/controlPoints/dialogs/DialogEditingStructure.vue"
 import EmptyState from "@/components/general-ui/EmptyState.vue"
@@ -705,7 +644,7 @@ import {
 	buttonCanselBackground,
 	switchBackground,
 } from "@/constans/colors.js"
-import { DOWNTIME_TYPES } from "@/constants/downTimeTypes"
+import { fetchDowntimes } from "@/api/downtime-directory/downtimeDirectoryService"
 
 export default {
 	name: "ControlPoints",
@@ -717,8 +656,6 @@ export default {
 		DialogAddIdlePoint,
 		draggable,
 		DialogEditingStructure,
-		DialogAddMelodySelection,
-		DialogAddOptions,
 		DialogAddResponsible,
 		ContolPointsHeader,
 		EmptyState,
@@ -769,7 +706,6 @@ export default {
 			errorSnackbar: false,
 
 			problems_data: [],
-			options_list: [],
 			layout: {},
 			control_points: [],
 			tabContentLoading: false,
@@ -796,7 +732,6 @@ export default {
 			save_maitanence_id: 0,
 
 			save_id_problem: 0,
-			options_obj: {},
 
 			// props в компонент DialogAddDefectLevelOne
 			dialogAddDefectLevelOne: false,
@@ -804,9 +739,10 @@ export default {
 
 			dialogAddDefectLevelTwo: false,
 
-			// props в компонент DialogNewIdlePoint
+			// props в компонент DialogAddIdlePoint
 			dialogAddIdlePoint: false,
-			reason_downtime_title: "",
+			downtimes: [], // справочник простоев
+			downtimesLoading: false,
 			// props в компонент DialogNewIdlePoint, DialogAddResponsible
 			users: [],
 			selectedUsers: [],
@@ -820,62 +756,13 @@ export default {
 			line_id: 0,
 			area_id: 0,
 
-			// props в компонент DialogAddMelodySelection
-			dialogMelodySelection: false,
-
 			showSnackbar: false,
 			backgroundSnackbarMessage: "",
 			textSnackbarMessage: "",
-			audios: [
-				{
-					name: "Аудио 1",
-					src: require("../../../public/sound-project/sound1.mp3"),
-					add_status: false,
-				},
-				{
-					name: "Аудио 2",
-					src: require("../../../public/sound-project/sound2.mp3"),
-					add_status: false,
-				},
-				{
-					name: "Аудио 3",
-					src: require("../../../public/sound-project/sound3.mp3"),
-					add_status: false,
-				},
-				{
-					name: "Аудио 4",
-					src: require("../../../public/sound-project/sound4.mp3"),
-					add_status: false,
-				},
-				{
-					name: "Аудио 5",
-					src: require("../../../public/sound-project/sound5.mp3"),
-					add_status: false,
-				},
-			],
-
-			// props в компонент DialogAddOptions
-			dialogAddOptions: false,
-			checkbox_actions: false,
-			headers_options: [
-				{
-					text: "Название настройки",
-					value: "title",
-				},
-			],
-			options_list: [],
-			maitanenceSipExternalName: null,
 			// props в компонент DialogAddResponsible
 			dialogAddResponsible: false,
 
 			interfaceNumber: 3,
-			addMedolyicon: require("../../../public/icon-project/add-melody-icon.svg"),
-			addedMelodyIcon: require("../../../public/icon-project/add-melody-icon.svg"),
-			typeDownTime: "",
-
-			intervalTime: null,
-			saveIntervalTime: null,
-
 			defectValue: null,
 
 			defectsListOneLevel: [],
@@ -935,8 +822,6 @@ export default {
 					return emailPattern.test(value) || "Введите корректный email@mail.ru"
 				},
 			],
-
-			skipExternal: [],
 
 			streamValue: "",
 
@@ -1005,30 +890,6 @@ export default {
 		isDefectSelected(defectId) {
 			return this.selectedDefects.includes(defectId)
 		},
-		async saveResponsibleId(selectedResponsibleId) {
-			const payload = {
-				id: this.save_id,
-				id_sip: selectedResponsibleId,
-			}
-			try {
-				const response = await httpServer.post(
-					"/maitanence/set_sip_external",
-					payload
-				)
-				this.getSkipExternal()
-				this.getOptions()
-				this.$toast.success(response.data.message)
-			} catch (err) {}
-		},
-		async getSkipExternal() {
-			try {
-				const response = await httpServer.post("/maitanence/get_sip_external")
-
-				this.skipExternal = response.data.data
-			} catch (err) {
-				console.log(err)
-			}
-		},
 		getDefectsListOneLevel(pointId) {
 			httpServer
 				.post(
@@ -1069,51 +930,6 @@ export default {
 				})
 				.catch(error => {
 					console.log(error)
-				})
-		},
-		closeDialogAddOptions() {
-			httpServer
-				.post(
-					"/andon/getProblemListByArea",
-					{
-						point_id: this.save_point_id,
-					},
-					{
-						headers: {
-							Authorization: "Bearer " + localStorage.jwt,
-						},
-					}
-				)
-				.then(async res => {
-					this.problems_area = res.data
-					this.dialogAddOptions = false
-				})
-				.catch(error => {
-					console.log(error)
-				})
-		},
-		// редактирвоние статуса ремонта
-		editProblemStatusMaitanence(checkbox_actions) {
-			httpServer
-				.post(
-					"/maitanence/edit_problem_status_maitanence ",
-					{
-						id: this.save_id,
-						flag: checkbox_actions,
-					},
-					{
-						headers: {
-							Authorization: "Bearer " + localStorage.jwt,
-						},
-					}
-				)
-				.then(() => {
-					this.getOptions()
-				})
-				.finally(() => {
-					if (checkbox_actions) {
-						this.getSkipExternal()
-					}
 				})
 		},
 		editStructure(id) {
@@ -1175,65 +991,6 @@ export default {
 					this.production_areas_list = response.data
 				})
 		},
-		openDialogAddOptions(id, index, point_id, kd_melodu) {
-			this.save_id = id
-			this.saveIntervalTime = Number(kd_melodu)
-
-			this.save_index = index
-			this.save_point_id = point_id
-			this.dialogAddOptions = true
-			this.getOptions()
-			let arrayPost = this.problems_area
-				.filter(model => model.id === id)
-				.map(object => object)
-			this.typeDownTime = arrayPost[0].classification_downtime
-			httpServer
-				.post(
-					"/andon/classification_downtime_edit",
-					{
-						id: arrayPost[0].id,
-						title: arrayPost[0].classification_downtime,
-					},
-					{
-						headers: {
-							Authorization: "Bearer " + localStorage.jwt,
-						},
-					}
-				)
-				.then(async () => {})
-				.catch(() => {})
-		},
-
-		async getOptions() {
-			try {
-				const response = await httpServer.post(
-					"/andon/pr_get_id",
-					{ id: this.save_id },
-					{
-						headers: {
-							Authorization: `Bearer ${localStorage.jwt}`,
-						},
-					}
-				)
-
-				const { pr, maitanence_status } = response.data
-				this.options_list = pr
-				this.maitanenceSipExternalName =
-					response.data.id_maitanence_sip_external_title
-				this.options_obj = response.data
-
-				const activeControlPoint = this.control_points.find(
-					el => el.id === this.activePointId
-				)
-
-				if (activeControlPoint) {
-					this.checkbox_actions = JSON.parse(maitanence_status)
-				}
-			} catch (error) {
-				console.error("Error fetching options:", error)
-			}
-		},
-
 		async deleteDefect(id_defect) {
 			try {
 				await httpServer.post(
@@ -1489,7 +1246,19 @@ export default {
 			this.save_id = id
 
 			this.save_index = index
-			this.getSkipExternal()
+			this.loadDowntimes()
+		},
+		// справочник простоев - из него выбирается простой при добавлении в точку
+		async loadDowntimes() {
+			this.downtimesLoading = true
+			try {
+				this.downtimes = await fetchDowntimes()
+			} catch (error) {
+				this.downtimes = []
+				this.$toast.error("Ошибка загрузки справочника простоев")
+			} finally {
+				this.downtimesLoading = false
+			}
 		},
 
 		showDefectsOneLevelAddDialog(point_id, index) {
@@ -1637,129 +1406,30 @@ export default {
 				})
 		},
 
-		addMelody(id, index, point_id) {
-			this.save_id_problem = id
-			this.save_point_id = point_id
-			this.save_index = index
-			this.dialogMelodySelection = true
-
-			const problemItem = this.problems_area.find(item => item.id === id)
-			if (problemItem) {
-				this.updateAudioStatus(problemItem.id)
-			}
-		},
-
-		updateAudioStatus(id) {
-			const item = this.problems_area.find(item => item.id === id)
-			if (item) {
-				this.audios.forEach(el => {
-					el.add_status = el.name === item.melodu
-				})
-			}
-		},
-
 		backInterface() {
 			this.$router.push("/LayoutsList")
 		},
 
 		// emits компонента DialogAddIdlePoint
 
-		newIdlePoint(
-			reason_downtime_title,
-			selectedUsers,
-			intervalTime,
-			extras = {}
-		) {
-			httpServer
-				.post(
-					"/andon/newProblemByArea",
-					{
-						point_id: this.save_id,
-						title: reason_downtime_title,
-						users: selectedUsers,
-						kd: intervalTime,
-					},
-					{
-						headers: {
-							Authorization: "Bearer " + localStorage.jwt,
-						},
-					}
-				)
-				.then(async () => {
-					await this.showProblemListByArea(this.save_id, this.save_index)
-					const created = this.findCreatedDowntimeType(reason_downtime_title)
-					if (created?.id) {
-						await this.applyIdlePointCreateExtras(created.id, extras)
-						await this.showProblemListByArea(this.save_id, this.save_index)
-					}
-
-					this.new_problem_title = ""
-					this.selectedUsers = []
-
-					this.showSnackbar = true
-					this.backgroundSnackbarMessage = "success"
-					this.textSnackbarMessage = "Успешно сохранено"
-				})
-				.catch(() => {
-					this.showSnackbar = true
-					this.backgroundSnackbarMessage = "error"
-					this.textSnackbarMessage = "Ошибка сохранения"
-				})
-			this.dialog1 = false
-		},
-		findCreatedDowntimeType(title) {
-			const matches = (this.problems_area || []).filter(
-				(item) => item.title === title
-			)
-			return matches[matches.length - 1] || null
-		},
-		/**
-		 * Доп. поля с единого экрана создания. Контракт newProblemByArea не меняем —
-		 * остальное вешаем существующими ручками, пока бэкенд не соберёт один payload.
-		 */
-		async applyIdlePointCreateExtras(problemId, extras) {
-			if (!problemId || !extras || typeof extras !== "object") {
-				return
-			}
-			const auth = {
-				headers: { Authorization: "Bearer " + localStorage.jwt },
-			}
+		// { id_downtime, users } - простой выбран из справочника, настройки задаются там
+		async newIdlePoint({ id_downtime, users }) {
 			try {
-				if (extras.classification) {
-					await httpServer.post(
-						"/andon/classification_downtime_edit",
-						{ id: problemId, title: extras.classification },
-						auth
-					)
-				}
-				if (extras.callDuty) {
-					await httpServer.post(
-						"/maitanence/edit_problem_status_maitanence ",
-						{ id: problemId, flag: true },
-						auth
-					)
-					if (extras.dutyId) {
-						await httpServer.post("/maitanence/set_sip_external", {
-							id: problemId,
-							id_sip: extras.dutyId,
-						})
-					}
-				}
-				for (const optionTitle of extras.options || []) {
-					await httpServer.post(
-						"/andon/pr_save",
-						{ operation_id: problemId, title: optionTitle },
-						auth
-					)
-				}
-				if (extras.audioName) {
-					await httpServer.post("/andon/saveMusicAlerts", {
-						operation_id: problemId,
-						melodu: extras.audioName,
-					})
-				}
+				await httpServer.post("/andon/newProblemByArea", {
+					point_id: this.save_id,
+					id_downtime,
+					users,
+				})
+				this.showSnackbar = true
+				this.backgroundSnackbarMessage = "success"
+				this.textSnackbarMessage = "Простой добавлен в контрольную точку"
 			} catch (error) {
-				console.error("ControlPoints: applyIdlePointCreateExtras", error)
+				this.showSnackbar = true
+				this.backgroundSnackbarMessage = "error"
+				this.textSnackbarMessage =
+					error?.response?.data?.message || "Ошибка сохранения"
+			} finally {
+				this.showProblemListByArea(this.save_id, this.save_index)
 			}
 		},
 		async onDowntimeTypesReorder(evt) {
@@ -1874,117 +1544,6 @@ export default {
 			} finally {
 				this.dialogEditStructure = false
 			}
-		},
-		// emit события из компонента DialogAddMelodySelection
-		addAudio(nameMelody) {
-			httpServer
-				.post("/andon/saveMusicAlerts", {
-					operation_id: this.save_id_problem,
-					melodu: nameMelody,
-				})
-				.then(() => {
-					this.dialogMelodySelection = false
-
-					this.showSnackbar = true
-					this.backgroundSnackbarMessage = "success"
-					this.textSnackbarMessage = "Аудиофайл успешно применен к типу простоя"
-					httpServer
-						.post(
-							"/andon/getProblemListByArea",
-							{
-								point_id: this.save_point_id,
-							},
-							{
-								headers: {
-									Authorization: "Bearer " + localStorage.jwt,
-								},
-							}
-						)
-						.then(async res => {
-							this.problems_area = res.data
-						})
-						.catch(error => {
-							console.log(error)
-						})
-				})
-				.catch(() => {
-					this.showSnackbar = true
-					this.backgroundSnackbarMessage = "error"
-					this.textSnackbarMessage = "Ошибка применения аудиофайла"
-				})
-		},
-		// emit события из компонента DialogCompleteAddOptions -> DialogAddOptions -> родительский копононент
-		completeAddOptions(nameOptions) {
-			httpServer
-				.post(
-					"/andon/pr_save",
-					{
-						operation_id: this.save_id,
-						title: nameOptions,
-					},
-					{
-						headers: {
-							Authorization: "Bearer " + localStorage.jwt,
-						},
-					}
-				)
-				.then(async () => {
-					this.getOptions()
-					this.showSnackbar = true
-					this.backgroundSnackbarMessage = "success"
-					this.textSnackbarMessage = "Успешно сохранено"
-
-					this.name_options = ""
-				})
-				.catch(() => {
-					this.showSnackbar = true
-					this.backgroundSnackbarMessage = "error"
-					this.textSnackbarMessage = "Ошибка сохранения"
-				})
-		},
-		changeClassification(classificationDownTime) {
-			httpServer
-				.post(
-					"/andon/classification_downtime_edit",
-					{
-						id: this.save_id,
-						title: classificationDownTime,
-					},
-					{
-						headers: {
-							Authorization: "Bearer " + localStorage.jwt,
-						},
-					}
-				)
-				.then(async () => {
-					this.showSnackbar = true
-					this.backgroundSnackbarMessage = "success"
-					this.textSnackbarMessage = "Классификация простоя успешно изменена"
-				})
-				.catch(() => {
-					this.showSnackbar = true
-					this.backgroundSnackbarMessage = "error"
-					this.textSnackbarMessage = "Ошибка изменения классификации простоя"
-				})
-		},
-		setIntervalTime(intervalTime) {
-			httpServer
-				.post("/andon/set_time_kd_melodu", {
-					problem_id: this.save_id,
-					kd: intervalTime,
-				})
-				.then(async () => {
-					this.showSnackbar = true
-					this.backgroundSnackbarMessage = "success"
-					this.textSnackbarMessage =
-						"Время интервала воспроизведения звукового сигнала простоя успешно обновлено"
-				})
-				.catch(() => {
-					this.showSnackbar = true
-					this.backgroundSnackbarMessage = "error"
-					this.textSnackbarMessage =
-						"Ошибка обновления времени воспроизведения звукового сигнала простоя"
-				})
 		},
 		async fetchEmailList(id) {
 			const payload = {
@@ -2108,8 +1667,9 @@ export default {
 		},
 	},
 	computed: {
-		typesDownTime() {
-			return DOWNTIME_TYPES
+		// id_downtime простоев, уже добавленных в открытую точку - в диалоге они недоступны
+		usedDowntimeIds() {
+			return (this.problems_area || []).map(problem => problem.id_downtime)
 		},
 		qntDefect() {
 			return this.selectedDefects.length
@@ -2273,6 +1833,7 @@ export default {
 
 	&__row-icon {
 		display: flex;
+		justify-content: flex-end;
 		gap: 20px;
 		width: 60%;
 		margin-left: auto;

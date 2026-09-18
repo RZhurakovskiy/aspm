@@ -40,9 +40,6 @@ const actions = {
 	async setTimeMainStart(_context, { areaId }) {
 		return operatorWorkplaceApi.setTimeMainStart(areaId)
 	},
-	async fetchOptions(_context, { operationId }) {
-		return operatorWorkplaceApi.getOptions(operationId)
-	},
 	async addHistoryGetArea(_context, { id, history }) {
 		return operatorWorkplaceApi.addHistoryGetArea(id, history)
 	},
