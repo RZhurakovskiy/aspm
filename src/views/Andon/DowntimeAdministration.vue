@@ -12,7 +12,7 @@
 
 		<v-text-field
 			v-model="search"
-			label="Поиск по названию"
+			label="Поиск по коду или названию"
 			prepend-inner-icon="mdi-magnify"
 			solo
 			dense
@@ -34,6 +34,9 @@
 		>
 			<template v-slot:[`item.classification_downtime`]="{ item }">
 				{{ classificationTitle(item.classification_downtime) }}
+			</template>
+			<template v-slot:[`item.code`]="{ item }">
+				{{ item.code || "—" }}
 			</template>
 			<template v-slot:[`item.melody`]="{ item }">
 				{{ item.melody || "—" }}
@@ -184,7 +187,8 @@ export default {
 				{ text: "Классификация", value: "classification_downtime" },
 				{ text: "Звук через, мин", value: "sound_delay_minutes" },
 				{ text: "Звук", value: "melody" },
-				{ text: "Вызов дежурного", value: "call_duty" },
+				{ text: "Заказ наряд", value: "call_duty" },
+				{ text: "Код", value: "code" },
 				{ text: "Точки", value: "points", sortable: false },
 				{ text: "Действия", value: "actions", align: "end", sortable: false },
 			]
@@ -193,7 +197,9 @@ export default {
 			const term = String(this.search || "").trim().toLowerCase()
 			if (!term) return this.downtimes
 			return this.downtimes.filter((downtime) =>
-				String(downtime.title || "").toLowerCase().includes(term)
+				[downtime.title, downtime.code].some((value) =>
+					String(value || "").toLowerCase().includes(term)
+				)
 			)
 		},
 	},

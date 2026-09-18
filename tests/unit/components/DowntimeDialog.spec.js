@@ -13,6 +13,7 @@ function mountDialog(propsData = {}) {
 function serverDowntime(over = {}) {
 	return {
 		id: 4,
+		code: "DT-01",
 		title: "Авария",
 		classification_downtime: "Прочее",
 		sound_delay_minutes: 15,
@@ -37,6 +38,7 @@ describe("DowntimeDialog", () => {
 		const wrapper = mountDialog({ downtime: serverDowntime() })
 		expect(wrapper.vm.isEdit).toBe(true)
 		expect(wrapper.vm.form).toEqual({
+			code: "DT-01",
 			title: "Авария",
 			classification_downtime: "Прочее",
 			sound_delay_minutes: 15,
@@ -56,6 +58,7 @@ describe("DowntimeDialog", () => {
 
 		expect(wrapper.emitted("save")[0][0]).toEqual({
 			id: 4,
+			code: "DT-01",
 			title: "Авария линии",
 			classification_downtime: "Прочее",
 			sound_delay_minutes: 20,
@@ -63,6 +66,13 @@ describe("DowntimeDialog", () => {
 			call_duty: true,
 			id_duty_sip_external: 9,
 		})
+	})
+
+	it("пустой код отправляется пустой строкой (сервер сохранит null)", async () => {
+		const wrapper = mountDialog({ downtime: serverDowntime({ code: "" }) })
+		await wrapper.setData({ form: { ...wrapper.vm.form, code: "   " } })
+		wrapper.vm.save()
+		expect(wrapper.emitted("save")[0][0].code).toBe("")
 	})
 
 	it("без вызова дежурного дежурный не отправляется", async () => {

@@ -17,6 +17,7 @@
 					item-text="title"
 					item-value="id"
 					item-disabled="disabled"
+					:filter="filterDowntime"
 					:loading="downtimesLoading"
 					background-color="grey lighten-5"
 					outlined
@@ -28,7 +29,10 @@
 				>
 					<template #item="{ item }">
 						<v-list-item-content>
-							<v-list-item-title>{{ item.title }}</v-list-item-title>
+							<v-list-item-title
+								><span v-if="item.code" class="grey--text">{{ item.code }} · </span
+								>{{ item.title }}</v-list-item-title
+							>
 							<v-list-item-subtitle v-if="item.disabled">
 								уже добавлен в эту точку
 							</v-list-item-subtitle>
@@ -47,6 +51,10 @@
 					<div class="text-caption grey--text mb-1">
 						Настройки простоя (меняются в справочнике):
 					</div>
+					<div v-if="selectedDowntime.code">
+						Код:
+						<strong>{{ selectedDowntime.code }}</strong>
+					</div>
 					<div>
 						Классификация:
 						<strong>{{ classificationTitle }}</strong>
@@ -59,7 +67,7 @@
 						>
 					</div>
 					<div>
-						Вызов дежурного:
+						Заказ наряд:
 						<strong>{{ selectedDowntime.call_duty ? "да" : "нет" }}</strong>
 					</div>
 				</v-card>
@@ -199,6 +207,13 @@ export default {
 		},
 	},
 	methods: {
+		// поиск и по названию, и по коду простоя
+		filterDowntime(item, queryText) {
+			const term = String(queryText || "").trim().toLowerCase()
+			return [item.title, item.code].some((value) =>
+				String(value || "").toLowerCase().includes(term)
+			)
+		},
 		resetForm() {
 			this.localDowntimeId = null
 			this.localSelectedUsers = []

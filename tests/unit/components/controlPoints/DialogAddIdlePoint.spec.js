@@ -60,6 +60,15 @@ describe("DialogAddIdlePoint", () => {
 		])
 	})
 
+	it("поиск в списке работает по названию и по коду", () => {
+		const wrapper = mountDialog()
+		const item = { title: "Авария", code: "DT-01" }
+		expect(wrapper.vm.filterDowntime(item, "авар")).toBe(true)
+		expect(wrapper.vm.filterDowntime(item, "dt-0")).toBe(true)
+		expect(wrapper.vm.filterDowntime(item, "обед")).toBe(false)
+		expect(wrapper.vm.filterDowntime({ title: "Обед", code: null }, "dt")).toBe(false)
+	})
+
 	it("показывает настройки выбранного простоя", async () => {
 		const wrapper = mountDialog()
 		await wrapper.setData({ localDowntimeId: 1 })

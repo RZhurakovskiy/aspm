@@ -16,6 +16,17 @@
 					data-test="downtime-title"
 				/>
 
+				<span class="text-caption font-weight-bold">Код простоя:</span>
+				<v-text-field
+					v-model="form.code"
+					outlined
+					dense
+					maxlength="50"
+					hide-details="auto"
+					class="mb-4"
+					data-test="downtime-code"
+				/>
+
 				<v-row dense>
 					<v-col cols="12" sm="7">
 						<span class="text-caption font-weight-bold"
@@ -49,7 +60,7 @@
 
 				<v-checkbox
 					v-model="form.call_duty"
-					label="Вызов дежурного"
+					label="Заказ наряд"
 					color="#2d2d2d"
 					hide-details
 					class="mt-3"
@@ -131,7 +142,7 @@
 
 <script>
 /**
- * Форма корневого простоя (справочник простоев): название, классификация, звук и вызов
+ * Форма корневого простоя (справочник простоев): код, название, классификация, звук и вызов
  * дежурного. Ответственные сюда не входят - они задаются в контрольной точке.
  */
 import BaseDialog from "@/components/base-components/BaseDialog.vue"
@@ -141,6 +152,7 @@ import { DOWNTIME_SOUNDS } from "@/constants/downtimeSounds"
 const DEFAULT_SOUND_DELAY_MINUTES = 10
 
 const emptyForm = () => ({
+	code: "",
 	title: "",
 	classification_downtime: "Прочее",
 	sound_delay_minutes: DEFAULT_SOUND_DELAY_MINUTES,
@@ -207,6 +219,7 @@ export default {
 			const source = this.downtime
 			this.form = source
 				? {
+						code: source.code || "",
 						title: source.title || "",
 						classification_downtime: source.classification_downtime || "Прочее",
 						sound_delay_minutes:
@@ -220,6 +233,7 @@ export default {
 		save() {
 			if (this.isInvalid) return
 			const payload = {
+				code: String(this.form.code || "").trim(),
 				title: String(this.form.title).trim(),
 				classification_downtime: this.form.classification_downtime || "Прочее",
 				sound_delay_minutes: this.soundDelay,

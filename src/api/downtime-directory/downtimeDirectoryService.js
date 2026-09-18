@@ -4,14 +4,14 @@ import { httpServer } from "@/api/httpClient";
 // Авторизация - cookie (withCredentials в httpServer). Чтение доступно всем, изменение -
 // только администратору.
 
-// [{ id, title, classification_downtime, sound_delay_minutes, melody, call_duty,
+// [{ id, code, title, classification_downtime, sound_delay_minutes, melody, call_duty,
 //    id_duty_sip_external, points: [{ problem_id, point_id, area_title, layout_title, point_active }] }]
 export const fetchDowntimes = async () => {
   const response = await httpServer.get("/downtime-directory/list");
   return Array.isArray(response?.data) ? response.data : [];
 };
 
-// { title, classification_downtime, sound_delay_minutes, melody, call_duty, id_duty_sip_external }
+// { code, title, classification_downtime, sound_delay_minutes, melody, call_duty, id_duty_sip_external }
 export const createDowntime = async (payload) => {
   const response = await httpServer.post("/downtime-directory/create", payload);
   return response?.data;

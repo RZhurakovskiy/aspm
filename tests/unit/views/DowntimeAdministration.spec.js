@@ -25,6 +25,7 @@ const flushPromises = () => new Promise(resolve => setTimeout(resolve))
 function serverDowntime(over = {}) {
 	return {
 		id: 1,
+		code: "DT-01",
 		title: "Авария",
 		classification_downtime: "Прочее",
 		sound_delay_minutes: 5,
@@ -90,6 +91,14 @@ describe("DowntimeAdministration", () => {
 	it("поиск фильтрует по названию без учёта регистра", async () => {
 		const { wrapper } = await mountComponent()
 		await wrapper.setData({ search: "МАТЕР" })
+		expect(wrapper.vm.filteredDowntimes.map(d => d.id)).toEqual([2])
+	})
+
+	it("поиск находит и по коду простоя", async () => {
+		const { wrapper } = await mountComponent({
+			downtimes: [serverDowntime(), serverDowntime({ id: 2, code: "QA-7", title: "Нет материала", points: [] })],
+		})
+		await wrapper.setData({ search: "qa-" })
 		expect(wrapper.vm.filteredDowntimes.map(d => d.id)).toEqual([2])
 	})
 
