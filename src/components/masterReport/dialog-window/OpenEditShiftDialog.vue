@@ -88,6 +88,9 @@
 								dense
 								v-model="localTimeShift"
 								label="Введите время смены, минуты"
+								:disabled="isScheduleBound"
+								:hint="scheduleHint"
+								:persistent-hint="isScheduleBound"
 							></v-text-field>
 
 							<v-autocomplete
@@ -99,6 +102,9 @@
 								v-model="localTimeShift"
 								outlined
 								dense
+								:disabled="isScheduleBound"
+								:hint="scheduleHint"
+								:persistent-hint="isScheduleBound"
 							></v-autocomplete>
 						</v-col>
 					</v-row>
@@ -298,6 +304,16 @@ export default {
 			required: true,
 		},
 		flag18Way: Boolean,
+		// Смена под графиком смен: время взято из графика и руками не меняется.
+		// scheduleRange - границы по графику для подсказки, например "08:00–16:00".
+		isScheduleBound: {
+			type: Boolean,
+			default: false,
+		},
+		scheduleRange: {
+			type: String,
+			default: "",
+		},
 		/** Участок SNAP_AREA_ID — после переноса моделей открыть ShiftInterfaceCopy */
 		isSnapArea: {
 			type: Boolean,
@@ -345,6 +361,14 @@ export default {
 			"getPreviosShiftDataH",
 		]),
 		...mapGetters("addShift2Area", ["getModelId"]),
+		scheduleHint() {
+			if (!this.isScheduleBound) return ""
+			return (
+				"Время смены взято из графика смен" +
+				(this.scheduleRange ? ` (${this.scheduleRange})` : "") +
+				" и вручную не меняется"
+			)
+		},
 		getLocations() {
 			return BASE_LOCATION === "Bor"
 		},

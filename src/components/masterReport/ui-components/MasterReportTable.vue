@@ -267,6 +267,16 @@
 
 										<div class="col">
 											{{ shiftItem.shift }}
+											<v-chip
+												v-if="shiftItem.shift_schedule_auto_opened"
+												x-small
+												label
+												class="ml-1"
+												color="#7C919E"
+												text-color="white"
+												:title="autoOpenedTitle(shiftItem)"
+												>Авто</v-chip
+											>
 										</div>
 										<div class="col">
 											{{ shiftItem.master }}
@@ -608,6 +618,7 @@ import { mapGetters } from "vuex"
 import { BASE_LOCATION } from "@/config/appEnv"
 import { fetchShiftNpDefects } from "@/api/revision-np/groupRevisionNpService"
 import { httpServer } from "@/api/httpClient"
+import { formatScheduleRange } from "@/general-functions/shiftScheduleRange"
 import RevisionHistoryButton from "@/components/general-ui/RevisionHistoryButton.vue"
 export default {
 	components: {
@@ -807,6 +818,16 @@ export default {
 		},
 		isShowScrapDetailDialogShift(shiftId, key, context) {
 			this.$emit("isShowScrapDetailDialogShift", shiftId, key, context)
+		},
+		// подсказка к чипу "Авто": смену открыла автоматика по графику смен
+		autoOpenedTitle(shiftItem) {
+			const range = formatScheduleRange(shiftItem)
+			return [
+				"Открыта автоматически по графику смен" + (range ? `, ${range}` : ""),
+				shiftItem.master ? "" : "мастер не назначен",
+			]
+				.filter(Boolean)
+				.join("; ")
 		},
 		openEditShiftDialog(shiftItem) {
 			this.$emit("openEditShiftDialog", shiftItem)
