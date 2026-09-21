@@ -168,6 +168,24 @@
 							>
 							<span class="caption mt-1 font-weight-bold">Время смены</span>
 						</div>
+
+						<div
+							class="d-flex flex-column align-center justify-center"
+							style="min-width: auto; padding: 4px; cursor: pointer"
+							@click="showIntegrationsPanel(point.id, index)"
+							title="Связка участка со сторонними системами"
+						>
+							<v-icon
+								color="#2d2d2d"
+								class="pa-1"
+								:class="{
+									'active-icon-background':
+										activeTab === 'integrations' && activePointId === point.id,
+								}"
+								>mdi-transit-connection-variant</v-icon
+							>
+							<span class="caption mt-1 font-weight-bold">Сторонние системы</span>
+						</div>
 					</div>
 
 					<div class="card-row__groop-btns">
@@ -397,6 +415,13 @@
 							Отмена
 						</v-btn>
 					</div>
+				</v-alert>
+
+				<v-alert
+					v-if="activeTab === 'integrations' && activePointId === point.id"
+					class="pa-5 ml-3 mb-2"
+				>
+					<AreaIntegrationsPanel :areaId="point.id" />
 				</v-alert>
 			</v-card>
 		</v-card>
@@ -633,6 +658,7 @@ import DialogEditingStructure from "@/components/controlPoints/dialogs/DialogEdi
 import EmptyState from "@/components/general-ui/EmptyState.vue"
 
 import BaseDialog from "@/components/base-components/BaseDialog.vue"
+import AreaIntegrationsPanel from "@/components/controlPoints/AreaIntegrationsPanel.vue"
 import DefectsCard from "@/components/controlPoints/DefectsCard.vue"
 import DialogAddDefectLevelOne from "@/components/controlPoints/dialogs/DialogAddDefectLevelOne.vue"
 import DialogAddDefectLevelTwo from "@/components/controlPoints/dialogs/DialogAddDefectLevelTwo.vue"
@@ -649,6 +675,7 @@ import { fetchDowntimes } from "@/api/downtime-directory/downtimeDirectoryServic
 export default {
 	name: "ControlPoints",
 	components: {
+		AreaIntegrationsPanel,
 		DefectsCard,
 		MessageSnackbar,
 		AddButton,
@@ -1130,6 +1157,13 @@ export default {
 			this.shiftWorkingHoursValue =
 				point?.shift_working_hours != null ? String(point.shift_working_hours) : ""
 			this.shiftWorkingHoursEditing = false
+			this.activePointId = id
+			this.save_index = index
+		},
+
+		// вкладка "Сторонние системы": данные грузит сама панель AreaIntegrationsPanel
+		showIntegrationsPanel(id, index) {
+			this.activeTab = "integrations"
 			this.activePointId = id
 			this.save_index = index
 		},
