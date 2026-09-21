@@ -55,7 +55,7 @@
               <div class="field-label">Смена:</div>
               <v-select
                 v-model="item.shift"
-                :items="shiftNumbers"
+                :items="shiftOptions(item)"
                 outlined
                 dense
                 hide-details
@@ -215,6 +215,7 @@ import {
   deleteShiftSchedule,
 } from "@/api/shift-schedule/shiftScheduleService";
 import {
+  SHIFT_NUMBERS,
   dayTitle,
   findFreeSlot,
   findItemConflicts,
@@ -231,8 +232,6 @@ const DAYS = [
   { value: 6, text: "сб" },
   { value: 7, text: "вс" },
 ];
-
-const SHIFT_NUMBERS = [1, 2, 3, 4];
 
 // длительность новой смены по умолчанию
 const DEFAULT_SHIFT_MINUTES = 8 * 60;
@@ -329,7 +328,6 @@ export default {
   data() {
     return {
       days: DAYS,
-      shiftNumbers: SHIFT_NUMBERS,
       areas: [],
       schedules: [],
       loading: false,
@@ -417,6 +415,19 @@ export default {
         ? placement.days.map(dayTitle).join(", ")
         : "каждый день";
 
+      // сначала номер: если в эти дни уже есть смены 1, 2 и 3, четвёртой быть не может,
+      // сколько бы свободного времени ни оставалось
+      const shift = freeShiftNumber(
+        items,
+        placement.days,
+        items[items.length - 1].shift + 1
+      );
+      if (shift === null) {
+        return {
+          error: `В эти дни (${daysText}) уже заданы все три смены - 1, 2 и 3`,
+        };
+      }
+
       const slot = findFreeSlot(
         items,
         placement.days,
@@ -432,16 +443,6 @@ export default {
         };
       }
 
-      const shift = freeShiftNumber(
-        items,
-        placement.days,
-        items[items.length - 1].shift + 1,
-        SHIFT_NUMBERS
-      );
-      if (shift === null) {
-        return { error: `В эти дни (${daysText}) заняты все номера смен` };
-      }
-
       return {
         item: {
           key: nextKey("item"),
@@ -453,7 +454,15 @@ export default {
         },
       };
     },
-    // пересечения смен и повтор номера смены в один день - те же сообщения, что вернул бы сервер
+    // В списке только допустимые номера. Сохранённый раньше недопустимый номер (смена 4)
+    // добавляется в опции своей строки - иначе поле выглядело бы пустым; сохранить его не даст
+    // scheduleConflicts.
+    shiftOptions(item) {
+      return SHIFT_NUMBERS.includes(item.shift)
+        ? SHIFT_NUMBERS
+        : [...SHIFT_NUMBERS, item.shift];
+    },
+    // недопустимый номер, пересечения смен и повтор номера в один день - те же сообщения, что вернул бы сервер
     scheduleConflicts(schedule) {
       return findItemConflicts(schedule.items.map(toPayloadItem));
     },

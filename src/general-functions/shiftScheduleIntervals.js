@@ -6,6 +6,7 @@
  * НАЧАЛА смены; смена может перейти на следующий день (вт 22:00 -> ср 06:00), и тогда в среду
  * следующая смена может начинаться только с 06:00. Смены встык не пересекаются. Дни не
  * выбраны (days_of_week = null) - смена идёт каждый день, то есть считается за все 7 дней.
+ * Номер смены - только 1, 2 или 3, и в один день он не повторяется: в дне не больше трёх смен.
  *
  * itemIntervals и findItemConflicts - порт серверной проверки
  * (pc_andon_backend/modules/shift_schedule/validation.js), тексты ошибок те же: экран показывает
@@ -18,6 +19,9 @@ const MINUTES_IN_DAY = 24 * 60;
 const MINUTES_IN_WEEK = 7 * MINUTES_IN_DAY;
 const ALL_DAYS = [1, 2, 3, 4, 5, 6, 7];
 const DAY_TITLES = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"];
+
+/** Допустимые номера смен (как andon_master_workplace.shift.shift) - тот же список на сервере. */
+export const SHIFT_NUMBERS = [1, 2, 3];
 
 /** "ЧЧ:ММ[:СС]" -> минуты от начала суток, null - время не заполнено. */
 export function timeToMinutes(time) {
@@ -76,14 +80,21 @@ function describeItem(item) {
 }
 
 /**
- * Противоречия внутри графика: один номер смены дважды в один день и пересечение смен по
- * времени. Смены с незаполненным временем пропускаются.
+ * Противоречия внутри графика: недопустимый номер смены, один номер смены дважды в один день
+ * и пересечение смен по времени. Смены с незаполненным временем в сравнении не участвуют.
  * @returns {string[]} сообщения, пустой массив - противоречий нет
  */
 export function findItemConflicts(items) {
   const complete = items.filter(isComplete);
   const intervals = complete.map(itemIntervals);
-  const conflicts = [];
+  // номер строки - по исходному списку: так строки пронумерованы на экране и на сервере
+  const conflicts = items
+    .map((item, index) =>
+      SHIFT_NUMBERS.includes(item.shift)
+        ? null
+        : `Строка ${index + 1}: номер смены ${item.shift} недопустим - в дне могут быть только смены 1, 2 и 3`
+    )
+    .filter(Boolean);
 
   for (let i = 0; i < complete.length; i += 1) {
     for (let j = i + 1; j < complete.length; j += 1) {
@@ -214,7 +225,7 @@ export function findFreeSlot(items, days, preferredStart, minutes) {
  * Номер для новой смены: preferred, а если он в эти дни уже занят - первый свободный из numbers.
  * @returns {number|null} null - в эти дни заняты все номера
  */
-export function freeShiftNumber(items, days, preferred, numbers) {
+export function freeShiftNumber(items, days, preferred, numbers = SHIFT_NUMBERS) {
   const startDays = new Set(days && days.length ? days : ALL_DAYS);
   const taken = new Set(
     items.filter((item) => daysOf(item).some((day) => startDays.has(day))).map((item) => item.shift)
