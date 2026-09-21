@@ -73,7 +73,7 @@
 				</v-card>
 
 				<span class="text-caption font-weight-bold"
-					>Выберите ответственных:</span
+					>Ответственные (необязательно):</span
 				>
 				<v-autocomplete
 					v-model="localSelectedUsers"
@@ -87,7 +87,7 @@
 					multiple
 					solo
 					hide-details="auto"
-					class="mb-4"
+					class="mb-1"
 				>
 					<template v-slot:selection="{ item, index }">
 						<v-chip>
@@ -96,6 +96,10 @@
 						</v-chip>
 					</template>
 				</v-autocomplete>
+				<div class="text-caption grey--text mb-4">
+					Получают уведомления о простое в Telegram. Можно добавить позже на
+					вкладке «Ответственный».
+				</div>
 			</v-card-text>
 
 			<v-divider />
@@ -127,7 +131,8 @@
 /**
  * Добавление простоя в контрольную точку. Простой выбирается из справочника
  * ("Настройки -> Администрирование простоев") - название, классификация, звук и вызов
- * дежурного задаются там. Здесь - только выбор простоя и ответственных.
+ * дежурного задаются там. Здесь - только выбор простоя и, по желанию, ответственных
+ * (получатели уведомлений в Telegram).
  */
 import {
 	accentBackground,
@@ -202,8 +207,9 @@ export default {
 			const value = this.selectedDowntime?.classification_downtime
 			return DOWNTIME_TYPES.find((type) => type.value === value)?.title || value
 		},
+		// ответственные необязательны: они нужны только для уведомлений в Telegram
 		isButtonDisabled() {
-			return !this.selectedDowntime || !this.localSelectedUsers.length
+			return !this.selectedDowntime
 		},
 	},
 	methods: {

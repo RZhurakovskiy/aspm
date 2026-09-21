@@ -36,19 +36,17 @@ describe("DialogAddIdlePoint", () => {
 		expect(wrapper.vm.localSelectedUsers).toEqual([])
 	})
 
-	it("без простоя или без ответственных добавить нельзя", async () => {
+	it("без простоя добавить нельзя, ответственные необязательны", async () => {
 		const wrapper = mountDialog()
 		expect(wrapper.vm.isButtonDisabled).toBe(true)
-
-		await wrapper.setData({ localDowntimeId: 1 })
-		expect(wrapper.vm.isButtonDisabled).toBe(true)
-
-		await wrapper.setData({ localSelectedUsers: [1] })
-		expect(wrapper.vm.isButtonDisabled).toBe(false)
-
-		await wrapper.setData({ localDowntimeId: null })
 		wrapper.vm.newIdlePoint()
 		expect(wrapper.emitted("newIdlePoint")).toBeUndefined()
+
+		await wrapper.setData({ localDowntimeId: 1 })
+		expect(wrapper.vm.isButtonDisabled).toBe(false)
+
+		wrapper.vm.newIdlePoint()
+		expect(wrapper.emitted("newIdlePoint")[0][0]).toEqual({ id_downtime: 1, users: [] })
 	})
 
 	it("уже добавленные в точку простои недоступны для выбора", () => {

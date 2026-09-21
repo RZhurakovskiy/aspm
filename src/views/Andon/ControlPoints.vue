@@ -117,7 +117,7 @@
 							class="d-flex flex-column align-center justify-center"
 							style="min-width: auto; padding: 4px; cursor: pointer"
 							@click="showAdminEmailList(point.id, index)"
-							title="Рассылка"
+							title="Рассылка отчета"
 						>
 							<v-icon
 								color="#2d2d2d"
@@ -128,7 +128,7 @@
 								}"
 								>mdi-email-plus</v-icon
 							>
-							<span class="caption mt-1 font-weight-bold">Рассылка</span>
+							<span class="caption mt-1 font-weight-bold">Рассылка отчета</span>
 						</div>
 
 						<div
