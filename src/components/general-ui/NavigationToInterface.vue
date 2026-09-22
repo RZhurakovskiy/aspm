@@ -237,21 +237,6 @@ export default {
       );
     },
     navMenu() {
-      const reportsItems = [
-        {
-          label: "отчет по простоям",
-          route: "/Report/",
-        },
-        {
-          label: "отчет по наработкам",
-          route: this.isLocation ? "/ProgressReport/" : "/ShiftReportProgress/",
-        },
-        {
-          label: "Перечень действий по простоям",
-          route: "/ListDowntimeActions/",
-        },
-      ];
-
       return [
         {
           title: "Рабочие места",
@@ -290,16 +275,6 @@ export default {
               route: "/TechnicalDrawingsBk/",
             },
           ],
-        },
-        {
-          title: "Отчеты",
-          roles: ["администратор", "менеджер"],
-          route: [
-            "/Report/",
-            this.isLocation ? "/ProgressReport/" : "/ShiftReportProgress/",
-            "/ListDowntimeActions/",
-          ],
-          items: reportsItems,
         },
         {
           title: "Настройки",

@@ -294,6 +294,7 @@
 											<v-text-field
 												v-model="value.timeDownTime"
 												type="number"
+												:readonly="!isLocation"
 												outlined
 												dense
 												hide-details
