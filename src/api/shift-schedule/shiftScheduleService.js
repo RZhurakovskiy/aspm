@@ -33,3 +33,20 @@ export const deleteShiftSchedule = async ({ id, unassignAreas = false }) => {
   });
   return response?.data;
 };
+
+// Открытие смен в начале дня на участке (вкладка "Настройки" контрольных точек):
+// { area_id, enabled, open_time, locked, warnings } - locked: почему переключатель нельзя менять,
+// warnings: почему смены не откроются. Сохранять может только администратор.
+export const fetchDayOpen = async (areaId) => {
+  const response = await httpServer.get(`/shift-schedule/day-open/${areaId}`);
+  return response.data;
+};
+
+// changes: { enabled } и/или { open_time: "ЧЧ:ММ" } - чего нет, то не трогается
+export const saveDayOpen = async (areaId, changes) => {
+  const response = await httpServer.post("/shift-schedule/day-open/save", {
+    area_id: areaId,
+    ...changes,
+  });
+  return response.data;
+};
