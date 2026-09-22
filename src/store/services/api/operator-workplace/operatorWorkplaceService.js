@@ -163,19 +163,6 @@ class OperatorWorkplaceService {
 		return response.data
 	}
 
-	async getOptions(operationId) {
-		const response = await this.http.post(
-			"/andon/pr_get_id",
-			{ id: operationId },
-			{
-				headers: {
-					Authorization: `Bearer ${localStorage.jwt}`,
-				},
-			},
-		)
-		return response.data
-	}
-
 	async addHistoryGetArea(id, history) {
 		const response = await this.http.post("/andon/add_history_get_area", {
 			id,

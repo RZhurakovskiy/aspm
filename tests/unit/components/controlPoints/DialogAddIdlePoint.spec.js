@@ -3,45 +3,82 @@ import DialogAddIdlePoint from "@/components/controlPoints/dialogs/DialogAddIdle
 
 const localVue = createLocalVue()
 
-describe("DialogAddIdlePoint", () => {
-	it("emit newIdlePoint отдаёт все настройки одним payload", () => {
-		const wrapper = shallowMount(DialogAddIdlePoint, {
-			localVue,
-			propsData: {
-				dialogAddIdlePoint: true,
-				reason_downtime_title: "",
-				users: [{ id: 1, fullname: "Иванов" }],
-				selectedUsers: [],
-				intervalTime: 0,
-				typesDownTime: [{ title: "Прочее", value: "Прочее" }],
-				skipExternal: [{ id: 9, comment: "Дежурный" }],
-				audios: [{ name: "Аудио 1", src: "" }],
-			},
-		})
+const downtimes = [
+	{ id: 1, title: "Авария", classification_downtime: "Прочее", sound_delay_minutes: 5, melody: "Аудио 1", call_duty: true },
+	{ id: 2, title: "Нет материала", classification_downtime: "Прочее", sound_delay_minutes: 10, melody: "", call_duty: false },
+]
 
-		wrapper.setData({
-			localReasonDowntimeTitle: "Тестовый простой",
-			localSelectedUsers: [1],
-			localIntervalTime: 15,
-			localTypeDowntime: "Прочее",
-			localCallDuty: true,
-			localDutyId: 9,
-			localOptions: ["Настройка А"],
-			localAudioName: "Аудио 1",
-		})
+function mountDialog(propsData = {}) {
+	return shallowMount(DialogAddIdlePoint, {
+		localVue,
+		stubs: ["router-link"],
+		propsData: {
+			dialogAddIdlePoint: true,
+			downtimes,
+			usedDowntimeIds: [],
+			users: [{ id: 1, fullname: "Иванов" }],
+			...propsData,
+		},
+	})
+}
+
+describe("DialogAddIdlePoint", () => {
+	it("emit newIdlePoint отдаёт id простоя из справочника и ответственных", async () => {
+		const wrapper = mountDialog()
+		await wrapper.setData({ localDowntimeId: 2, localSelectedUsers: [1] })
 
 		wrapper.vm.newIdlePoint()
 
-		const payload = wrapper.emitted("newIdlePoint")[0]
-		expect(payload[0]).toBe("Тестовый простой")
-		expect(payload[1]).toEqual([1])
-		expect(payload[2]).toBe(15)
-		expect(payload[3]).toEqual({
-			classification: "Прочее",
-			callDuty: true,
-			dutyId: 9,
-			options: ["Настройка А"],
-			audioName: "Аудио 1",
-		})
+		expect(wrapper.emitted("newIdlePoint")[0][0]).toEqual({ id_downtime: 2, users: [1] })
+		// окно закрывается, форма сбрасывается
+		expect(wrapper.vm.isLocalDialogVisible).toBe(false)
+		expect(wrapper.vm.localDowntimeId).toBe(null)
+		expect(wrapper.vm.localSelectedUsers).toEqual([])
+	})
+
+	it("без простоя добавить нельзя, ответственные необязательны", async () => {
+		const wrapper = mountDialog()
+		expect(wrapper.vm.isButtonDisabled).toBe(true)
+		wrapper.vm.newIdlePoint()
+		expect(wrapper.emitted("newIdlePoint")).toBeUndefined()
+
+		await wrapper.setData({ localDowntimeId: 1 })
+		expect(wrapper.vm.isButtonDisabled).toBe(false)
+
+		wrapper.vm.newIdlePoint()
+		expect(wrapper.emitted("newIdlePoint")[0][0]).toEqual({ id_downtime: 1, users: [] })
+	})
+
+	it("уже добавленные в точку простои недоступны для выбора", () => {
+		// id_downtime из API приходит строкой (int8)
+		const wrapper = mountDialog({ usedDowntimeIds: ["1"] })
+		expect(wrapper.vm.downtimeItems.map(item => [item.id, item.disabled])).toEqual([
+			[1, true],
+			[2, false],
+		])
+	})
+
+	it("поиск в списке работает по названию и по коду", () => {
+		const wrapper = mountDialog()
+		const item = { title: "Авария", code: "DT-01" }
+		expect(wrapper.vm.filterDowntime(item, "авар")).toBe(true)
+		expect(wrapper.vm.filterDowntime(item, "dt-0")).toBe(true)
+		expect(wrapper.vm.filterDowntime(item, "обед")).toBe(false)
+		expect(wrapper.vm.filterDowntime({ title: "Обед", code: null }, "dt")).toBe(false)
+	})
+
+	it("показывает настройки выбранного простоя", async () => {
+		const wrapper = mountDialog()
+		await wrapper.setData({ localDowntimeId: 1 })
+		expect(wrapper.vm.selectedDowntime.title).toBe("Авария")
+		expect(wrapper.vm.classificationTitle).toBeTruthy()
+	})
+
+	it("при открытии форма сбрасывается", async () => {
+		const wrapper = mountDialog({ dialogAddIdlePoint: false })
+		await wrapper.setData({ localDowntimeId: 2, localSelectedUsers: [1] })
+		await wrapper.setProps({ dialogAddIdlePoint: true })
+		expect(wrapper.vm.localDowntimeId).toBe(null)
+		expect(wrapper.vm.localSelectedUsers).toEqual([])
 	})
 })

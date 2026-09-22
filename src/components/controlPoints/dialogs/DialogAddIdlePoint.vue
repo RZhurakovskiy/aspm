@@ -5,23 +5,75 @@
 				:style="{ backgroundColor: cardBackground }"
 				class="text-subtitle-2 text-left white--text"
 			>
-				Добавление нового типа простоя
+				Добавление простоя в контрольную точку
 			</v-card-title>
 			<v-card-text class="pt-6 idle-point-form">
 				<span class="text-caption font-weight-bold"
-					>Введите причину простоя:</span
+					>Выберите простой из справочника:</span
 				>
-				<v-text-field
-					v-model="localReasonDowntimeTitle"
+				<v-autocomplete
+					v-model="localDowntimeId"
+					:items="downtimeItems"
+					item-text="title"
+					item-value="id"
+					item-disabled="disabled"
+					:filter="filterDowntime"
+					:loading="downtimesLoading"
 					background-color="grey lighten-5"
 					outlined
 					dense
+					clearable
 					hide-details="auto"
-					class="mb-4"
-				/>
+					no-data-text="В справочнике нет простоев"
+					class="mb-2"
+				>
+					<template #item="{ item }">
+						<v-list-item-content>
+							<v-list-item-title
+								><span v-if="item.code" class="grey--text">{{ item.code }} · </span
+								>{{ item.title }}</v-list-item-title
+							>
+							<v-list-item-subtitle v-if="item.disabled">
+								уже добавлен в эту точку
+							</v-list-item-subtitle>
+						</v-list-item-content>
+					</template>
+				</v-autocomplete>
+				<div class="text-caption mb-4">
+					Нет нужного простоя?
+					<router-link to="/DowntimeAdministration/"
+						>Добавьте его в справочник простоев</router-link
+					>
+					(Настройки → Администрирование простоев).
+				</div>
+
+				<v-card v-if="selectedDowntime" outlined class="pa-3 mb-4">
+					<div class="text-caption grey--text mb-1">
+						Настройки простоя (меняются в справочнике):
+					</div>
+					<div v-if="selectedDowntime.code">
+						Код:
+						<strong>{{ selectedDowntime.code }}</strong>
+					</div>
+					<div>
+						Классификация:
+						<strong>{{ classificationTitle }}</strong>
+					</div>
+					<div>
+						Звук:
+						<strong>{{ selectedDowntime.melody || "без звука" }}</strong
+						><span v-if="selectedDowntime.melody"
+							>, через {{ selectedDowntime.sound_delay_minutes }} мин</span
+						>
+					</div>
+					<div>
+						Заказ наряд:
+						<strong>{{ selectedDowntime.call_duty ? "да" : "нет" }}</strong>
+					</div>
+				</v-card>
 
 				<span class="text-caption font-weight-bold"
-					>Выберите ответственных:</span
+					>Ответственные (необязательно):</span
 				>
 				<v-autocomplete
 					v-model="localSelectedUsers"
@@ -35,7 +87,7 @@
 					multiple
 					solo
 					hide-details="auto"
-					class="mb-4"
+					class="mb-1"
 				>
 					<template v-slot:selection="{ item, index }">
 						<v-chip>
@@ -44,108 +96,10 @@
 						</v-chip>
 					</template>
 				</v-autocomplete>
-
-				<v-row dense>
-					<v-col cols="12" sm="6">
-						<span class="text-caption font-weight-bold"
-							>Классификация простоя:</span
-						>
-						<v-autocomplete
-							v-model="localTypeDowntime"
-							:items="typesDownTime"
-							item-text="title"
-							item-value="value"
-							dense
-							outlined
-							hide-details="auto"
-							clearable
-						/>
-					</v-col>
-					<v-col cols="12" sm="6">
-						<span class="text-caption font-weight-bold"
-							>Интервал проигрывания звука, сек:</span
-						>
-						<v-text-field
-							v-model="localIntervalTime"
-							type="number"
-							min="0"
-							outlined
-							dense
-							hide-details="auto"
-						/>
-					</v-col>
-				</v-row>
-
-				<v-checkbox
-					v-model="localCallDuty"
-					label="Вызов дежурного"
-					color="#2d2d2d"
-					hide-details
-					class="mt-1"
-				/>
-				<v-autocomplete
-					v-if="localCallDuty"
-					v-model="localDutyId"
-					:items="skipExternal"
-					item-text="comment"
-					item-value="id"
-					label="Дежурный"
-					dense
-					outlined
-					hide-details="auto"
-					class="mb-4"
-				/>
-
-				<span class="text-caption font-weight-bold">Настройки типа:</span>
-				<div class="d-flex align-center mb-2" style="gap: 8px">
-					<v-text-field
-						v-model="newOptionTitle"
-						outlined
-						dense
-						hide-details
-						placeholder="Название настройки"
-						@keyup.enter="addOption"
-					/>
-					<v-btn small color="#2d2d2d" dark @click="addOption">
-						Добавить
-					</v-btn>
+				<div class="text-caption grey--text mb-4">
+					Получают уведомления о простое в Telegram. Можно добавить позже на
+					вкладке «Ответственный».
 				</div>
-				<div class="d-flex flex-wrap mb-4" style="gap: 6px">
-					<v-chip
-						v-for="(option, index) in localOptions"
-						:key="`${option}-${index}`"
-						small
-						close
-						@click:close="removeOption(index)"
-					>
-						{{ option }}
-					</v-chip>
-					<span
-						v-if="!localOptions.length"
-						class="text-caption grey--text"
-					>
-						Список настроек пуст
-					</span>
-				</div>
-
-				<span class="text-caption font-weight-bold">Аудиофайл:</span>
-				<v-radio-group v-model="localAudioName" hide-details class="mt-1">
-					<v-radio
-						v-for="audio in audios"
-						:key="audio.name"
-						:value="audio.name"
-						color="#2d2d2d"
-					>
-						<template #label>
-							<div class="d-flex align-center" style="gap: 8px">
-								<span>{{ audio.name }}</span>
-								<v-btn icon x-small @click.stop="playAudio(audio.src)">
-									<v-icon small>mdi-play</v-icon>
-								</v-btn>
-							</div>
-						</template>
-					</v-radio>
-				</v-radio-group>
 			</v-card-text>
 
 			<v-divider />
@@ -166,7 +120,7 @@
 					:disabled="isButtonDisabled"
 					@click="newIdlePoint()"
 				>
-					сохранить
+					добавить
 				</v-btn>
 			</v-card-actions>
 		</v-card>
@@ -174,11 +128,18 @@
 </template>
 
 <script>
+/**
+ * Добавление простоя в контрольную точку. Простой выбирается из справочника
+ * ("Настройки -> Администрирование простоев") - название, классификация, звук и вызов
+ * дежурного задаются там. Здесь - только выбор простоя и, по желанию, ответственных
+ * (получатели уведомлений в Telegram).
+ */
 import {
 	accentBackground,
 	buttonCanselBackground,
 	cardBackground,
 } from "@/constans/colors.js"
+import { DOWNTIME_TYPES } from "@/constants/downTimeTypes"
 
 export default {
 	name: "DialogAddIdlePoint",
@@ -187,28 +148,21 @@ export default {
 			type: Boolean,
 			required: true,
 		},
-		reason_downtime_title: {
-			type: String,
-			required: true,
+		// справочник простоев (fetchDowntimes)
+		downtimes: {
+			type: Array,
+			default: () => [],
+		},
+		downtimesLoading: {
+			type: Boolean,
+			default: false,
+		},
+		// id_downtime простоев, уже добавленных в эту точку
+		usedDowntimeIds: {
+			type: Array,
+			default: () => [],
 		},
 		users: {
-			type: Array,
-			default: () => [],
-		},
-		selectedUsers: {
-			type: Array,
-			default: () => [],
-		},
-		intervalTime: Number,
-		typesDownTime: {
-			type: Array,
-			default: () => [],
-		},
-		skipExternal: {
-			type: Array,
-			default: () => [],
-		},
-		audios: {
 			type: Array,
 			default: () => [],
 		},
@@ -216,16 +170,8 @@ export default {
 	data() {
 		return {
 			isLocalDialogVisible: this.dialogAddIdlePoint,
-			localReasonDowntimeTitle: this.reason_downtime_title,
-			localSelectedUsers: [...this.selectedUsers],
-			localIntervalTime: this.intervalTime,
-			localTypeDowntime: "",
-			localCallDuty: false,
-			localDutyId: null,
-			localOptions: [],
-			newOptionTitle: "",
-			localAudioName: "",
-			currentAudio: null,
+			localDowntimeId: null,
+			localSelectedUsers: [],
 			accentBackground,
 			cardBackground,
 			buttonCanselBackground,
@@ -240,55 +186,50 @@ export default {
 		},
 		isLocalDialogVisible(newVal) {
 			this.$emit("update:dialogAddIdlePoint", newVal)
-			if (!newVal) {
-				this.stopAudio()
-			}
 		},
-		reason_downtime_title(newVal) {
-			this.localReasonDowntimeTitle = newVal
-		},
-		selectedUsers(newVal) {
-			this.localSelectedUsers = [...newVal]
-		},
-	},
-	beforeDestroy() {
-		this.stopAudio()
 	},
 	computed: {
-		isButtonDisabled() {
+		downtimeItems() {
+			const used = new Set(this.usedDowntimeIds.map(Number))
+			return this.downtimes.map((downtime) => ({
+				...downtime,
+				disabled: used.has(Number(downtime.id)),
+			}))
+		},
+		selectedDowntime() {
 			return (
-				!String(this.localReasonDowntimeTitle || "").trim() ||
-				!this.localSelectedUsers.length
+				this.downtimes.find(
+					(downtime) => Number(downtime.id) === Number(this.localDowntimeId)
+				) || null
 			)
+		},
+		classificationTitle() {
+			const value = this.selectedDowntime?.classification_downtime
+			return DOWNTIME_TYPES.find((type) => type.value === value)?.title || value
+		},
+		// ответственные необязательны: они нужны только для уведомлений в Telegram
+		isButtonDisabled() {
+			return !this.selectedDowntime
 		},
 	},
 	methods: {
+		// поиск и по названию, и по коду простоя
+		filterDowntime(item, queryText) {
+			const term = String(queryText || "").trim().toLowerCase()
+			return [item.title, item.code].some((value) =>
+				String(value || "").toLowerCase().includes(term)
+			)
+		},
 		resetForm() {
-			this.localReasonDowntimeTitle = this.reason_downtime_title || ""
-			this.localSelectedUsers = [...(this.selectedUsers || [])]
-			this.localIntervalTime = this.intervalTime
-			this.localTypeDowntime = ""
-			this.localCallDuty = false
-			this.localDutyId = null
-			this.localOptions = []
-			this.newOptionTitle = ""
-			this.localAudioName = ""
-			this.stopAudio()
+			this.localDowntimeId = null
+			this.localSelectedUsers = []
 		},
 		newIdlePoint() {
-			this.$emit(
-				"newIdlePoint",
-				this.localReasonDowntimeTitle,
-				this.localSelectedUsers,
-				this.localIntervalTime,
-				{
-					classification: this.localTypeDowntime || "",
-					callDuty: this.localCallDuty,
-					dutyId: this.localDutyId,
-					options: this.localOptions.slice(),
-					audioName: this.localAudioName || "",
-				}
-			)
+			if (this.isButtonDisabled) return
+			this.$emit("newIdlePoint", {
+				id_downtime: this.selectedDowntime.id,
+				users: this.localSelectedUsers.slice(),
+			})
 			this.isLocalDialogVisible = false
 			this.resetForm()
 		},
@@ -298,28 +239,6 @@ export default {
 		},
 		removeUser(index) {
 			this.localSelectedUsers.splice(index, 1)
-		},
-		addOption() {
-			const title = String(this.newOptionTitle || "").trim()
-			if (!title || this.localOptions.includes(title)) {
-				return
-			}
-			this.localOptions.push(title)
-			this.newOptionTitle = ""
-		},
-		removeOption(index) {
-			this.localOptions.splice(index, 1)
-		},
-		playAudio(src) {
-			this.stopAudio()
-			this.currentAudio = new Audio(src)
-			this.currentAudio.play()
-		},
-		stopAudio() {
-			if (this.currentAudio) {
-				this.currentAudio.pause()
-				this.currentAudio = null
-			}
 		},
 	},
 }

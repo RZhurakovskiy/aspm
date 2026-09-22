@@ -2894,7 +2894,6 @@ export default {
 			this.save_id = id
 			this.currentAction = ""
 			this.actionDialog = true
-			this.getOptions()
 		},
 		/**
 		 * Обрабатывает нажатие кнопки
@@ -2944,24 +2943,6 @@ export default {
 			}
 		},
 
-		/**
-		 * Получает опции
-		 * @async
-		 * @returns {Promise<void>}
-		 */
-		async getOptions() {
-			try {
-				const data = await this.$store.dispatch(
-					"operatorWorkplaceActions/fetchOptions",
-					{
-						operationId: this.save_operation_id,
-					},
-				)
-				this.options_list = data.pr
-			} catch (error) {
-				console.error("Ошибка при получении опций действий:", error)
-			}
-		},
 		/**
 		 * Сохраняет действие
 		 * @async

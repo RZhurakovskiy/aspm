@@ -221,6 +221,11 @@ const router = new Router({
       component: () => import("@/views/Andon/DefectsAdministration.vue"),
     },
     {
+      path: "/DowntimeAdministration",
+      name: "DowntimeAdministration",
+      component: () => import("@/views/Andon/DowntimeAdministration.vue"),
+    },
+    {
       path: "/ShiftSchedule",
       name: "ShiftSchedule",
       component: () => import("@/views/Andon/ShiftSchedule.vue"),

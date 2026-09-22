@@ -282,6 +282,7 @@ export default {
           route: [
             "/NewUser/",
             "/DefectsAdministration/",
+            "/DowntimeAdministration/",
             "/AdministrationModelsArticles/",
             "/PersonalList/",
             "/SystemInformation/",
@@ -296,6 +297,10 @@ export default {
             {
               label: "Администрирование дефектов",
               route: "/DefectsAdministration/",
+            },
+            {
+              label: "Администрирование простоев",
+              route: "/DowntimeAdministration/",
             },
             {
               label: "Администрирование моделей и артиклей",
