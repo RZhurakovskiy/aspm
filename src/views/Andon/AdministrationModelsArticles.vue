@@ -26,9 +26,6 @@
 			<template v-slot:[`item.standard_tare`]="{ item }">
 				{{ item.standard_tare ? "Да" : "—" }}
 			</template>
-			<template v-slot:[`item.non_standard_tare`]="{ item }">
-				{{ formatNonStandardTare(item) }}
-			</template>
 		</v-data-table>
 
 		<BaseDialog
@@ -95,36 +92,15 @@
 							dense
 						></v-select>
 
-						<div v-if="!isLocation">
-							<v-radio-group
-								v-model="editedItem.tareType"
-								hide-details
-								class="mt-0 pt-0"
-								@change="onTareTypeChange(editedItem)"
-							>
-								<v-radio
-									label="Стандартная тара"
-									value="standard"
-								></v-radio>
-								<v-radio
-									label="Нестандартная тара"
-									value="non_standard"
-								></v-radio>
-							</v-radio-group>
-							<div
-								v-if="editedItem.tareType === 'non_standard'"
-								class="text-left"
-							>
-								<span>Количество:</span>
-								<v-text-field
-									v-model="editedItem.nonStandardTareQty"
-									type="number"
-									min="1"
-									solo
-									dense
-									required
-								></v-text-field>
-							</div>
+						<div v-if="!isLocation" class="text-left">
+							<span>Количество:</span>
+							<v-text-field
+								v-model="editedItem.tareQty"
+								type="number"
+								min="1"
+								solo
+								dense
+							></v-text-field>
 						</div>
 					</div>
 				</v-form>
@@ -212,36 +188,15 @@
 							dense
 						></v-select>
 
-						<div v-if="!isLocation">
-							<v-radio-group
-								v-model="newItem.tareType"
-								hide-details
-								class="mt-0 pt-0"
-								@change="onTareTypeChange(newItem)"
-							>
-								<v-radio
-									label="Стандартная тара"
-									value="standard"
-								></v-radio>
-								<v-radio
-									label="Нестандартная тара"
-									value="non_standard"
-								></v-radio>
-							</v-radio-group>
-							<div
-								v-if="newItem.tareType === 'non_standard'"
-								class="text-left"
-							>
-								<span>Количество:</span>
-								<v-text-field
-									v-model="newItem.nonStandardTareQty"
-									type="number"
-									min="1"
-									solo
-									dense
-									required
-								></v-text-field>
-							</div>
+						<div v-if="!isLocation" class="text-left">
+							<span>Количество:</span>
+							<v-text-field
+								v-model="newItem.tareQty"
+								type="number"
+								min="1"
+								solo
+								dense
+							></v-text-field>
 						</div>
 					</div>
 				</v-form>
@@ -299,8 +254,7 @@ export default {
 				defectRate: "",
 				productionRate: "",
 				typeArticle: "",
-				tareType: "",
-				nonStandardTareQty: "",
+				tareQty: "",
 			},
 			newItem: {
 				model: "",
@@ -308,8 +262,7 @@ export default {
 				defectRate: "",
 				productionRate: "",
 				typeArticle: "",
-				tareType: "",
-				nonStandardTareQty: "",
+				tareQty: "",
 			},
 		}
 	},
@@ -333,7 +286,6 @@ export default {
 					{ text: "Норма выработки, шт/ч", value: "production_rate" },
 					{ text: "Серия/Новый проект", value: "type_article" },
 					{ text: "Стандартная тара", value: "standard_tare" },
-					{ text: "Нестандартная тара", value: "non_standard_tare" },
 					{ text: "Действия", value: "actions", align: "end", sortable: false },
 				]
 			}
@@ -345,8 +297,7 @@ export default {
 			if (!this.isLocation) {
 				return (
 					!this.editedItem.defectRate.trim() ||
-					!this.editedItem.productionRate.trim() ||
-					this.isNonStandardTareQtyMissing(this.editedItem)
+					!this.editedItem.productionRate.trim()
 				)
 			}
 			return false
@@ -359,8 +310,7 @@ export default {
 			if (!this.isLocation) {
 				return (
 					!this.newItem.defectRate.trim() ||
-					!this.newItem.productionRate.trim() ||
-					this.isNonStandardTareQtyMissing(this.newItem)
+					!this.newItem.productionRate.trim()
 				)
 			}
 			return false
@@ -378,32 +328,6 @@ export default {
 				console.error("Ошибка при получении данных:", error)
 			}
 		},
-		isNonStandardTareQtyMissing(formItem) {
-			return (
-				formItem.tareType === "non_standard" &&
-				!String(formItem.nonStandardTareQty || "").trim()
-			)
-		},
-		formatNonStandardTare(item) {
-			if (!item.non_standard_tare) {
-				return "—"
-			}
-			return item.non_standard_tare_qty || "Да"
-		},
-		onTareTypeChange(formItem) {
-			if (formItem.tareType !== "non_standard") {
-				formItem.nonStandardTareQty = ""
-			}
-		},
-		resolveTareType(item) {
-			if (item.non_standard_tare) {
-				return "non_standard"
-			}
-			if (item.standard_tare) {
-				return "standard"
-			}
-			return ""
-		},
 		emptyFormItem() {
 			return {
 				model: "",
@@ -411,8 +335,7 @@ export default {
 				defectRate: "",
 				productionRate: "",
 				typeArticle: "",
-				tareType: "",
-				nonStandardTareQty: "",
+				tareQty: "",
 			}
 		},
 		openEditDialog(item) {
@@ -421,8 +344,7 @@ export default {
 			this.editedItem.defectRate = item.acceptable_marriage
 			this.editedItem.productionRate = item.production_rate
 			this.editedItem.typeArticle = item.type_article
-			this.editedItem.tareType = this.resolveTareType(item)
-			this.editedItem.nonStandardTareQty =
+			this.editedItem.tareQty =
 				item.non_standard_tare_qty != null
 					? String(item.non_standard_tare_qty)
 					: ""

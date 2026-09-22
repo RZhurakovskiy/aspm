@@ -396,6 +396,7 @@
                         v-model="value.timeDownTime"
                         type="number"
                         :disabled="value.statusAuto"
+                        :readonly="!isLocation"
                         outlined
                         dense
                         hide-details
