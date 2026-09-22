@@ -1195,6 +1195,10 @@ export default {
 			 * @type {string|null}
 			 */
 			flagAutoDowntime: null,
+			// опрос состояния кнопок простоев: простой могут включить/выключить снаружи
+			// (Pi.one, автоматика BRL2, другой экран) - без опроса кнопка обновится только по F5
+			problemsPollIntervalId: null,
+			activeProblemsKey: null,
 			/**
 			 * Окно со списком простоев при авто-простое
 			 * @type {boolean}
@@ -1302,12 +1306,16 @@ export default {
 		this.intervalIdUpdateStatusActivityArea = setInterval(() => {
 			this.updateStatusActivityArea()
 		}, 15000)
+		this.problemsPollIntervalId = setInterval(() => {
+			this.refreshProblemsFromServer()
+		}, 10000)
 
 		this.updateButtonStatesBasedOnStatus()
 	},
 
 	beforeDestroy() {
 		clearInterval(this.intervalId)
+		clearInterval(this.problemsPollIntervalId)
 		clearInterval(this.intervalIdRecursive)
 		clearInterval(this.intervalIdUpdateStatusActivityArea)
 		clearInterval(this.currentTimeIntervalId)
@@ -3015,11 +3023,46 @@ export default {
 						areaId: this.$route.params.id,
 					},
 				)
+				this.activeProblemsKey = this.activeProblemsSignature()
 				this.updateStateBasedOnProblems()
 				this.updateButtonStates()
 				this.updateColors()
 			} catch (error) {
 				console.error("Ошибка при получении списка проблем:", error)
+			}
+		},
+
+		/** Какие кнопки включены и как (автопростой или нет) - чтобы замечать изменения снаружи. */
+		activeProblemsSignature() {
+			return (this.getDownTimers || [])
+				.filter(problem => problem.point_active === "включен")
+				.map(problem => `${problem.id}:${problem.auto_dt_not_click ? 1 : 0}`)
+				.join(",")
+		},
+
+		/**
+		 * Периодический опрос кнопок: список перечитывается всегда (цвета и таймеры на карточках
+		 * идут из store), а состояние экрана пересчитывается только если набор включённых кнопок
+		 * изменился - чтобы не сбрасывать то, что оператор делает сейчас.
+		 * @async
+		 * @returns {Promise<void>}
+		 */
+		async refreshProblemsFromServer() {
+			try {
+				await this.$store.dispatch(
+					"getProblemListByArea/fetchProblemListByArea",
+					{
+						areaId: this.$route.params.id,
+					},
+				)
+				const signature = this.activeProblemsSignature()
+				if (signature === this.activeProblemsKey) return
+				this.activeProblemsKey = signature
+				this.updateStateBasedOnProblems()
+				this.updateButtonStates()
+				this.updateColors()
+			} catch (error) {
+				console.error("Ошибка при опросе списка проблем:", error)
 			}
 		},
 

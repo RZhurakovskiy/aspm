@@ -627,10 +627,21 @@ export default {
     this.activityPingIntervalId = setInterval(() => {
       this.pingActivityArea();
     }, 15000);
+    // простой могут включить/выключить снаружи (Pi.one, автоматика BRL2, другой экран) -
+    // без опроса кнопки обновятся только по F5
+    this.downtimesPollIntervalId = setInterval(() => {
+      this.$store
+        .dispatch("getDowntimesList/fetchDowntimesList", {
+          areaId: this.areaId,
+          silent: true,
+        })
+        .catch(error => console.error("ProductionPanel: опрос простоев", error));
+    }, 10000);
   },
 
   beforeDestroy() {
     clearInterval(this.currentTimeIntervalId);
+    clearInterval(this.downtimesPollIntervalId);
     clearInterval(this.shiftTimelineIntervalId);
     clearInterval(this.activityPingIntervalId);
     this.stopDowntimeSoundIndication();
