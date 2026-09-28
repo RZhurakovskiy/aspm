@@ -223,6 +223,13 @@
 			</div>
 			<span class="stations-loading-hint__percent">{{ loadingProgress }}%</span>
 		</div>
+
+		<div v-if="isConnectionLost" class="connection-lost-overlay">
+			<div class="connection-lost-overlay__box">
+				<v-progress-circular indeterminate color="#fff" size="28" width="3" />
+				<span>Нет связи с сервером. Переподключение…</span>
+			</div>
+		</div>
 	</div>
 </template>
 
@@ -232,6 +239,7 @@ import VueBarcode from "vue-barcode"
 import ControlPointMarker from "@/components/layoutInterface/ControlPointMarker.vue"
 import { baseUri, BASE_LOCATION } from "@/config/appEnv"
 import { accentBackground } from "@/constans/colors.js"
+import { boardReconnectMixin } from "@/mixins/boardReconnect"
 import { mapState } from "vuex"
 
 /**
@@ -254,6 +262,7 @@ const POSITION_SAVE_GRACE_MS = 25000
 
 export default {
 	name: "ChoosenLayout",
+	mixins: [boardReconnectMixin],
 	components: {
 		VueBarcode,
 		ControlPointMarker,
@@ -998,6 +1007,31 @@ export default {
 	font-variant-numeric: tabular-nums;
 	min-width: 30px;
 	text-align: right;
+}
+
+.connection-lost-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: 10000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 0, 0.55);
+	backdrop-filter: blur(2px);
+	-webkit-backdrop-filter: blur(2px);
+}
+
+.connection-lost-overlay__box {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 16px 24px;
+	border-radius: 8px;
+	background: rgba(20, 20, 20, 0.85);
+	border: 1px solid rgba(255, 255, 255, 0.2);
+	color: #fff;
+	font-size: 16px;
+	font-weight: 600;
 }
 
 .forklift-circle {

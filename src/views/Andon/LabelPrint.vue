@@ -97,7 +97,7 @@
 			<section class="label-print__card">
 				<div class="label-print__card-title">Превью</div>
 
-				<!-- Этот же canvas уходит на печать: оператор печатает ровно то, что видит -->
+				<!-- Сглаженное превью для экрана; на печать уходит его чёрно-белая копия (toPrintCanvas) -->
 				<canvas
 					ref="preview"
 					class="label-print__preview"
@@ -329,7 +329,9 @@ export default {
 		async printLabel() {
 			this.isPrinting = true
 			try {
-				await this.driver.print(this.printerId, this.$refs.preview)
+				// на печать уходит чёрно-белая версия, а не сглаженный холст превью
+				const printCanvas = this.label.toPrintCanvas(this.fields)
+				await this.driver.print(this.printerId, printCanvas)
 				this.notify("success", "Принтер принял задание")
 				// кончилась бумага / открыта головка проявятся только в статусе после печати
 				clearTimeout(this.statusTimer)
@@ -400,7 +402,6 @@ export default {
 	border: 1px solid #dfe6f1;
 	border-radius: 4px;
 	background: #ffffff;
-	image-rendering: pixelated;
 }
 
 .label-print__actions {

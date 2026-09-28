@@ -13,8 +13,10 @@
  *
  * Холст: 1 пиксель = 1 точка принтера (203 dpi), начало координат - левый верхний угол.
  * Шрифт лежит рядом со страницей, поэтому этикетка одинакова на любом компьютере.
- * После отрисовки картинка приводится к чисто чёрно-белой тем же порогом, что и в
- * драйвере: превью на экране = то, что выйдет из принтера.
+ *
+ * render() рисует со сглаживанием - это читаемое превью для экрана. На печать идёт
+ * toPrintCanvas(): тот же рисунок, приведённый к чисто чёрно-белому тем же порогом, что и
+ * в драйвере. Так на экране текст резкий, а из принтера выходит ровно тот же 1-bit, что и раньше.
  */
 export class Mark3Label {
   static SIZE = 800;
@@ -69,7 +71,7 @@ export class Mark3Label {
       throw new Error("Шрифт этикетки ещё не загружен: дождитесь label.ready()");
     }
     canvas.width = canvas.height = Mark3Label.SIZE;
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, Mark3Label.SIZE, Mark3Label.SIZE);
     ctx.fillStyle = "#000";
@@ -125,6 +127,18 @@ export class Mark3Label {
     // нижний штрихкод (номер этикетки). Ниже y=785 ничего не рисовать: драйвер отбрасывает 10 нижних строк
     Mark3Label.barcode(ctx, f.label_number, 190, 640, 125, 3);
 
+    return canvas;
+  }
+
+  /**
+   * Новый холст 800x800 для печати: тот же рисунок, что и на экране, но приведённый к
+   * чисто чёрно-белому - ровно те пиксели, что уйдут в принтер. Экранный холст трогать нельзя,
+   * иначе превью потеряет сглаживание, поэтому рисуем в отдельный, невидимый холст.
+   */
+  toPrintCanvas(fields) {
+    const canvas = document.createElement("canvas");
+    this.render(canvas, fields);
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     Mark3Label._toBlackAndWhite(ctx);
     return canvas;
   }

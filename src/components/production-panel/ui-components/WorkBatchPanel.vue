@@ -81,10 +81,7 @@
         </div>
       </div>
 
-      <!-- Скрыто по просьбе пользователя: функционал печати тары на backend ещё не
-      доработан, кнопки вернутся, когда бэкендер закончит. -->
       <div
-        v-if="false"
         class="work-batch-panel__block work-batch-panel__block--action"
       >
         <button
@@ -98,7 +95,6 @@
       </div>
 
       <div
-        v-if="false"
         class="work-batch-panel__block work-batch-panel__block--action"
       >
         <button

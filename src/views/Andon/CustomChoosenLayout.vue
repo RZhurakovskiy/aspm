@@ -257,6 +257,13 @@
 		@place="startPlacingConfirmation"
 		@cancelled="handleConfirmationResolved"
 	/>
+
+		<div v-if="isConnectionLost" class="connection-lost-overlay">
+			<div class="connection-lost-overlay__box">
+				<v-progress-circular indeterminate color="#fff" size="28" width="3" />
+				<span>Нет связи с сервером. Переподключение…</span>
+			</div>
+		</div>
 	</div>
 </template>
 
@@ -266,6 +273,7 @@ import ControlPointMarker from "@/components/layoutInterface/ControlPointMarker.
 import PendingControlPointConfirmationsPanel from "@/components/layoutInterface/PendingControlPointConfirmationsPanel.vue"
 import { baseUri, BASE_LOCATION } from "@/config/appEnv"
 import { accentBackground, buttonCanselBackground } from "@/constans/colors.js"
+import { boardReconnectMixin } from "@/mixins/boardReconnect"
 import { mapState } from "vuex"
 
 /**
@@ -297,6 +305,7 @@ const POSITION_SAVE_GRACE_MS = 15000
 
 export default {
 	name: "CustomChoosenLayout",
+	mixins: [boardReconnectMixin],
 	components: {
 		ControlPointMarker,
 		PendingControlPointConfirmationsPanel,
@@ -1347,6 +1356,31 @@ export default {
 	font-variant-numeric: tabular-nums;
 	min-width: 30px;
 	text-align: right;
+}
+
+.connection-lost-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: 10000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 0, 0.55);
+	backdrop-filter: blur(2px);
+	-webkit-backdrop-filter: blur(2px);
+}
+
+.connection-lost-overlay__box {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 16px 24px;
+	border-radius: 8px;
+	background: rgba(20, 20, 20, 0.85);
+	border: 1px solid rgba(255, 255, 255, 0.2);
+	color: #fff;
+	font-size: 16px;
+	font-weight: 600;
 }
 
 .station-layer--edit-mode::before,
