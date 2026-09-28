@@ -145,3 +145,25 @@ describe('OpenEditShiftDialog.vue — логика открытия окна п�
 		expect(wrapper.emitted().openingShift).toBeTruthy()
 	})
 })
+
+describe('OpenEditShiftDialog.vue — смена под графиком смен', () => {
+	it('обычная смена: время редактируется, подсказки нет', () => {
+		const { wrapper } = mountComponent()
+
+		expect(wrapper.vm.isScheduleBound).toBe(false)
+		expect(wrapper.vm.scheduleHint).toBe('')
+	})
+
+	it('смена под графиком: время заблокировано, в подсказке границы по графику', async () => {
+		const { wrapper } = mountComponent()
+		await wrapper.setProps({ isScheduleBound: true, scheduleRange: '08:00–16:00' })
+
+		expect(wrapper.vm.scheduleHint).toBe(
+			'Время смены взято из графика смен (08:00–16:00) и вручную не меняется'
+		)
+		// в тестовом окружении поле Vuetify рендерится заглушкой с теми же атрибутами
+		const timeFields = wrapper.findAll('[label*="время смены"]').wrappers
+		expect(timeFields.length).toBeGreaterThan(0)
+		timeFields.forEach(field => expect(field.attributes('disabled')).toBeTruthy())
+	})
+})

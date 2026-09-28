@@ -74,6 +74,8 @@
 			:dialogTitle="dialogTitle"
 			:dateStr="dateStr"
 			:isSnapArea="isSnapArea"
+			:isScheduleBound="isScheduleBound"
+			:scheduleRange="scheduleRange"
 			@openingShift="openingShift"
 		/>
 
@@ -137,6 +139,7 @@ import DialogConfirmDeleteShift from "@/components/masterReport/dialog-window/Di
 import SystemPreloader from "@/components/common/SystemPreloaderApp.vue"
 import WorkpieceDetail from "@/components/general-ui/WorkpieceDetail.vue"
 import { mapGetters, mapState } from "vuex"
+import { formatScheduleRange } from "@/general-functions/shiftScheduleRange"
 
 const SHIFT_IF_BASE =
 	"/LayoutsList/WorkPlaceList/OperatorWorkPlace/MasterReport/ShiftInterface"
@@ -200,6 +203,9 @@ export default {
 			scrapDetailData: [], // переменная массива для записи данных по скрап получаемых по API в функции isShowScrapDetailDialogWeek и isShowScrapDetailDialogShift
 			dialogTitleDetailsInfo: "",
 
+			// смена под графиком смен: время в окне редактирования заблокировано
+			isScheduleBound: false,
+			scheduleRange: "",
 			shiftId: null, // для записи id смены в функции openEditShiftDialog, для последующей передачи по api при редактировании данных смены
 
 			years: [
@@ -555,6 +561,8 @@ export default {
 			this.dateStr = new Date(shiftItem.date).toLocaleDateString("ru")
 
 			this.shift = shiftItem.shift
+			this.isScheduleBound = shiftItem.id_shift_schedule != null
+			this.scheduleRange = formatScheduleRange(shiftItem)
 		},
 
 		getShiftList(selectedYear) {
@@ -648,6 +656,12 @@ export default {
 
 						this.updateProgress(100)
 						this.hidePreloader()
+						// смену уже открыла автоматика по графику - мастер её принял, время графиковое
+						if (res.data.claimed) {
+							this.showSnackbar = true
+							this.backgroundSnackbarMessage = "success"
+							this.textSnackbarMessage = res.data.message
+						}
 						const base = this.isSnapArea ? SHIFT_IF_COPY_BASE : SHIFT_IF_BASE
 						this.$router.push(base + "/" + shiftId)
 					})
@@ -701,6 +715,9 @@ export default {
 		isOpenNewShift() {
 			this.isOpenShifDialog = true
 			this.dialogTitle = "Открытие новой смены"
+			// у новой смены время вводится; если для неё есть график, сервер возьмёт время из него
+			this.isScheduleBound = false
+			this.scheduleRange = ""
 			this.operator = null
 			this.getMastersList()
 		},

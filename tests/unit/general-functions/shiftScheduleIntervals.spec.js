@@ -1,4 +1,5 @@
 import {
+	SHIFT_NUMBERS,
 	findFreeSlot,
 	findItemConflicts,
 	freeShiftNumber,
@@ -150,13 +151,13 @@ describe("findFreeSlot", () => {
 
 describe("findItemConflicts", () => {
 	test("смены на одно и то же время в один день пересекаются", () => {
-		expect(findItemConflicts([item(1, "08:00", "16:00", [TUE]), item(4, "08:00", "16:00", [TUE])])).toEqual([
-			"Смены пересекаются: смена 1 (08:00–16:00) и смена 4 (08:00–16:00) (вт)",
+		expect(findItemConflicts([item(1, "08:00", "16:00", [TUE]), item(2, "08:00", "16:00", [TUE])])).toEqual([
+			"Смены пересекаются: смена 1 (08:00–16:00) и смена 2 (08:00–16:00) (вт)",
 		])
 	})
 
 	test("одни и те же часы в разные дни - не пересечение", () => {
-		expect(findItemConflicts([item(1, "08:00", "16:00", [WED, SAT]), item(4, "08:00", "16:00", [TUE])])).toEqual([])
+		expect(findItemConflicts([item(1, "08:00", "16:00", [WED, SAT]), item(2, "08:00", "16:00", [TUE])])).toEqual([])
 	})
 
 	test("встык - не пересечение, в том числе через полночь", () => {
@@ -199,13 +200,27 @@ describe("findItemConflicts", () => {
 		expect(findItemConflicts([item(3, "22:00", "06:00", [SUN]), item(1, "05:00", "13:00", [1])])).toHaveLength(1)
 	})
 
+	test("номер смены вне 1-3 недопустим, строка нумеруется как на экране", () => {
+		expect(
+			findItemConflicts([
+				item(1, "08:00", "16:00", [WED, SAT]),
+				item(2, "", "", [TUE]),
+				item(4, "08:00", "16:00", [TUE]),
+			])
+		).toEqual(["Строка 3: номер смены 4 недопустим - в дне могут быть только смены 1, 2 и 3"])
+	})
+
 	test("незаполненные строки пропускаются", () => {
 		expect(findItemConflicts([item(1, "08:00", "16:00", [TUE]), item(2, "", "", [TUE])])).toEqual([])
 	})
 })
 
 describe("freeShiftNumber", () => {
-	const numbers = [1, 2, 3, 4]
+	const numbers = SHIFT_NUMBERS
+
+	test("смен в дне не больше трёх: номера только 1, 2, 3", () => {
+		expect(SHIFT_NUMBERS).toEqual([1, 2, 3])
+	})
 
 	test("желаемый номер свободен - берётся он", () => {
 		expect(freeShiftNumber([item(1, "08:00", "16:00", [TUE])], [TUE], 2, numbers)).toBe(2)
@@ -221,9 +236,22 @@ describe("freeShiftNumber", () => {
 		expect(freeShiftNumber([item(1, "08:00", "16:00", [TUE])], [WED], 1, numbers)).toBe(1)
 	})
 
-	test("желаемый за пределами списка и все номера заняты - null", () => {
-		const items = numbers.map((number) => item(number, "00:00", "01:00", [TUE]))
+	test("в дне уже есть смены 1, 2 и 3 - номера для четвёртой нет", () => {
+		const items = numbers.map((number) => item(number, `0${number}:00`, `0${number}:30`, [TUE]))
 
-		expect(freeShiftNumber(items, [TUE], 5, numbers)).toBeNull()
+		expect(freeShiftNumber(items, [TUE], 4)).toBeNull()
+	})
+
+	test("«каждый день» занимает номер во всех днях", () => {
+		const items = [item(1, "08:00", "16:00"), item(2, "16:00", "00:00"), item(3, "00:00", "04:00")]
+
+		expect(freeShiftNumber(items, [SAT], 4)).toBeNull()
+	})
+
+	test("после смены 3 следующий номер - первый свободный в эти дни", () => {
+		// вт: 1 и 3 заняты -> 2
+		const items = [item(1, "08:00", "16:00", [TUE]), item(3, "16:00", "20:00", [TUE])]
+
+		expect(freeShiftNumber(items, [TUE], 4)).toBe(2)
 	})
 })

@@ -277,10 +277,31 @@ describe("ShiftSchedule", () => {
 		const { wrapper, toast } = await mountComponent({
 			schedules: [
 				serverSchedule({
+					// ночные пн и вт + дневная вт по 12 ч: номер 3 свободен, а времени во вт уже нет
 					items: [
-						{ id: 10, shift: 1, time_start: "08:00", time_end: "16:00", days_of_week: [2] },
-						{ id: 11, shift: 2, time_start: "16:00", time_end: "00:00", days_of_week: [2] },
-						{ id: 12, shift: 3, time_start: "00:00", time_end: "08:00", days_of_week: [2] },
+						{ id: 11, shift: 2, time_start: "20:00", time_end: "08:00", days_of_week: [1, 2] },
+						{ id: 10, shift: 1, time_start: "08:00", time_end: "20:00", days_of_week: [2] },
+					],
+				}),
+			],
+		})
+		const schedule = wrapper.vm.schedules[0]
+
+		wrapper.vm.addItem(schedule)
+
+		expect(schedule.items).toHaveLength(2)
+		expect(wrapper.vm.isDirty(schedule)).toBe(false)
+		expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Свободного времени нет (вт): вт 20:00–08:00 уже занято"))
+	})
+
+	test("в дне уже три смены - четвёртая не добавляется, даже если время свободно", async () => {
+		const { wrapper, toast } = await mountComponent({
+			schedules: [
+				serverSchedule({
+					items: [
+						{ id: 10, shift: 1, time_start: "08:00", time_end: "10:00", days_of_week: [2] },
+						{ id: 11, shift: 2, time_start: "10:00", time_end: "12:00", days_of_week: [2] },
+						{ id: 12, shift: 3, time_start: "12:00", time_end: "14:00", days_of_week: [2] },
 					],
 				}),
 			],
@@ -290,8 +311,36 @@ describe("ShiftSchedule", () => {
 		wrapper.vm.addItem(schedule)
 
 		expect(schedule.items).toHaveLength(3)
-		expect(wrapper.vm.isDirty(schedule)).toBe(false)
-		expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Свободного времени нет (вт): вт 08:00–16:00 уже занято"))
+		expect(toast.error).toHaveBeenCalledWith("В эти дни (вт) уже заданы все три смены - 1, 2 и 3")
+	})
+
+	test("сохранённая раньше смена 4: видна в списке, показана ошибкой, сохранить нельзя", async () => {
+		const { wrapper, toast } = await mountComponent({
+			schedules: [
+				serverSchedule({
+					items: [
+						{ id: 10, shift: 1, time_start: "08:00", time_end: "16:00", days_of_week: [3, 6] },
+						{ id: 13, shift: 4, time_start: "08:00", time_end: "16:00", days_of_week: [2, 4, 5] },
+					],
+				}),
+			],
+		})
+		const schedule = wrapper.vm.schedules[0]
+
+		expect(wrapper.vm.shiftOptions(schedule.items[0])).toEqual([1, 2, 3])
+		expect(wrapper.vm.shiftOptions(schedule.items[1])).toEqual([1, 2, 3, 4])
+		expect(wrapper.vm.scheduleConflicts(schedule)).toEqual([
+			"Строка 2: номер смены 4 недопустим - в дне могут быть только смены 1, 2 и 3",
+		])
+
+		await wrapper.vm.saveSchedule(schedule.key)
+		expect(updateShiftSchedule).not.toHaveBeenCalled()
+		expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("номер смены 4 недопустим"))
+
+		// у смены 1 другие дни (ср, сб) - номер 4 исправляется на 1
+		schedule.items[1].shift = 1
+		expect(wrapper.vm.scheduleConflicts(schedule)).toEqual([])
+		expect(wrapper.vm.shiftOptions(schedule.items[1])).toEqual([1, 2, 3])
 	})
 
 	test("«каждый день» распределён полностью - смена не добавляется", async () => {
@@ -299,9 +348,8 @@ describe("ShiftSchedule", () => {
 			schedules: [
 				serverSchedule({
 					items: [
-						{ id: 10, shift: 1, time_start: "08:00", time_end: "16:00", days_of_week: null },
-						{ id: 11, shift: 2, time_start: "16:00", time_end: "00:00", days_of_week: null },
-						{ id: 12, shift: 3, time_start: "00:00", time_end: "08:00", days_of_week: null },
+						{ id: 10, shift: 1, time_start: "08:00", time_end: "20:00", days_of_week: null },
+						{ id: 11, shift: 2, time_start: "20:00", time_end: "08:00", days_of_week: null },
 					],
 				}),
 			],
@@ -310,7 +358,7 @@ describe("ShiftSchedule", () => {
 
 		wrapper.vm.addItem(schedule)
 
-		expect(schedule.items).toHaveLength(3)
+		expect(schedule.items).toHaveLength(2)
 		expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Свободного времени нет (каждый день)"))
 	})
 

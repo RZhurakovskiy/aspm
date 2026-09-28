@@ -33,19 +33,20 @@ const actions = {
 	/**
 	 * Загружает список простоев участка
 	 * @param {import('vuex').ActionContext} ctx
-	 * @param {{areaId: string|number}} payload
+	 * @param {{areaId: string|number, silent?: boolean}} payload - silent: фоновый опрос, без
+	 *   флага загрузки (иначе список кнопок пропадал бы на время каждого запроса)
 	 * @returns {Promise<void>}
 	 * @throws {Error} Если запрос завершился ошибкой
 	 */
-	async fetchDowntimesList({ commit }, { areaId }) {
-		commit("SET_LOADING", true)
+	async fetchDowntimesList({ commit }, { areaId, silent = false }) {
+		if (!silent) commit("SET_LOADING", true)
 		try {
 			const data = await productionPanelApi.getDowntimesList(areaId)
 			commit("SET_DOWNTIMES_LIST", data)
 		} catch (error) {
 			throw error
 		} finally {
-			commit("SET_LOADING", false)
+			if (!silent) commit("SET_LOADING", false)
 		}
 	},
 }

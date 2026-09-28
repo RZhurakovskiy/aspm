@@ -60,7 +60,7 @@
 						<div
 							class="d-flex flex-column align-center justify-center"
 							style="min-width: auto; padding: 4px; cursor: pointer"
-							@click="showProblemListByArea(point.id, index)"
+							@click="toggleTab('type-downtime', point.id, index)"
 							title="Типы простоев"
 						>
 							<v-icon
@@ -79,7 +79,7 @@
 						<div
 							class="d-flex flex-column align-center justify-center"
 							style="min-width: auto; padding: 4px; cursor: pointer"
-							@click="showProblemByAreaList(point.id, index)"
+							@click="toggleTab('responsible', point.id, index)"
 							title="Ответственный"
 						>
 							<v-icon
@@ -97,7 +97,7 @@
 						<div
 							class="d-flex flex-column align-center justify-center"
 							style="min-width: auto; padding: 4px; cursor: pointer"
-							@click="showDefectsListByArea(point.id, index)"
+							@click="toggleTab('types-downtime', point.id, index)"
 							title="Типы дефектов"
 						>
 							<v-icon
@@ -116,7 +116,7 @@
 						<div
 							class="d-flex flex-column align-center justify-center"
 							style="min-width: auto; padding: 4px; cursor: pointer"
-							@click="showAdminEmailList(point.id, index)"
+							@click="toggleTab('email-list', point.id, index)"
 							title="Рассылка отчета"
 						>
 							<v-icon
@@ -134,7 +134,7 @@
 						<div
 							class="d-flex flex-column align-center justify-center"
 							style="min-width: auto; padding: 4px; cursor: pointer"
-							@click="showDowntimeMailingList(point.id, index)"
+							@click="toggleTab('downtime-mailing', point.id, index)"
 							title="Рассылка простоев"
 						>
 							<v-icon
@@ -153,30 +153,41 @@
 						<div
 							class="d-flex flex-column align-center justify-center"
 							style="min-width: auto; padding: 4px; cursor: pointer"
-							@click="showShiftWorkingHoursPanel(point.id, index)"
-							title="Время смены"
+							@click="toggleTab('integrations', point.id, index)"
+							title="Связка участка со сторонними системами"
 						>
 							<v-icon
 								color="#2d2d2d"
 								class="pa-1"
 								:class="{
 									'active-icon-background':
-										activeTab === 'shift-working-hours' &&
-										activePointId === point.id,
+										activeTab === 'integrations' && activePointId === point.id,
 								}"
-								>mdi-clock-outline</v-icon
+								>mdi-transit-connection-variant</v-icon
 							>
-							<span class="caption mt-1 font-weight-bold">Время смены</span>
+							<span class="caption mt-1 font-weight-bold">Сторонние системы</span>
+						</div>
+
+						<div
+							class="d-flex flex-column align-center justify-center"
+							style="min-width: auto; padding: 4px; cursor: pointer"
+							@click="toggleTab('settings', point.id, index)"
+							title="Настройки участка: потоки и SBS"
+						>
+							<v-icon
+								color="#2d2d2d"
+								class="pa-1"
+								:class="{
+									'active-icon-background':
+										activeTab === 'settings' && activePointId === point.id,
+								}"
+								>mdi-cog</v-icon
+							>
+							<span class="caption mt-1 font-weight-bold">Настройки</span>
 						</div>
 					</div>
 
 					<div class="card-row__groop-btns">
-						<v-btn
-							@click="editStructure(point.id)"
-							color="#2D2D2D"
-							class="white--text"
-							>Настройки</v-btn
-						>
 						<v-btn
 							@click="confrimDelete(point.id, point.area_title)"
 							color="#2D2D2D"
@@ -341,62 +352,27 @@
 				</v-alert>
 
 				<v-alert
-					v-if="activeTab === 'shift-working-hours' && activePointId === point.id"
+					v-if="activeTab === 'integrations' && activePointId === point.id"
 					class="pa-5 ml-3 mb-2"
 				>
-					<div
-						v-if="hasSavedShiftWorkingHours && !shiftWorkingHoursEditing"
-						class="d-flex align-center flex-wrap"
-					>
-						<span class="text-subtitle-2 mr-3">
-							Время смены:
-							<strong>{{ displayedShiftWorkingHours }}</strong> мин
-						</span>
-						<v-btn
-							icon
-							small
-							title="Редактировать"
-							@click="startEditShiftWorkingHours()"
-						>
-							<v-icon small>mdi-pencil</v-icon>
-						</v-btn>
-						<v-btn
-							icon
-							small
-							title="Удалить"
-							:loading="shiftWorkingHoursSaving"
-							@click="deleteShiftWorkingHours()"
-						>
-							<v-icon small>mdi-delete</v-icon>
-						</v-btn>
-					</div>
-					<div v-else class="d-flex align-center flex-wrap">
-						<v-text-field
-							v-model="shiftWorkingHoursValue"
-							label="Время смены"
-							solo
-							dense
-							class="mr-4"
-							style="max-width: 320px"
-							hide-details
-						></v-text-field>
-						<v-btn
-							color="#7C919E"
-							class="white--text mr-2"
-							:loading="shiftWorkingHoursSaving"
-							@click="saveShiftWorkingHours()"
-						>
-							Сохранить
-						</v-btn>
-						<v-btn
-							v-if="hasSavedShiftWorkingHours"
-							text
-							:disabled="shiftWorkingHoursSaving"
-							@click="cancelEditShiftWorkingHours()"
-						>
-							Отмена
-						</v-btn>
-					</div>
+					<AreaIntegrationsPanel
+						:areaId="point.id"
+						:structure="point.structure"
+						@maintenanceSaved="getControlPoints({ silent: true })"
+					/>
+				</v-alert>
+
+				<v-alert
+					v-if="activeTab === 'settings' && activePointId === point.id"
+					class="pa-5 ml-3 mb-2"
+				>
+					<AreaSettingsPanel
+						:areaId="point.id"
+						:way="point.way"
+						:flagSbs="point.flag_sbs === true"
+						:shiftWorkingHours="point.shift_working_hours"
+						@saved="getControlPoints({ silent: true })"
+					/>
 				</v-alert>
 			</v-card>
 		</v-card>
@@ -524,21 +500,6 @@
 			@newIdlePoint="newIdlePoint"
 		/>
 
-		<!-- окно редактирования структуры -->
-		<DialogEditingStructure
-			:dialogEditStructure.sync="dialogEditStructure"
-			:flagSbs="flagSbs"
-			:production_list="production_list"
-			:production_lines_list="production_lines_list"
-			:production_areas_list="production_areas_list"
-			:production_id.sync="production_id"
-			:line_id.sync="line_id"
-			:area_id.sync="area_id"
-			:area_point_id="save_id_area"
-			:streams="streams"
-			:streamValue="streamValue"
-			@confirm_complete="confirm_complete"
-		/>
 		<BaseDialog v-model="confrimDeleteDialog" width="50%">
 			<template #header>
 				<div
@@ -629,10 +590,11 @@ import draggable from "vuedraggable"
 
 import DialogAddIdlePoint from "@/components/controlPoints/dialogs/DialogAddIdlePoint.vue"
 import DialogAddResponsible from "@/components/controlPoints/dialogs/DialogAddResponsible.vue"
-import DialogEditingStructure from "@/components/controlPoints/dialogs/DialogEditingStructure.vue"
 import EmptyState from "@/components/general-ui/EmptyState.vue"
 
 import BaseDialog from "@/components/base-components/BaseDialog.vue"
+import AreaIntegrationsPanel from "@/components/controlPoints/AreaIntegrationsPanel.vue"
+import AreaSettingsPanel from "@/components/controlPoints/AreaSettingsPanel.vue"
 import DefectsCard from "@/components/controlPoints/DefectsCard.vue"
 import DialogAddDefectLevelOne from "@/components/controlPoints/dialogs/DialogAddDefectLevelOne.vue"
 import DialogAddDefectLevelTwo from "@/components/controlPoints/dialogs/DialogAddDefectLevelTwo.vue"
@@ -649,13 +611,14 @@ import { fetchDowntimes } from "@/api/downtime-directory/downtimeDirectoryServic
 export default {
 	name: "ControlPoints",
 	components: {
+		AreaIntegrationsPanel,
+		AreaSettingsPanel,
 		DefectsCard,
 		MessageSnackbar,
 		AddButton,
 		DialogAddDefectLevelOne,
 		DialogAddIdlePoint,
 		draggable,
-		DialogEditingStructure,
 		DialogAddResponsible,
 		ContolPointsHeader,
 		EmptyState,
@@ -728,7 +691,6 @@ export default {
 			save_point_id: 0,
 			responsible_defects_id: null,
 			title_control_points: "",
-			save_id_area: 0,
 			save_maitanence_id: 0,
 
 			save_id_problem: 0,
@@ -747,14 +709,6 @@ export default {
 			users: [],
 			selectedUsers: [],
 
-			// props в компонент DialogEditingStructure
-			dialogEditStructure: false,
-			production_list: [],
-			production_lines_list: [],
-			production_areas_list: [],
-			production_id: 0,
-			line_id: 0,
-			area_id: 0,
 
 			showSnackbar: false,
 			backgroundSnackbarMessage: "",
@@ -771,21 +725,6 @@ export default {
 
 			defectsListOneLevelReplace: [],
 
-			streams: [
-				{
-					title: "1 поток",
-					value: "1",
-				},
-				{
-					title: "2 потока",
-					value: "2",
-				},
-				{
-					title: "Многопоточные",
-					value: "18",
-				},
-			],
-
 			headersEmailAdministration: [
 				{
 					text: "email",
@@ -798,9 +737,6 @@ export default {
 				},
 			],
 			emailList: [],
-			shiftWorkingHoursValue: "",
-			shiftWorkingHoursEditing: false,
-			shiftWorkingHoursSaving: false,
 			emailValue: "",
 			dialogAddEmail: false,
 			dialogAddDowntimeMailing: false,
@@ -823,20 +759,10 @@ export default {
 				},
 			],
 
-			streamValue: "",
 
-			flagSbs: false,
 		}
 	},
 
-	watch: {
-		production_id() {
-			this.getProductionLinesMaitanence()
-		},
-		line_id() {
-			this.getProductionAreasMaitanence()
-		},
-	},
 	created() {
 		this.getAppsUsers()
 		this.getLayoutById()
@@ -932,65 +858,34 @@ export default {
 					console.log(error)
 				})
 		},
-		editStructure(id) {
-			this.getProductionListMaitanence()
-			this.dialogEditStructure = true
-			this.save_id_area = id
-
-			const targetPoint = this.filteredPoints.find(point => point.id === id)
-			if (targetPoint && targetPoint.structure) {
-				this.production_id = targetPoint.structure.production_id
-				this.line_id = targetPoint.structure.prod_line_id
-				this.area_id = targetPoint.structure.id_area
-				this.streamValue = targetPoint.way
-				this.flagSbs = targetPoint.flag_sbs
+		// Клик по иконке вкладки на карточке участка: повторный клик по уже открытой вкладке
+		// сворачивает панель. Сворачивание - только здесь, а не в show*-методах: они вызываются
+		// ещё и программно, чтобы перечитать открытую вкладку после сохранения.
+		toggleTab(tab, id, index) {
+			if (this.activeTab === tab && this.activePointId === id) {
+				this.activeTab = ""
+				this.activePointId = null
+				return
 			}
+			const openers = {
+				"type-downtime": this.showProblemListByArea,
+				responsible: this.showProblemByAreaList,
+				"types-downtime": this.showDefectsListByArea,
+				"email-list": this.showAdminEmailList,
+				"downtime-mailing": this.showDowntimeMailingList,
+				integrations: this.showIntegrationsPanel,
+				settings: this.showSettingsPanel,
+			}
+			openers[tab](id, index)
 		},
 
-		getProductionListMaitanence() {
-			const headers = { Authorization: `Bearer ${localStorage.jwt}` }
-
-			httpServer
-				.post("/maitanence/get_productions_maitanence", {}, { headers })
-				.then(response => {
-					this.production_list = response.data
-				})
-				.catch(error => {
-					console.error("Error fetching production list:", error)
-				})
+		// вкладка "Настройки": потоки и SBS, данные и сохранение - в AreaSettingsPanel
+		showSettingsPanel(id, index) {
+			this.activeTab = "settings"
+			this.activePointId = id
+			this.save_index = index
 		},
 
-		getProductionLinesMaitanence() {
-			const headers = { Authorization: `Bearer ${localStorage.jwt}` }
-			const data = { id: this.production_id }
-
-			httpServer
-				.post("/maitanence/get_production_lines_maitanence", data, { headers })
-				.then(response => {
-					this.production_lines_list = response.data
-				})
-				.catch(error => {
-					console.error("Error fetching production lines list:", error)
-				})
-		},
-
-		getProductionAreasMaitanence() {
-			httpServer
-				.post(
-					"/maitanence/get_production_areas_maitanence",
-					{
-						id: this.line_id,
-					},
-					{
-						headers: {
-							Authorization: "Bearer " + localStorage.jwt,
-						},
-					}
-				)
-				.then(response => {
-					this.production_areas_list = response.data
-				})
-		},
 		async deleteDefect(id_defect) {
 			try {
 				await httpServer.post(
@@ -1124,81 +1019,11 @@ export default {
 			this.fetchEmailList(id)
 		},
 
-		showShiftWorkingHoursPanel(id, index) {
-			this.activeTab = "shift-working-hours"
-			const point = this.control_points.find(point => point.id === id)
-			this.shiftWorkingHoursValue =
-				point?.shift_working_hours != null ? String(point.shift_working_hours) : ""
-			this.shiftWorkingHoursEditing = false
+		// вкладка "Сторонние системы": данные грузит сама панель AreaIntegrationsPanel
+		showIntegrationsPanel(id, index) {
+			this.activeTab = "integrations"
 			this.activePointId = id
 			this.save_index = index
-		},
-
-		startEditShiftWorkingHours() {
-			this.shiftWorkingHoursEditing = true
-		},
-
-		cancelEditShiftWorkingHours() {
-			const point = this.control_points.find(
-				point => point.id === this.activePointId
-			)
-			this.shiftWorkingHoursValue =
-				point?.shift_working_hours != null ? String(point.shift_working_hours) : ""
-			this.shiftWorkingHoursEditing = false
-		},
-
-		async saveShiftWorkingHours() {
-			this.shiftWorkingHoursSaving = true
-			const payload = {
-				id_area: this.activePointId,
-				shift_working_hours: this.shiftWorkingHoursValue,
-			}
-			try {
-				const response = await httpServer.post(
-					"/andon/update_shift_working_hours",
-					payload
-				)
-				const point = this.control_points.find(
-					point => point.id === this.activePointId
-				)
-				if (point) {
-					point.shift_working_hours = response.data.shift_working_hours
-				}
-				this.shiftWorkingHoursValue =
-					response.data.shift_working_hours != null
-						? String(response.data.shift_working_hours)
-						: ""
-				this.shiftWorkingHoursEditing = false
-				this.$toast.success("Время смены успешно сохранено")
-			} catch (err) {
-				this.$toast.error("Ошибка сохранения времени смены")
-			} finally {
-				this.shiftWorkingHoursSaving = false
-			}
-		},
-
-		async deleteShiftWorkingHours() {
-			this.shiftWorkingHoursSaving = true
-			const payload = {
-				id_area: this.activePointId,
-				shift_working_hours: "",
-			}
-			try {
-				await httpServer.post("/andon/update_shift_working_hours", payload)
-				const point = this.control_points.find(
-					point => point.id === this.activePointId
-				)
-				if (point) {
-					point.shift_working_hours = null
-				}
-				this.shiftWorkingHoursValue = ""
-				this.shiftWorkingHoursEditing = false
-				this.$toast.success("Время смены удалено")
-			} catch (err) {
-				this.$toast.error("Ошибка удаления времени смены")
-			} finally {
-				this.shiftWorkingHoursSaving = false
-			}
 		},
 
 		updateSelectedDefectsFromApi(defects) {
@@ -1497,54 +1322,6 @@ export default {
 					this.$toast.error("Ошибка сохранения дефекта!")
 				})
 		},
-		// emit события из компонента DialogEditingStructure
-		async confirm_complete(area_id, streamValue) {
-			const payload = {
-				id: this.save_id_area,
-				maitanence_id: area_id,
-			}
-
-			try {
-				await httpServer.post(
-					"/andon/add_id_maitanence_to_areasAndon",
-					payload,
-					{
-						headers: {
-							Authorization: "Bearer " + localStorage.jwt,
-						},
-					}
-				)
-
-				this.$toast.success("Успешное изменение")
-				this.getControlPoints({ silent: true })
-			} catch (error) {
-				this.$toast.error("Ошибка изменения")
-			} finally {
-				this.dialogEditStructure = false
-			}
-
-			try {
-				await httpServer.post(
-					"/andon/set_logical_way",
-					{
-						id_area: this.save_id_area,
-						way: streamValue,
-					},
-					{
-						headers: {
-							Authorization: "Bearer " + localStorage.jwt,
-						},
-					}
-				)
-
-				this.$toast.success("Успешное изменение количества потоков")
-				this.getControlPoints({ silent: true })
-			} catch (error) {
-				this.$toast.error("Ошибка изменения количества потоков")
-			} finally {
-				this.dialogEditStructure = false
-			}
-		},
 		async fetchEmailList(id) {
 			const payload = {
 				area_id: id,
@@ -1681,20 +1458,6 @@ export default {
 				!this.emailValue.includes("@") ||
 				!this.emailValue.includes(".")
 			)
-		},
-		hasSavedShiftWorkingHours() {
-			const point = this.control_points.find(
-				point => point.id === this.activePointId
-			)
-			return (
-				point?.shift_working_hours != null && point?.shift_working_hours !== ""
-			)
-		},
-		displayedShiftWorkingHours() {
-			const point = this.control_points.find(
-				point => point.id === this.activePointId
-			)
-			return point?.shift_working_hours ?? this.shiftWorkingHoursValue
 		},
 		filteredPoints() {
 			return this.switch_value

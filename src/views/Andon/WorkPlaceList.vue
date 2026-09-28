@@ -2434,7 +2434,9 @@ export default {
         await httpServer.post("/master_workplace/MassOpenShift2Area", payload);
         this.$toast.success("Данные успешно сохранены");
       } catch (error) {
-        this.$toast.success(error.data.message);
+        this.$toast.error(
+          error?.response?.data?.message || "Ошибка массового открытия смен"
+        );
       } finally {
       }
     },
