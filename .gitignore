@@ -24,8 +24,6 @@ node_modules/
 # ТЕСТЫ
 # =============================
 /coverage
-cypress/videos/
-cypress/screenshots/
 
 # =============================
 # ЛОГИ

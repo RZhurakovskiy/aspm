@@ -6,10 +6,6 @@ RUN npm install -g pnpm@10.34.1
 WORKDIR /workspace/frontend
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
-# cypress — только для pnpm test:e2e:run локально, в проде не нужен и не запускается;
-# без этого его postinstall тянет отдельный бинарник (~200+ МБ), что через корпоративный
-# прокси/SSL-перехват часто виснет намертво
-ENV CYPRESS_INSTALL_BINARY=0
 RUN pnpm install --frozen-lockfile
 
 COPY . .

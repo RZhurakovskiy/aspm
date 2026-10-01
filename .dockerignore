@@ -7,8 +7,6 @@ dist/
 **/dist/
 coverage/
 **/coverage/
-cypress/screenshots/
-cypress/videos/
 package-lock.json
 pnpm-lock.yaml
 !pnpm-lock.yaml

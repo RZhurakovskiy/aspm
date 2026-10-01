@@ -82,8 +82,6 @@ pnpm run build         # production-сборка -> /dist
 pnpm test:unit              # Jest unit-тесты
 pnpm test:unit:watch        # Jest в watch-режиме
 pnpm test:unit:coverage     # Jest с покрытием
-pnpm test:e2e               # Cypress (интерактивно)
-pnpm test:e2e:run           # Cypress (headless, для CI)
 ```
 
 ## Фикстуры
