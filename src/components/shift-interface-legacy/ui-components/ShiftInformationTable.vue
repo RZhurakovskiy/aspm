@@ -171,7 +171,7 @@
 		</div>
 
 		<div
-			v-if="displayedModelInfoArray.length === 0 && !isLoading"
+			v-if="displayedModelInfoArray.length === 0 && !getLoadingData"
 			class="text-center mt-8"
 		>
 			<v-icon x-large>mdi-alert-circle-outline</v-icon>
