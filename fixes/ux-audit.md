@@ -183,3 +183,34 @@ Vue, `Invalid Date`/`undefined`/`NaN`, английские тексты Vuetify
 - `POST /maitanence/get_sip_external` и `POST /master_workplace/addShift2Area` → 500: на стороне бэкенда,
   нужно смотреть логи бэкенда.
 - `GET https://sidebar.agcru.ad/api/v1/sidebar` → `ERR_CONNECTION_CLOSED`: внешний сервис недоступен из сети.
+
+---
+
+## Единый механизм уведомлений (2026-10-01)
+
+**Было:** три разных механизма: `vue-toastification` (`$toast`, 311 вызовов, таймаут 2 с даже для ошибок),
+два компонента `MessageSnackbar` (серый `v-snackbar`) и 8 «сырых» `<v-snackbar>` с английской кнопкой «Close».
+
+**Стало:** один сервис `src/utils/notify.js` и один компонент `src/components/general-ui/AppNotifications.vue`
+(подключён один раз в `App.vue`), только CSS, без Vuetify и сторонних библиотек.
+- Типы `success` / `error` / `warning` / `info` со своими цветами; любой цвет можно переопределить:
+  `notify.show(text, { background, color, title, timeout, position })`.
+- Позиции (6 углов), несколько уведомлений в стеке (не больше 5 в углу), закрытие кликом или крестиком,
+  автоскрытие с полоской времени (успех 3 с, инфо 4 с, предупреждение 5 с, ошибка 7 с; `timeout: 0` — не скрывать).
+- Показывается поверх открытых диалогов (z-index из общего счётчика оверлеев).
+- Доступность: `role="alert"` для ошибок, `role="status"` для остального; без анимаций при `prefers-reduced-motion`.
+- Настройки по умолчанию: `notify.configure({ position, timeouts, maxVisible })`.
+
+**Совместимость:** `this.$toast.success/error/warning/info` работают как раньше (алиас на `notify`), поэтому
+311 вызовов не менялись. `MessageSnackbar` (обе копии) сохранили прежние props и методы, но ничего не рисуют сами.
+Прямые `<v-snackbar>` заменены на глобальный `<AppSnackbar :showSnackbar.sync=… />`.
+
+**Удалено:** зависимость `vue-toastification` из `package.json`, `pnpm-lock.yaml` и `package-lock.json`.
+На машине, где уже есть `node_modules`, пакет можно убрать командой `pnpm install`.
+
+**Заметные изменения поведения:** ошибки теперь видны 7 с (раньше 2 с); уведомления со `MessageSnackbar`
+перенесены из серого окна снизу по центру в правый нижний угол, как у остальных; у «сырых» снекбаров
+исчезла английская кнопка «Close» (закрытие крестиком или кликом).
+
+**Не вошло:** пока не переведены на явный вызов `notify` те места, что используют `MessageSnackbar` через
+ref (работают через обёртку); при желании их можно постепенно заменить прямыми `this.$notify.*`.
