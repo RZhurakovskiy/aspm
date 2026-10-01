@@ -1,5 +1,9 @@
 <template>
-	<div v-if="isLoading && !isJssLocation" class="industrial-preloader">
+	<div
+		v-if="isLoading && !isJssLocation"
+		class="industrial-preloader"
+		:style="zIndex ? { zIndex } : null"
+	>
 		<div class="preloader-overlay">
 			<div class="loading-panel">
 				<!-- Спиннер -->
@@ -34,9 +38,17 @@
 
 <script>
 import { BASE_LOCATION } from '@/config/appEnv'
+import { getNextOverlayZIndex } from '@/utils/overlayZIndex'
 
 export default {
 	name: 'IndustrialPreloader',
+	data() {
+		return {
+			// z-index из общего счётчика оверлеев: лоадер, показанный при открытом диалоге
+			// (например, при сохранении), должен оказаться выше диалога, а не под ним
+			zIndex: null,
+		}
+	},
 	props: {
 		isLoading: {
 			type: Boolean,
@@ -63,6 +75,14 @@ export default {
 	computed: {
 		isJssLocation() {
 			return BASE_LOCATION === 'Jss'
+		},
+	},
+	watch: {
+		isLoading: {
+			immediate: true,
+			handler(value) {
+				if (value) this.zIndex = getNextOverlayZIndex()
+			},
 		},
 	},
 }
