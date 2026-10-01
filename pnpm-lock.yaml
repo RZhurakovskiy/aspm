@@ -44,9 +44,6 @@ importers:
       vue-router:
         specifier: ^3.5.1
         version: 3.6.5(vue@2.7.16)
-      vue-toastification:
-        specifier: ^1.7.14
-        version: 1.7.14(vue@2.7.16)
       vuedraggable:
         specifier: ^2.24.3
         version: 2.24.3
@@ -5077,11 +5074,6 @@ packages:
 
   vue-template-es2015-compiler@1.9.1:
     resolution: {integrity: sha512-4gDntzrifFnCEvyoO8PqyJDmguXgVPxKiIxrBKjIowvL9l+N66196+72XVYR8BBf1Uv1Fgt3bGevJ+sEmxfZzw==}
-
-  vue-toastification@1.7.14:
-    resolution: {integrity: sha512-khZR8t3NWZ/JJ2MZxXLbesHrRJ8AKa75PY5Zq8yMifF9x8lHq8ljYkC0d2PD9yahooygQB5tcFyRDkbbIPx8hw==}
-    peerDependencies:
-      vue: ^2.0.0
 
   vue@2.7.16:
     resolution: {integrity: sha512-4gCtFXaAA3zYZdTp5s4Hl2sozuySsgz4jy1EnpBHNfpMa9dK1ZCG7viqBPCwXtmgc8nHqUsAu3G4gtmXkkY3Sw==}
@@ -11133,10 +11125,6 @@ snapshots:
       he: 1.2.0
 
   vue-template-es2015-compiler@1.9.1: {}
-
-  vue-toastification@1.7.14(vue@2.7.16):
-    dependencies:
-      vue: 2.7.16
 
   vue@2.7.16:
     dependencies:
