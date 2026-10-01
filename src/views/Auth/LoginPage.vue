@@ -219,11 +219,6 @@ export default {
   border-radius: 6px;
   color: #9aa290;
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease;
-}
-.login-card__password-toggle:hover {
-  color: #e9ece0;
-  background: rgba(255, 255, 255, 0.06);
 }
 .login-card__password-toggle i {
   font-size: 17px;
