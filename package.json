@@ -10,9 +10,7 @@
 		"docs:pdf": "node instruction/generate.js",
 		"test:unit": "jest",
 		"test:unit:watch": "jest --watch",
-		"test:unit:coverage": "jest --coverage",
-		"fixtures:generate": "node scripts/fixtures-generator.js",
-		"fixtures:interactive": "node scripts/fixtures-generator.js --interactive"
+		"test:unit:coverage": "jest --coverage"
 	},
 	"dependencies": {
 		"@mdi/font": "^7.4.47",

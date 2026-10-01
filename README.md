@@ -84,13 +84,6 @@ pnpm test:unit:watch        # Jest в watch-режиме
 pnpm test:unit:coverage     # Jest с покрытием
 ```
 
-## Фикстуры
-
-```powershell
-pnpm fixtures:generate        # сгенерировать тестовые данные
-pnpm fixtures:interactive     # интерактивный режим
-```
-
 ## Документация
 
 ```powershell
