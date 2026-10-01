@@ -40,3 +40,8 @@ body {
 	gap: 10px;
 	justify-content: center;
 }
+
+/* Ссылки (router-link), оформленные как кнопки, без подчёркивания браузера по умолчанию */
+.no-underline {
+	text-decoration: none;
+}
