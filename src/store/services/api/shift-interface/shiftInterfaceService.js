@@ -28,7 +28,7 @@
 
 /**
  * @typedef {Object} FetchAreaListPayload
- * @property {number} layoutId - ID лэйаута
+ * @property {number} layoutId - ID лейаута
  * @property {number} areaId - ID участка
  */
 

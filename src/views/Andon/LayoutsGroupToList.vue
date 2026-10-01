@@ -80,7 +80,7 @@
           </v-row>
           <v-row>
             <v-col class="text-h7 font-weight-bold text-left">
-              Изображение лэйаута:
+              Изображение лейаута:
             </v-col>
             <v-col>
               <v-file-input

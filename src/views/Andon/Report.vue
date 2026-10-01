@@ -33,7 +33,7 @@
 								class="text-subtitle-2 text-left pl-3 pt-1 pb-1 mb-5"
 								color="#718896"
 								dark
-								>Графики по лэйаутам</v-sheet
+								>Графики по лейаутам</v-sheet
 							>
 
 							<v-sheet

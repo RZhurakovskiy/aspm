@@ -84,7 +84,7 @@
 					</v-row>
 					<v-row>
 						<v-col class="text-h7 font-weight-bold text-left">
-							Изображение лэйаута:
+							Изображение лейаута:
 						</v-col>
 						<v-col>
 							<v-file-input
@@ -172,8 +172,8 @@ export default {
 			dialogCreatingGroupIT: false,
 			layouts_list: [],
 			children: [],
-			title: "", // v-model переменная текстового поля названия лэйаута
-			file: null, // v-model переменная загрузки изображения лэйаута
+			title: "", // v-model переменная текстового поля названия лейаута
+			file: null, // v-model переменная загрузки изображения лейаута
 			imageUrl: "", // v-model переменная для установки URL изображения после его загрузки
 
 			interfaceNumber: 3,

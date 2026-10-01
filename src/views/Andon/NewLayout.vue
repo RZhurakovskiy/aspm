@@ -1,6 +1,6 @@
 <template>
 	<div>
-		<PageHeader title="Создание нового лэйаута" />
+		<PageHeader title="Создание нового лейаута" />
 		<v-card rounded="lg" class="pa-5">
 			<v-sheet
 				class="white--text elevation-2 pl-3 mb-5 text-left"
@@ -8,7 +8,7 @@
 				rounded="lg"
 				width="300"
 			>
-				<h4>Превю изображения</h4>
+				<h4>Превью изображения</h4>
 			</v-sheet>
 
 			<v-row class="d-flex align-center" dense>
@@ -36,7 +36,7 @@
 				<v-col cols="12" sm="10" md="8" lg="5">
 					<v-row dense>
 						<v-col cols="10" class="text-left">
-							<span class="font-weight-bold">Введите название лэйаута:</span>
+							<span class="font-weight-bold">Введите название лейаута:</span>
 							<v-text-field
 								class="mt-2"
 								v-model="title"
@@ -72,7 +72,7 @@
 					large
 					@click="saveNewLayout()"
 					color="white--text"
-					>Сохранить Лэйаут</v-btn
+					>Сохранить Лейаут</v-btn
 				>
 			</div>
 		</v-card>
@@ -101,8 +101,8 @@ export default {
 	data() {
 		return {
 			accentBackgroundColor, // переменная импортированна из constans/colors.js
-			title: '', // v-model переменная текстового поля названия лэйаута
-			file: null, // v-model переменная загрузки изображения лэйаута
+			title: '', // v-model переменная текстового поля названия лейаута
+			file: null, // v-model переменная загрузки изображения лейаута
 			imageUrl: '', // v-model переменная для установки URL изображения после его загрузки
 			snackbar: false,
 			snackbar_message: '',

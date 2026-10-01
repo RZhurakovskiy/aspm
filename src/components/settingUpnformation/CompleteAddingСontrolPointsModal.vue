@@ -175,7 +175,7 @@ export default {
 			this.$emit('update:dialogVisible', newVal)
 		},
 
-		// обновление состояния переменной в родительском компоненте передаваемой из props для id лэйаута
+		// обновление состояния переменной в родительском компоненте передаваемой из props для id лейаута
 		layout_id(newVal) {
 			this.localLayoutId = newVal
 		},

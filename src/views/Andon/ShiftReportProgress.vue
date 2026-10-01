@@ -7,7 +7,7 @@
 			<v-row>
 				<v-col>
 					<div class="text-left font-weight-bold text-caption">
-						<span>Выберите лэйаут:</span>
+						<span>Выберите лейаут:</span>
 					</div>
 					<v-autocomplete
 						:items="layouts"

@@ -56,7 +56,7 @@
 							<v-row dense>
 								<v-col cols="10" class="text-left">
 									<span class="font-weight-bold"
-										>Введите название лэйаута:</span
+										>Введите название лейаута:</span
 									>
 									<v-text-field
 										class="mt-2"
@@ -70,7 +70,7 @@
 							<v-row dense>
 								<v-col cols="10">
 									<span class="font-weight-bold"
-										>Выберите дочерний лэйаут:</span
+										>Выберите дочерний лейаут:</span
 									>
 									<v-autocomplete
 										:items="layouts_list"
@@ -107,7 +107,7 @@
 							large
 							@click="saveParentLayout()"
 							color="white--text"
-							>Сохранить Лэйаут</v-btn
+							>Сохранить Лейаут</v-btn
 						>
 					</div>
 				</v-card>

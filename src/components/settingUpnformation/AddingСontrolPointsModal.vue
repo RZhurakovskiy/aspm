@@ -203,7 +203,7 @@ export default {
 			this.controlPointYPercent = Math.min(100, Math.max(0, Math.round(yPercent * 100) / 100))
 
 			this.isDialogOpen = true
-			this.getLayoutList() // инциализация функции запроса к API перечня лэйаутов
+			this.getLayoutList() // инциализация функции запроса к API перечня лейаутов
 		},
 
 		// прокидывание событий в родительский компонент SettingUpInformation
