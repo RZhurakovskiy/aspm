@@ -89,6 +89,7 @@ export default {
 		return {
 			layouts: [],
 			stantions: [],
+			selectStantion: null,
 			layoutsLoading: false,
 			selectYear: "2025",
 			selectLayout: null,
