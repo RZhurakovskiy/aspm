@@ -50,6 +50,7 @@
 			:file="file"
 			:title="title"
 			:layouts_list="layouts_list"
+			:saving="savingParentLayout"
 			@saveParentLayout="saveParentLayout"
 		/>
 
@@ -170,6 +171,7 @@ export default {
 
 			// переменные передаваемые props в компонент DialogCreatingGroupIT
 			dialogCreatingGroupIT: false,
+			savingParentLayout: false,
 			layouts_list: [],
 			children: [],
 			title: "", // v-model переменная текстового поля названия лейаута
@@ -220,6 +222,9 @@ export default {
 			//   preview.innerHTML = "";
 			// });
 
+			if (this.savingParentLayout) return
+			this.savingParentLayout = true
+
 			let formData = new FormData()
 			formData.append("file", file)
 
@@ -245,34 +250,38 @@ export default {
 					})
 				})
 				.then(() => {
-					this.file = ""
 					this.getParent_layouts()
 
+					// успех: очищаем поля и закрываем диалог
 					this.title = ""
 					this.file = ""
 					this.imageUrl = ""
-					this.dialog = false
-					this.messageSnackbar = "Успешно сохранено"
-					this.successSnackbar = true
-					this.$refs.messageSnackbar.showMessageSnackbar()
+					this.children = []
+					this.dialogCreatingGroupIT = false
+					this.showMessage("Группа лейаутов сохранена", "success")
 				})
 				.catch(error => {
-					if (error.response && error.response.status === 400) {
-						this.messageSnackbar = error.response.data.message
-						this.errorSnackbar = true
-						this.$refs.messageSnackbar.showMessageSnackbar()
-						this.getParent_layouts()
-					} else {
-						console.log(error)
-					}
-					this.dialog = false
-					this.title = ""
-					this.file = ""
-					this.imageUrl = ""
+					// ошибка: диалог и введённые данные остаются, можно исправить и повторить
+					const status = error.response && error.response.status
+					const serverMessage = error.response && error.response.data && error.response.data.message
+					this.showMessage(
+						status === 400 && serverMessage
+							? serverMessage
+							: "Не удалось сохранить группу лейаутов. Попробуйте ещё раз",
+						"error"
+					)
+					if (status === 400) this.getParent_layouts()
 				})
-			this.messageSnackbar = ""
-			this.successSnackbar = false
-			this.errorSnackbar = false
+				.finally(() => {
+					this.savingParentLayout = false
+				})
+		},
+
+		showMessage(text, type) {
+			this.messageSnackbar = text
+			this.successSnackbar = type === "success"
+			this.errorSnackbar = type === "error"
+			this.$nextTick(() => this.$refs.messageSnackbar.showMessageSnackbar())
 		},
 
 		completeEdirLayout() {

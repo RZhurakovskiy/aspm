@@ -102,7 +102,8 @@
 					</v-row>
 					<div class="d-flex align-center justify-center mt-10">
 						<v-btn
-							:disabled="!isFormValid"
+							:disabled="!isFormValid || saving"
+							:loading="saving"
 							:style="{ backgroundColor: accentBackgroundColor }"
 							large
 							@click="saveParentLayout()"
@@ -145,6 +146,11 @@ export default {
 		title: {
 			type: String,
 			required: false,
+		},
+		// идёт сохранение: кнопка блокируется и показывает загрузку
+		saving: {
+			type: Boolean,
+			default: false,
 		},
 	},
 	data() {
@@ -219,10 +225,8 @@ export default {
 				this.localTitle,
 				this.localChildren
 			)
-			this.isLocalDialogVisible = false
-			this.localTitle = ""
-			this.localChildren = []
-			this.localImageUrl = ""
+			// диалог закрывает и очищает родитель после успешного сохранения: при ошибке
+			// введённые данные остаются, и можно сразу повторить
 		},
 	},
 	computed: {

@@ -67,7 +67,8 @@
 			</v-row>
 			<div class="mt-10">
 				<v-btn
-					:disabled="!isFormValid"
+					:disabled="!isFormValid || saving"
+					:loading="saving"
 					:style="{ backgroundColor: accentBackgroundColor }"
 					large
 					@click="saveNewLayout()"
@@ -77,14 +78,13 @@
 			</div>
 		</v-card>
 
-		<!-- компонент v-snackbar для отображения об успешном сохранении или ошибке -->
-
-		<v-snackbar v-model="snackbar">
-			{{ snackbar_message }}
-			<template>
-				<v-btn color="pink" text @click="snackbar = false"> Закрыть </v-btn>
-			</template>
-		</v-snackbar>
+		<!-- уведомление об успешном сохранении или ошибке (общий компонент, как на других экранах) -->
+		<MessageSnackbar
+			ref="messageSnackbar"
+			:message="snackbar_message"
+			:successSnackbar="successSnackbar"
+			:errorSnackbar="errorSnackbar"
+		/>
 	</div>
 </template>
 
@@ -93,10 +93,12 @@ import { httpServer } from '@/api/httpClient'
 
 import { accentBackgroundColor } from '@/constans/colors.js'
 import PageHeader from '@/components/general-ui/PageHeader.vue'
+import MessageSnackbar from '@/components/message/MessageSnackbar.vue'
 
 export default {
 	components: {
 		PageHeader,
+		MessageSnackbar,
 	},
 	data() {
 		return {
@@ -104,8 +106,10 @@ export default {
 			title: '', // v-model переменная текстового поля названия лейаута
 			file: null, // v-model переменная загрузки изображения лейаута
 			imageUrl: '', // v-model переменная для установки URL изображения после его загрузки
-			snackbar: false,
 			snackbar_message: '',
+			successSnackbar: false,
+			errorSnackbar: false,
+			saving: false,
 
 			interfaceNumber: 3,
 		}
@@ -114,8 +118,16 @@ export default {
 	mounted() {},
 
 	methods: {
+		showMessage(text, type) {
+			this.snackbar_message = text
+			this.successSnackbar = type === 'success'
+			this.errorSnackbar = type === 'error'
+			this.$nextTick(() => this.$refs.messageSnackbar.showMessageSnackbar())
+		},
 		saveNewLayout() {
-			let that = this
+			if (this.saving) return
+			this.saving = true
+
 			let formData = new FormData()
 
 			// Добавляем файл изображения в formData
@@ -129,34 +141,40 @@ export default {
 						Authorization: 'Bearer ' + localStorage.jwt,
 					},
 				})
-				.then(function (res) {
-					let image_name = res.data.file
-
-					// Формируем данные для сохранения нового макета
-					let dataTemp = {
-						title: that.title,
-						image: image_name,
-					}
-
-					// Отправляем запрос на сервер для сохранения нового макета
-					httpServer
-						.post('/andon/saveNewLayout', dataTemp, {
+				.then(res => {
+					// Формируем данные для сохранения нового макета и возвращаем запрос в цепочку,
+					// чтобы его ошибка попала в общий catch
+					return httpServer.post(
+						'/andon/saveNewLayout',
+						{ title: this.title, image: res.data.file },
+						{
 							headers: {
 								Authorization: 'Bearer ' + localStorage.jwt,
 							},
-						})
-						.then(response => {
-							// Если запрос успешен, показываем сообщение и очищаем поля формы
-							that.snackbar = true
-							that.snackbar_message = response.data.message
-							that.title = ''
-							that.file = ''
-							that.imageUrl = ''
-						})
+						}
+					)
 				})
-				.catch(function () {
-					// Обрабатываем ошибку запроса
-					console.log('FAILURE!!')
+				.then(() => {
+					// Успех: показываем сообщение и очищаем поля формы
+					this.showMessage('Лейаут успешно сохранён', 'success')
+					this.title = ''
+					this.file = null
+					this.imageUrl = ''
+				})
+				.catch(error => {
+					// Ошибка: введённые данные остаются, можно исправить и повторить
+					const status = error.response && error.response.status
+					const serverMessage =
+						error.response && error.response.data && error.response.data.message
+					this.showMessage(
+						status === 400 && serverMessage
+							? serverMessage
+							: 'Не удалось сохранить лейаут. Попробуйте ещё раз',
+						'error'
+					)
+				})
+				.finally(() => {
+					this.saving = false
 				})
 		},
 		// Функция обрабатывает загрузку файла и отображает его превью
