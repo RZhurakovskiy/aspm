@@ -26,6 +26,8 @@ export default {
 		loading: { type: Boolean, default: false },
 		error: { type: Boolean, default: false },
 		empty: { type: Boolean, default: false },
+		// пустое состояние списка: «Список пуст» вместо «Данные отсутствуют»
+		list: { type: Boolean, default: false },
 		// сущность в родительном падеже для текста загрузки: «моделей» -> «Загрузка моделей...»
 		subject: { type: String, default: "" },
 		loadingText: { type: String, default: "" },
@@ -43,7 +45,7 @@ export default {
 			return this.loadingText || loadingOf(this.subject)
 		},
 		resolvedEmptyText() {
-			return this.emptyText || UI_MESSAGES.empty
+			return this.emptyText || (this.list ? UI_MESSAGES.emptyList : UI_MESSAGES.empty)
 		},
 		resolvedErrorText() {
 			return this.errorText || UI_MESSAGES.error

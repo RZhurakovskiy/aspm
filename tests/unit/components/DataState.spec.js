@@ -39,6 +39,11 @@ describe("DataState", () => {
 		expect(wrapper.find(".content").exists()).toBe(false)
 	})
 
+	it("пустой список: «Список пуст»", () => {
+		const wrapper = mountState({ empty: true, list: true })
+		expect(wrapper.findComponent(EmptyState).props("message")).toBe(UI_MESSAGES.emptyList)
+	})
+
 	it("пусто со своим текстом", () => {
 		const wrapper = mountState({ empty: true, emptyText: "Модели отсутствуют" })
 		expect(wrapper.findComponent(EmptyState).props("message")).toBe("Модели отсутствуют")

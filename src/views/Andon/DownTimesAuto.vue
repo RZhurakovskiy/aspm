@@ -7,9 +7,12 @@
 				<v-col>статус </v-col>
 				<v-col>Действия</v-col>
 			</v-row>
-			<EmptyState
-				v-if="downtimesLoaded && !downtimes_data.length"
-				message="Нет простоев с неопределённым статусом"
+			<DataState
+				v-if="!downtimesLoaded || !downtimes_data.length"
+				:loading="!downtimesLoaded"
+				:empty="!downtimes_data.length"
+				subject="простоев"
+				empty-text="Нет простоев с неопределённым статусом"
 			/>
 			<v-row dense class="elevation-2" v-for="downtime in downtimes_data" :key="downtime.id">
 				<v-col
@@ -289,13 +292,13 @@
 <script>
 import { httpServer } from '@/api/httpClient'
 import AddButton from '@/components/general-ui/AddButton.vue'
-import EmptyState from '@/components/general-ui/EmptyState.vue'
+import DataState from '@/components/general-ui/DataState.vue'
 
 export default {
 	name: 'DownTimesAuto',
 	components: {
 		AddButton,
-		EmptyState,
+		DataState,
 	},
 
 	data() {

@@ -4,10 +4,12 @@
 		<v-spacer></v-spacer>
 
 		<v-card class="pa-2 rounded-lg">
-			<div v-if="controlPointsLoading" class="text-center pa-6">
-				<v-progress-circular indeterminate color="#2d2d2d" />
-			</div>
-			<EmptyState message="Список пуст" v-else-if="!filteredPoints.length" />
+			<DataState
+				v-if="controlPointsLoading || !filteredPoints.length"
+				:loading="controlPointsLoading"
+				:empty="!filteredPoints.length"
+				list
+			/>
 			<v-card
 				class="card mt-5 logo"
 				v-for="(point, index) in filteredPoints"
@@ -590,7 +592,7 @@ import draggable from "vuedraggable"
 
 import DialogAddIdlePoint from "@/components/controlPoints/dialogs/DialogAddIdlePoint.vue"
 import DialogAddResponsible from "@/components/controlPoints/dialogs/DialogAddResponsible.vue"
-import EmptyState from "@/components/general-ui/EmptyState.vue"
+import DataState from "@/components/general-ui/DataState.vue"
 
 import BaseDialog from "@/components/base-components/BaseDialog.vue"
 import AreaIntegrationsPanel from "@/components/controlPoints/AreaIntegrationsPanel.vue"
@@ -621,7 +623,7 @@ export default {
 		draggable,
 		DialogAddResponsible,
 		ContolPointsHeader,
-		EmptyState,
+		DataState,
 		DialogAddDefectLevelTwo,
 		BaseDialog,
 	},

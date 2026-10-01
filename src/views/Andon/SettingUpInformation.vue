@@ -23,10 +23,12 @@
 		</div>
 
 		<v-card class="pa-2 rounded-lg">
-			<div v-if="pointsLoading" class="text-center pa-6">
-				<v-progress-circular indeterminate color="#2d2d2d" />
-			</div>
-			<EmptyState message="Список пуст" v-else-if="!filteredPoints.length" />
+			<DataState
+				v-if="pointsLoading || !filteredPoints.length"
+				:loading="pointsLoading"
+				:empty="!filteredPoints.length"
+				list
+			/>
 			<SettingInformationCards
 				v-for="point in filteredPoints"
 				:key="point.id"
@@ -63,7 +65,7 @@
 import MessageSnackbar from '@/components/message/MessageSnackbar.vue'
 import PageHeader from '@/components/general-ui/PageHeader.vue'
 import AddButton from '@/components/general-ui/AddButton.vue'
-import EmptyState from '@/components/general-ui/EmptyState.vue'
+import DataState from '@/components/general-ui/DataState.vue'
 import AddingСontrolPointsModal from '@/components/settingUpnformation/AddingСontrolPointsModal.vue'
 import SettingInformationCards from '@/components/settingUpnformation/SettingInformationCards.vue'
 // импорт переменных цветов
@@ -331,7 +333,7 @@ export default {
 		},
 	},
 	components: {
-		EmptyState,
+		DataState,
 		SettingInformationCards,
 		AddingСontrolPointsModal,
 		MessageSnackbar,
