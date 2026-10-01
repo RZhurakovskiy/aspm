@@ -1034,10 +1034,11 @@
         </div>
       </div>
     </div>
-    <v-snackbar v-model="snackbar">
-      {{ error_message }}
-      <v-btn color="pink" text @click="snackbar = false"> Close </v-btn>
-    </v-snackbar>
+    <AppSnackbar
+      :showSnackbar.sync="snackbar"
+      backgroundSnackbarMessage="error"
+      :textSnackbarMessage="String(error_message || '')"
+    />
   </div>
 </template>
 

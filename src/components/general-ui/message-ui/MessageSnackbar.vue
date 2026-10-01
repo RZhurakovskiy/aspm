@@ -1,18 +1,17 @@
-<template>
-	<v-snackbar
-		v-model="localShowSnackbar"
-		bottom
-		right
-		elevation="2"
-		timeout="3000"
-		:color="backgroundSnackbarMessage"
-	>
-		{{ textSnackbarMessage }}
-	</v-snackbar>
-</template>
-
 <script>
+import { notify, NOTIFY_TYPES } from "@/utils/notify"
+
+// цвета Vuetify, которые раньше передавались экранами, -> типы уведомлений
+const COLOR_TO_TYPE = { orange: "warning", red: "error", green: "success" }
+
+/**
+ * Обёртка над общим сервисом уведомлений (utils/notify.js) с прежним API:
+ * showSnackbar (.sync) переключается в true - показывается уведомление и флаг сразу сбрасывается.
+ * backgroundSnackbarMessage: "success" | "error" | "warning" | "info" или произвольный цвет фона.
+ * Сам ничего не рисует.
+ */
 export default {
+	name: "MessageSnackbar",
 	props: {
 		showSnackbar: {
 			type: Boolean,
@@ -27,18 +26,24 @@ export default {
 			required: true,
 		},
 	},
-	data() {
-		return {
-			localShowSnackbar: this.showSnackbar,
-		}
-	},
 	watch: {
-		showSnackbar(newVal) {
-			this.localShowSnackbar = newVal
+		showSnackbar: {
+			immediate: true,
+			handler(value) {
+				if (!value) return
+				const color = this.backgroundSnackbarMessage
+				const type = COLOR_TO_TYPE[color] || color
+				if (!color || NOTIFY_TYPES.includes(type)) {
+					notify.show(this.textSnackbarMessage, { type })
+				} else {
+					notify.show(this.textSnackbarMessage, { type: "info", background: color })
+				}
+				this.$emit("update:showSnackbar", false)
+			},
 		},
-		localShowSnackbar(newVal) {
-			this.$emit('update:showSnackbar', newVal)
-		},
+	},
+	render() {
+		return null
 	},
 }
 </script>

@@ -42,6 +42,7 @@
 
     <UpdateInformerDialog v-if="!isLoginRoute" />
     <AllReleasesDialog v-model="showAllReleases" />
+    <AppNotifications />
   </v-app>
 </template>
 
@@ -50,6 +51,7 @@ import JssGlobalLoader from "@/components/LoaderGromalJss/JssGlobalLoader.vue";
 import NavigationToInterface from "@/components/general-ui/NavigationToInterface.vue";
 import SideBar from "@/components/general-ui/SideBar.vue";
 import UpdateInformerDialog from "@/components/general-ui/UpdateInformerDialog.vue";
+import AppNotifications from "@/components/general-ui/AppNotifications.vue";
 // Откат к прежнему виду - поменять этот импорт обратно на
 // "@/components/general-ui/AllReleasesDialog.vue" (файл не удалён, лежит рядом).
 import AllReleasesDialog from "@/components/general-ui/AllReleasesDialogGlass.vue";
@@ -64,6 +66,7 @@ export default {
     SideBar,
     UpdateInformerDialog,
     AllReleasesDialog,
+    AppNotifications,
   },
   data() {
     return {

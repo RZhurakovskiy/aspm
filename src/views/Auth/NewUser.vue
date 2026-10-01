@@ -373,15 +373,11 @@
 			</v-card>
 		</v-dialog>
 
-		<v-snackbar v-model="snackbar">
-			{{ snackbar_message }}
-
-			<template v-slot:action="{ attrs }">
-				<v-btn color="pink" text v-bind="attrs" @click="snackbar = false">
-					Close
-				</v-btn>
-			</template>
-		</v-snackbar>
+		<AppSnackbar
+			:showSnackbar.sync="snackbar"
+			backgroundSnackbarMessage="info"
+			:textSnackbarMessage="String(snackbar_message || '')"
+		/>
 	</div>
 </template>
 

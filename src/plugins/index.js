@@ -1,23 +1,13 @@
 // src/plugins/index.js
 import Vue from 'vue'
-import Toast from 'vue-toastification'
-import 'vue-toastification/dist/index.css'
-
-const toastOptions = {
-	position: 'bottom-right',
-	timeout: 2000,
-	closeOnClick: true,
-	pauseOnFocusLoss: false,
-	pauseOnHover: false,
-	draggable: true,
-	draggablePercent: 0.6,
-	showCloseButtonOnHover: false,
-	hideProgressBar: false,
-	closeButton: 'button',
-	icon: true,
-	rtl: false,
-}
+import notifyPlugin from '@/utils/notify'
+import AppSnackbar from '@/components/general-ui/message-ui/MessageSnackbar.vue'
 
 export function setupPlugins() {
-	Vue.use(Toast, toastOptions)
+	// this.$notify и совместимый алиас this.$toast (см. utils/notify.js)
+	Vue.use(notifyPlugin)
+
+	// <AppSnackbar :showSnackbar.sync="flag" backgroundSnackbarMessage="error" textSnackbarMessage="..." />
+	// показывает уведомление, когда flag становится true (замена прямых <v-snackbar v-model="flag">)
+	Vue.component('AppSnackbar', AppSnackbar)
 }

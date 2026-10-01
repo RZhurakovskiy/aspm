@@ -571,16 +571,16 @@
 			:textSnackbarMessage="textSnackbarMessage"
 		/>
 
-		<v-snackbar v-model="alert">
-			{{ alert_message }}
-			<template>
-				<v-btn small color="pink" text @click="alert = false"> Закрыть </v-btn>
-			</template>
-		</v-snackbar>
-		<v-snackbar v-model="snackbar">
-			{{ error_message }}
-			<v-btn color="pink" text @click="snackbar = false"> Close </v-btn>
-		</v-snackbar>
+		<AppSnackbar
+			:showSnackbar.sync="alert"
+			backgroundSnackbarMessage="info"
+			:textSnackbarMessage="String(alert_message || '')"
+		/>
+		<AppSnackbar
+			:showSnackbar.sync="snackbar"
+			backgroundSnackbarMessage="error"
+			:textSnackbarMessage="String(error_message || '')"
+		/>
 	</div>
 </template>
 

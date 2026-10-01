@@ -1,40 +1,13 @@
-<!-- SuccessSnackbar.vue -->
-<template>
-	<v-snackbar v-model="showSnackbar">
-		<v-row class="d-flex align-center">
-			<v-col cols="8" class="d-flex align-center">
-				<span class="text-caption">
-					{{ message }}
-				</span>
-				<img
-					src="../../../public/icon-project/check-bold-custom-green.png"
-					alt=""
-					width="18"
-					class="ml-4"
-					v-if="successSnackbar"
-				/>
-				<img
-					src="../../../public/icon-project/alert-circle-custom.png"
-					alt=""
-					width="18"
-					class="ml-4"
-					v-if="errorSnackbar"
-				/>
-			</v-col>
-
-			<v-spacer></v-spacer>
-			<v-col>
-				<v-btn color="white" text @click="showSnackbar = false" x-small
-					>Закрыть</v-btn
-				>
-			</v-col>
-		</v-row>
-	</v-snackbar>
-</template>
-
 <script>
+import { notify } from "@/utils/notify"
+
+/**
+ * Обёртка над общим сервисом уведомлений (utils/notify.js) с прежним API:
+ * родитель выставляет message / successSnackbar / errorSnackbar и вызывает
+ * this.$refs.messageSnackbar.showMessageSnackbar(). Сам ничего не рисует.
+ */
 export default {
-	name: 'SuccessSnackbar',
+	name: "MessageSnackbar",
 	props: {
 		message: {
 			type: String,
@@ -48,15 +21,17 @@ export default {
 			default: false,
 		},
 	},
-	data() {
-		return {
-			showSnackbar: false,
-		}
-	},
 	methods: {
 		showMessageSnackbar() {
-			this.showSnackbar = true
+			// родитель обычно меняет props и сразу вызывает метод: ждём, пока props дойдут до компонента
+			this.$nextTick(() => {
+				const type = this.errorSnackbar ? "error" : this.successSnackbar ? "success" : "info"
+				notify.show(this.message, { type })
+			})
 		},
+	},
+	render() {
+		return null
 	},
 }
 </script>
