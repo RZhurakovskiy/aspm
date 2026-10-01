@@ -460,7 +460,7 @@
 					<v-btn
 						color="#7C919E"
 						class="white--text"
-						:disabled="!downtimeMailingEmail || !downtimeMailingEmail.includes('@')"
+						:disabled="isDowntimeMailingEmailInvalid"
 						@click="completeAddDowntimeMailing()"
 						>Добавить</v-btn
 					>
@@ -609,6 +609,7 @@ import {
 	switchBackground,
 } from "@/constans/colors.js"
 import { fetchDowntimes } from "@/api/downtime-directory/downtimeDirectoryService"
+import { isValidEmail } from "@/utils/email"
 
 export default {
 	name: "ControlPoints",
@@ -754,11 +755,7 @@ export default {
 			],
 			emailRules: [
 				value => !!value || "Поле email обязательно для заполнения",
-				value => {
-					const emailPattern =
-						/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
-					return emailPattern.test(value) || "Введите корректный email@mail.ru"
-				},
+				value => isValidEmail(value) || "Введите корректный email@mail.ru",
 			],
 
 
@@ -1354,7 +1351,7 @@ export default {
 
 			const payload = {
 				area_id: this.activePointId,
-				mail: this.emailValue,
+				mail: this.emailValue.trim(),
 			}
 			try {
 				await httpServer.post("/andon/mailing_MW_insert", payload)
@@ -1409,7 +1406,7 @@ export default {
 			try {
 				await httpServer.post("/andon/downtimeMailingAdd", {
 					problem_id: this.downtimeMailingSaveProblemId,
-					email: this.downtimeMailingEmail,
+					email: this.downtimeMailingEmail.trim(),
 					notify_start: this.downtimeMailingNotifyStart,
 					notify_end: this.downtimeMailingNotifyEnd,
 				})
@@ -1455,11 +1452,10 @@ export default {
 		},
 
 		isAddButtonDisabled() {
-			return (
-				!this.emailValue ||
-				!this.emailValue.includes("@") ||
-				!this.emailValue.includes(".")
-			)
+			return !isValidEmail(this.emailValue)
+		},
+		isDowntimeMailingEmailInvalid() {
+			return !isValidEmail(this.downtimeMailingEmail)
 		},
 		filteredPoints() {
 			return this.switch_value
