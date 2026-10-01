@@ -181,9 +181,7 @@ export default {
  * именно на его фоне стеклянная панель и «читается» как стекло.
  */
 .releases-glass ::v-deep .modal-content {
-	background: rgba(255, 255, 255, 0.82);
-	backdrop-filter: blur(28px) saturate(180%) brightness(1.15);
-	-webkit-backdrop-filter: blur(28px) saturate(180%) brightness(1.15);
+	background: rgba(255, 255, 255, 0.97);
 	border: 1px solid rgba(255, 255, 255, 0.75);
 	border-radius: 20px;
 	box-shadow:

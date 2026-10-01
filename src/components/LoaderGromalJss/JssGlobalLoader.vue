@@ -202,8 +202,8 @@ export default {
   inset: 0;
   background: linear-gradient(
       135deg,
-      rgba(244, 248, 251, 0.18),
-      rgba(232, 238, 243, 0.12)
+      rgba(244, 248, 251, 0.96),
+      rgba(232, 238, 243, 0.94)
     ),
     radial-gradient(
       circle at top left,
@@ -215,8 +215,6 @@ export default {
       rgba(113, 136, 150, 0.08),
       transparent 32%
     );
-  backdrop-filter: blur(30px) saturate(120%);
-  -webkit-backdrop-filter: blur(16px) saturate(120%);
 }
 
 .jss-global-loader__panel {

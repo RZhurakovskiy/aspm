@@ -1324,15 +1324,13 @@ export default {
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	background: rgba(20, 20, 20, 0.45);
+	background: rgba(20, 20, 20, 0.85);
 	color: #fff;
 	padding: 10px 18px;
 	border-radius: 4px;
 	font-size: 12px;
 	font-weight: 600;
 	border: 1px solid rgba(255, 255, 255, 0.18);
-	backdrop-filter: blur(14px);
-	-webkit-backdrop-filter: blur(14px);
 	box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
 	pointer-events: none;
 	white-space: nowrap;
@@ -1366,8 +1364,6 @@ export default {
 	align-items: center;
 	justify-content: center;
 	background: rgba(0, 0, 0, 0.55);
-	backdrop-filter: blur(2px);
-	-webkit-backdrop-filter: blur(2px);
 }
 
 .connection-lost-overlay__box {
