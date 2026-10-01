@@ -37,7 +37,7 @@ export default {
 	},
 	props: {
 		date: {
-			type: [String, null],
+			type: String,
 			default: null,
 		},
 		dateLabel: {

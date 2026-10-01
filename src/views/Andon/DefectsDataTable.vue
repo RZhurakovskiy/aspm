@@ -1,11 +1,11 @@
 <template>
 	<div class="text-caption">
 		<v-row>
-			<v-col> дата с {{ date_start }} </v-col>
+			<v-col> дата с {{ formatDate(date_start) }} </v-col>
 			<v-col>
 				<CalendarLine v-model="date_start" />
 			</v-col>
-			<v-col> дата по {{ date_end }} </v-col>
+			<v-col> дата по {{ formatDate(date_end) }} </v-col>
 			<v-col>
 				<CalendarLine v-model="date_end" />
 			</v-col>
@@ -69,8 +69,10 @@ export default {
 	data() {
 		return {
 			defects: [],
-			date_start: new Date(),
-			date_end: new Date(),
+			// Строки YYYY-MM-DD, как их отдаёт календарь (CalendarLine): иначе в запрос уходила бы
+			// ISO-метка с текущим временем и выборка за сегодня начиналась бы с момента открытия страницы
+			date_start: this.todayString(),
+			date_end: this.todayString(),
 			lines: [],
 			areas: [],
 			layout_id: 0,
@@ -97,6 +99,17 @@ export default {
 		},
 	},
 	methods: {
+		todayString() {
+			const now = new Date()
+			const month = String(now.getMonth() + 1).padStart(2, '0')
+			const day = String(now.getDate()).padStart(2, '0')
+			return `${now.getFullYear()}-${month}-${day}`
+		},
+		formatDate(value) {
+			if (!value) return ''
+			const [year, month, day] = String(value).slice(0, 10).split('-')
+			return year && month && day ? `${day}.${month}.${year}` : String(value)
+		},
 		getDataList() {
 			httpServer
 				.post('/ControlList/DataForDefectsTable', {
