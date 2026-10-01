@@ -29,7 +29,10 @@
       @print-non-standard-tare="openPrintLabels('non_standard')"
     />
 
-    <DialogProductionOutput v-model="isProductionOutputDialogOpen" />
+    <DialogProductionOutput
+      v-model="isProductionOutputDialogOpen"
+      @changed="onProductionOutputChanged"
+    />
 
     <CompletedModelsDialog
       v-model="isCompletedModelsDialogOpen"
@@ -794,6 +797,26 @@ export default {
         );
       } catch (error) {
         console.error("ProductionPanel: pingActivityArea", error);
+      }
+    },
+
+    /**
+     * Окно «НАРАБОТКА» начало/возобновило/завершило наработку: обновляем статус наработки, шапку
+     * участка/смены и итоги простоев, чтобы не требовалась перезагрузка страницы. Каталог дефектов
+     * и список простоев не трогаем - от смены наработки они не зависят.
+     * @returns {Promise<void>}
+     */
+    async onProductionOutputChanged() {
+      try {
+        await Promise.all([
+          this.refreshWorkBatchStatus(),
+          this.$store.dispatch("getProductionPanelAreaTitle/fetchAreaTitle", {
+            areaId: this.areaId,
+          }),
+        ]);
+        await this.fetchShiftDowntimeTotals();
+      } catch (error) {
+        console.error("ProductionPanel: onProductionOutputChanged", error);
       }
     },
 

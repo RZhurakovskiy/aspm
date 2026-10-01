@@ -597,6 +597,8 @@ export default {
 				}
 				await this.refreshWorkBatchModels()
 				this.resetModels()
+				// родительский экран (панель оператора) обновляет свой статус наработки и шапку смены
+				this.$emit("changed")
 				return true
 			} catch (error) {
 				this.$toast.error(
@@ -735,6 +737,7 @@ export default {
 					this.$toast.success("Наработки завершены")
 					await this.refreshWorkBatchModels()
 					this.resetModels()
+					this.$emit("changed")
 					this.closeDialog()
 				} catch (error) {
 					this.$toast.error(
