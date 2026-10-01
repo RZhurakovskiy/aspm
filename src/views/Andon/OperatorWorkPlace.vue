@@ -1315,6 +1315,7 @@ export default {
 
 	beforeDestroy() {
 		clearInterval(this.intervalId)
+		clearInterval(this.interval)
 		clearInterval(this.problemsPollIntervalId)
 		clearInterval(this.intervalIdRecursive)
 		clearInterval(this.intervalIdUpdateStatusActivityArea)
