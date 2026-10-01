@@ -11,7 +11,7 @@
 					<div class="d-flex align-center flex-wrap">
 						<div class="text-caption font-weight-bold">
 							Смена {{ getModelInfoLabelObject.shift }} за
-							{{ new Date(getModelInfoLabelObject.date).toLocaleDateString() }}
+							{{ shiftDateText }}
 							| мастер {{ getModelInfoLabelObject.master }}
 						</div>
 						<v-btn
@@ -98,6 +98,11 @@ export default {
 		},
 	},
 	computed: {
+		// Дата смены; если её нет или она некорректна - прочерк вместо «Invalid Date»
+		shiftDateText() {
+			const date = new Date(this.getModelInfoLabelObject.date)
+			return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString()
+		},
 		getLoadingData() {
 			return (
 				this.$store.getters[`${this.storeNamespace}/getLoadingData`] || false
