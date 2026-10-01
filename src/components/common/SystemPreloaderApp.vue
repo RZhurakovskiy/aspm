@@ -1,6 +1,16 @@
 <template>
+	<!-- Jss: лоадер в фирменном виде Jss (тот же, что при переходах между экранами) -->
+	<JssGlobalLoader
+		v-if="isLoading && isJssLocation"
+		:is-loading="isLoading"
+		:title="title"
+		:subtitle="subtitle"
+		:progress="showProgress ? progress : 0"
+		logo-theme="dark"
+		:style="zIndex ? { zIndex } : null"
+	/>
 	<div
-		v-if="isLoading && !isJssLocation"
+		v-else-if="isLoading"
 		class="industrial-preloader"
 		:style="zIndex ? { zIndex } : null"
 	>
@@ -39,9 +49,11 @@
 <script>
 import { BASE_LOCATION } from '@/config/appEnv'
 import { getNextOverlayZIndex } from '@/utils/overlayZIndex'
+import JssGlobalLoader from '@/components/LoaderGromalJss/JssGlobalLoader.vue'
 
 export default {
 	name: 'IndustrialPreloader',
+	components: { JssGlobalLoader },
 	data() {
 		return {
 			// z-index из общего счётчика оверлеев: лоадер, показанный при открытом диалоге
