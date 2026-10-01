@@ -27,6 +27,7 @@
 				:production_areas_list.sync="production_areas_list"
 				:line_id.sync="line_id"
 				:area_id.sync="area_id"
+				:saving="savingControlPoint"
 				@choose_image="choose_image"
 				@confirm_complete="confirm_complete"
 			/>
@@ -100,6 +101,7 @@ export default {
 			layoutImageMedium: null,
 			layoutImageOriginal: null,
 			isImageLoaded: false,
+			savingControlPoint: false,
 		}
 	},
 	computed: {
@@ -224,6 +226,12 @@ export default {
 			this.controlPointYPercent = Math.min(100, Math.max(0, Math.round(yPercent * 100) / 100))
 		},
 		confirm_complete(control_point_title, area_id) {
+			if (this.savingControlPoint) return
+			if (!control_point_title || !String(control_point_title).trim()) {
+				this.$toast.error("Введите название контрольной точки")
+				return
+			}
+			this.savingControlPoint = true
 			httpServer
 				.post(
 					"/Andon/saveNewcontrolPoint",
@@ -245,12 +253,20 @@ export default {
 					this.control_point_title = ""
 					this.controlPointXPercent = null
 					this.controlPointYPercent = null
+					this.$toast.success("Контрольная точка добавлена")
 					this.$router.push({
 						name: "ControlPoints",
 						params: {
 							id: this.$route.params.id,
 						},
 					})
+				})
+				.catch(() => {
+					// диалог и введённое остаются, можно повторить
+					this.$toast.error("Не удалось добавить контрольную точку. Попробуйте ещё раз")
+				})
+				.finally(() => {
+					this.savingControlPoint = false
 				})
 		},
 		choose_image(image, index) {

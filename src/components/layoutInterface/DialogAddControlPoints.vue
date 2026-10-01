@@ -18,6 +18,8 @@
 								dense
 								v-model="local_controlpoints_titile"
 								label="Название контрольной точки"
+								:hint="hasTitle ? '' : 'Обязательное поле'"
+								persistent-hint
 							></v-text-field>
 						</v-col>
 					</v-row>
@@ -81,6 +83,8 @@
 						class="white--text pt-3 pb-3"
 						width="160px"
 						:style="{ backgroundColor: accentBackground }"
+						:disabled="!hasTitle || saving"
+						:loading="saving"
 						@click="confirm_complete()"
 					>
 						сохранить
@@ -136,6 +140,20 @@ export default {
 		area_id: {
 			type: Number,
 			required: false,
+		},
+		// идёт сохранение: кнопка блокируется и показывает загрузку
+		saving: {
+			type: Boolean,
+			default: false,
+		},
+	},
+	computed: {
+		// название обязательно: без него создавалась точка с пустой шапкой
+		hasTitle() {
+			return Boolean(
+				this.local_controlpoints_titile &&
+					String(this.local_controlpoints_titile).trim()
+			)
 		},
 	},
 	components: {
@@ -194,9 +212,10 @@ export default {
 	},
 	methods: {
 		confirm_complete() {
+			if (!this.hasTitle || this.saving) return
 			this.$emit(
 				"confirm_complete",
-				this.local_controlpoints_titile,
+				String(this.local_controlpoints_titile).trim(),
 				this.localAreaId
 			)
 		},
