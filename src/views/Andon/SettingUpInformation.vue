@@ -10,7 +10,7 @@
 
 		<div class="d-flex align-center justify-space-between mb-2">
 			<div class="d-flex align-center">
-				<span class="text-caption mr-5 ml-5">Показать выкл.</span>
+				<span class="text-caption mr-5 ml-5">Показать выключенные</span>
 				<v-switch v-model="switch_value" color="#A79B64"></v-switch>
 			</div>
 
@@ -23,6 +23,10 @@
 		</div>
 
 		<v-card class="pa-2 rounded-lg">
+			<div v-if="pointsLoading" class="text-center pa-6">
+				<v-progress-circular indeterminate color="#2d2d2d" />
+			</div>
+			<EmptyState message="Список пуст" v-else-if="!filteredPoints.length" />
 			<SettingInformationCards
 				v-for="point in filteredPoints"
 				:key="point.id"
@@ -59,6 +63,7 @@
 import MessageSnackbar from '@/components/message/MessageSnackbar.vue'
 import PageHeader from '@/components/general-ui/PageHeader.vue'
 import AddButton from '@/components/general-ui/AddButton.vue'
+import EmptyState from '@/components/general-ui/EmptyState.vue'
 import AddingСontrolPointsModal from '@/components/settingUpnformation/AddingСontrolPointsModal.vue'
 import SettingInformationCards from '@/components/settingUpnformation/SettingInformationCards.vue'
 // импорт переменных цветов
@@ -80,6 +85,7 @@ export default {
 				switch_value: false,
 			},
 			filteredPoints: [],
+			pointsLoading: true,
 
 			switch_value: false,
 			status: '',
@@ -291,6 +297,7 @@ export default {
 				})
 		},
 		getChildrenAreas() {
+			this.pointsLoading = true
 			httpServer
 				.post('/andon/getChildren_areas', {
 					parent_id: this.$route.params.id,
@@ -318,9 +325,13 @@ export default {
 				.catch(error => {
 					console.log(error)
 				})
+				.finally(() => {
+					this.pointsLoading = false
+				})
 		},
 	},
 	components: {
+		EmptyState,
 		SettingInformationCards,
 		AddingСontrolPointsModal,
 		MessageSnackbar,

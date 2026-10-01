@@ -6,7 +6,7 @@
 
 		<div class="d-flex align-center justify-space-between mb-2">
 			<div class="d-flex align-center">
-				<span class="text-caption mr-5 ml-5">Показать выкл.</span>
+				<span class="text-caption mr-5 ml-5">Показать выключенные</span>
 				<v-switch v-model="localSwitchValue" color="#A79B64"></v-switch>
 			</div>
 
