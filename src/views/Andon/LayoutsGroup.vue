@@ -111,19 +111,11 @@
 				</v-card-actions>
 			</v-card>
 		</v-dialog>
-
-		<MessageSnackbar
-			ref="messageSnackbar"
-			:message="messageSnackbar"
-			:successSnackbar="successSnackbar"
-			:errorSnackbar="errorSnackbar"
-		/>
 	</div>
 </template>
 
 <script>
 import DialogCreatingGroupIT from "@/components/layoutsGroup/DialogCreatingGroupIT.vue"
-import MessageSnackbar from "@/components/message/MessageSnackbar.vue"
 import LayoutCard from "@/components/general-ui/LayoutCard.vue"
 import PageHeader from "@/components/general-ui/PageHeader.vue"
 import AddButton from "@/components/general-ui/AddButton.vue"
@@ -139,7 +131,6 @@ import { httpServer } from "@/api/httpClient"
 
 export default {
 	components: {
-		MessageSnackbar,
 		DialogCreatingGroupIT,
 		LayoutCard,
 		PageHeader,
@@ -149,9 +140,6 @@ export default {
 	props: {},
 	data() {
 		return {
-			messageSnackbar: "",
-			successSnackbar: false,
-			errorSnackbar: false,
 			edit_layout_dialog: false,
 			cardBackground,
 			accentBackground,
@@ -278,10 +266,8 @@ export default {
 		},
 
 		showMessage(text, type) {
-			this.messageSnackbar = text
-			this.successSnackbar = type === "success"
-			this.errorSnackbar = type === "error"
-			this.$nextTick(() => this.$refs.messageSnackbar.showMessageSnackbar())
+			if (type === "success") this.$toast.success(text)
+			else this.$toast.error(text)
 		},
 
 		completeEdirLayout() {

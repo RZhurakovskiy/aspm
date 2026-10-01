@@ -78,13 +78,6 @@
 			</div>
 		</v-card>
 
-		<!-- уведомление об успешном сохранении или ошибке (общий компонент, как на других экранах) -->
-		<MessageSnackbar
-			ref="messageSnackbar"
-			:message="snackbar_message"
-			:successSnackbar="successSnackbar"
-			:errorSnackbar="errorSnackbar"
-		/>
 	</div>
 </template>
 
@@ -93,12 +86,10 @@ import { httpServer } from '@/api/httpClient'
 
 import { accentBackgroundColor } from '@/constans/colors.js'
 import PageHeader from '@/components/general-ui/PageHeader.vue'
-import MessageSnackbar from '@/components/message/MessageSnackbar.vue'
 
 export default {
 	components: {
 		PageHeader,
-		MessageSnackbar,
 	},
 	data() {
 		return {
@@ -106,9 +97,6 @@ export default {
 			title: '', // v-model переменная текстового поля названия лейаута
 			file: null, // v-model переменная загрузки изображения лейаута
 			imageUrl: '', // v-model переменная для установки URL изображения после его загрузки
-			snackbar_message: '',
-			successSnackbar: false,
-			errorSnackbar: false,
 			saving: false,
 
 			interfaceNumber: 3,
@@ -119,10 +107,8 @@ export default {
 
 	methods: {
 		showMessage(text, type) {
-			this.snackbar_message = text
-			this.successSnackbar = type === 'success'
-			this.errorSnackbar = type === 'error'
-			this.$nextTick(() => this.$refs.messageSnackbar.showMessageSnackbar())
+			if (type === 'success') this.$toast.success(text)
+			else this.$toast.error(text)
 		},
 		saveNewLayout() {
 			if (this.saving) return
