@@ -2,10 +2,10 @@
 	<div class="text-subtitle-2">
 		<div class="pa-3 mt-6">
 			<PageHeader title="Отчет перечня действий по простоям" />
-			<v-row dense class="d-flex align-center">
+			<v-row dense class="d-flex">
 				<v-col v-for="(layout, index) of layouts_list" :key="index" cols="2">
 					<v-card
-						class="text-uppercase font-weight-bold py-4"
+						class="text-uppercase font-weight-bold py-4 fill-height d-flex align-center justify-center text-center"
 						color="#D1D1D1"
 						@click="routeLayout(layout.id)"
 					>

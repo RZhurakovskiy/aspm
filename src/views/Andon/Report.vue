@@ -16,7 +16,7 @@
 				<v-row dense>
 					<v-col v-for="(layout, index) of layouts_list" :key="index" cols="2">
 						<v-card
-							class="text-uppercase py-4 font-weight-bold"
+							class="text-uppercase py-4 font-weight-bold fill-height d-flex align-center justify-center text-center"
 							color="#D1D1D1"
 							@click="layout_id = layout.id"
 						>
