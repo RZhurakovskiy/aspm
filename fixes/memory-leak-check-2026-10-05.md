@@ -49,7 +49,7 @@ Memory → Heap snapshot на базовом экране, 10 раз зайти 
 ## Заметка попутно
 При переходе на `/login` после истёкшей сессии dev-оверлей показывает «Navigation cancelled from "/" to
 "/login" with a new navigation» — необработанное отклонение промиса `router.push` из-за редиректа защитника
-маршрутов. Только dev-оверлей, для пользователя безвредно; лечится `.catch(() => {})` у программных `push`.
+маршрутов. Только dev-оверлей, для пользователя безвредно; исправлено: в `src/router/index.js` `push`/`replace` игнорируют отказы redirected/cancelled/duplicated (тест `tests/unit/router`).
 
 ---
 

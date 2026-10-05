@@ -7,6 +7,27 @@ import Router from "vue-router";
 
 Vue.use(Router);
 
+// Программный push/replace, прерванный редиректом защитника маршрутов (например, при истёкшей
+// сессии), отклоняет промис. Такие отклонения не ошибка; остальные ошибки пробрасываем как раньше.
+const IGNORED_FAILURES = [
+  Router.NavigationFailureType.redirected,
+  Router.NavigationFailureType.cancelled,
+  Router.NavigationFailureType.duplicated,
+];
+
+["push", "replace"].forEach((method) => {
+  const original = Router.prototype[method];
+  Router.prototype[method] = function (location, onComplete, onAbort) {
+    if (onComplete || onAbort) {
+      return original.call(this, location, onComplete, onAbort);
+    }
+    return original.call(this, location).catch((err) => {
+      if (IGNORED_FAILURES.some((type) => Router.isNavigationFailure(err, type))) return err;
+      return Promise.reject(err);
+    });
+  };
+});
+
 const isJssLocation = BASE_LOCATION === "Jss";
 const isBorLocation = BASE_LOCATION === "Bor";
 export const defaultLoginRouteName = isBorLocation ? "LoginBor" : "Login";
