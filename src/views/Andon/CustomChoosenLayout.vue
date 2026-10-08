@@ -56,7 +56,7 @@
 		</div>
 
 		<v-btn
-			v-if="canEditPositions && pendingConfirmations.length > 0"
+			v-if="pendingConfirmations.length > 0"
 			class="control-point-confirmations-button"
 			fab
 			dark
@@ -254,6 +254,7 @@
 	<PendingControlPointConfirmationsPanel
 		:dialogVisible.sync="isConfirmationsPanelOpen"
 		:pendingConfirmations="pendingConfirmations"
+		:canResolve="canEditPositions"
 		@place="startPlacingConfirmation"
 		@cancelled="handleConfirmationResolved"
 	/>
@@ -450,9 +451,7 @@ export default {
 		this.startFakeProgress()
 		this.getLayoutImage(to.params.id)
 		this.subscribeToCustomLayoutControlPoints(to.params.id)
-		if (this.canEditPositions) {
-			this.subscribeToControlPointConfirmations(to.params.id)
-		}
+		this.subscribeToControlPointConfirmations(to.params.id)
 
 		next()
 	},
@@ -499,10 +498,7 @@ export default {
 		 */
 		onopen() {
 			this.subscribeToCustomLayoutControlPoints()
-
-			if (this.canEditPositions) {
-				this.subscribeToControlPointConfirmations()
-			}
+			this.subscribeToControlPointConfirmations()
 		},
 	},
 	methods: {
@@ -606,9 +602,7 @@ export default {
 				if (!this.$socket || this.$socket.readyState !== WebSocket.OPEN) return false
 
 				this.subscribeToCustomLayoutControlPoints()
-				if (this.canEditPositions) {
-					this.subscribeToControlPointConfirmations()
-				}
+				this.subscribeToControlPointConfirmations()
 				return true
 			}
 
@@ -707,8 +701,9 @@ export default {
 		/**
 		 * Подписывается по WebSocket на заявки на подтверждение добавления точки на
 		 * этот кастомный лейаут, ожидающие решения (индикатор в правом нижнем углу).
-		 * Вызывается только когда `canEditPositions` - рядовым сотрудникам эта
-		 * подписка не нужна.
+		 * Подписываются все роли: индикатор должны видеть и табло на телевизорах (роль
+		 * «наблюдатель»), а решать заявки - только `canEditPositions` (см. проп
+		 * `canResolve` в PendingControlPointConfirmationsPanel).
 		 * @param {string|number} [parentLayoutId] - см. subscribeToCustomLayoutControlPoints
 		 * @returns {void}
 		 */

@@ -61,7 +61,7 @@
             </span>
           </div>
 
-          <div class="confirmation-row__actions">
+          <div v-if="canResolve" class="confirmation-row__actions">
             <v-btn
               class="white--text mr-2"
               :style="{ backgroundColor: buttonCanselBackground }"
@@ -82,6 +82,13 @@
               Разместить
             </v-btn>
           </div>
+        </div>
+
+        <div
+          v-if="!canResolve && pendingConfirmations.length > 0"
+          class="text-center pt-2 grey--text"
+        >
+          Разместить или отклонить заявку может менеджер или администратор
         </div>
       </div>
     </template>
@@ -122,6 +129,15 @@ export default {
     pendingConfirmations: {
       type: Array,
       default: () => [],
+    },
+    /**
+     * Можно ли решать заявки («Разместить»/«Не размещать») - только администратор и
+     * менеджер. Остальные роли (например, «наблюдатель» на телевизорах) видят список
+     * без кнопок. На бэке confirm/cancel тоже закрыты этими ролями.
+     */
+    canResolve: {
+      type: Boolean,
+      default: false,
     },
   },
   data() {
