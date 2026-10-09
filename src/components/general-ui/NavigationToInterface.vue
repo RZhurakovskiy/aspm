@@ -288,6 +288,7 @@ export default {
             "/SystemInformation/",
             "/LogInfo/",
             "/ShiftSchedule/",
+            "/SoftwareList/",
           ],
           items: [
             {
@@ -321,6 +322,10 @@ export default {
             {
               label: "Управление сменами",
               route: "/ShiftSchedule/",
+            },
+            {
+              label: "Дополнительный софт",
+              route: "/SoftwareList/",
             },
           ],
         },
