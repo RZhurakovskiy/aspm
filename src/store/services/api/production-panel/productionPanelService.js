@@ -6,6 +6,15 @@
  */
 
 /**
+ * @typedef {Object} CreateTareLabelPayload
+ * @property {number} model_work_id - id модели в наработке (andon_master_workplace.model.id)
+ * @property {'standard'|'non_standard'} tare_type - какая кнопка: стандартная тара (количество из
+ *   справочника артикула) или нестандартная (количество вводит оператор)
+ * @property {number} [quantity] - штук в таре, только для нестандартной
+ * @property {string} [printer] - id принтера в локальном драйвере, для журнала
+ */
+
+/**
  * @typedef {Object} StartWorkBatchPayload
  * @property {string|number} area_id - ID участка
  * @property {Array<Object>} innext - Список запланированных (следующих) моделей участка,
@@ -501,6 +510,30 @@ class ProductionPanelService {
 			"/ControlList/delete_maxId_by_checklist_id",
 			payload
 		)
+		return response.data
+	}
+
+	/**
+	 * Новая этикетка тары: бэк заводит запись в журнале печати (её id — номер этикетки) и
+	 * собирает поля этикетки (артикул, название, количество, завод, оператор).
+	 * @param {CreateTareLabelPayload} payload
+	 * @returns {Promise<{id: number, fields: Object}>} fields — для Mark3Label.render
+	 * @throws {Error} 400 — нет стандартной тары в справочнике / неверное количество / артикул
+	 *   нельзя напечатать штрихкодом; 404 — модели нет
+	 */
+	async createTareLabel(payload) {
+		const response = await this.http.post("/tare-labels", payload)
+		return response.data
+	}
+
+	/**
+	 * Итог печати этикетки тары — для журнала печати.
+	 * @param {number} id - номер этикетки (id из createTareLabel)
+	 * @param {{printed: boolean, error?: string}} result
+	 * @returns {Promise<Object>}
+	 */
+	async finishTareLabel(id, result) {
+		const response = await this.http.post(`/tare-labels/${id}/result`, result)
 		return response.data
 	}
 }

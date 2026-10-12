@@ -26,9 +26,23 @@ export class Mark3Label {
     label_number: "Номер этикетки", sap_number: "SAP номер", customer_article: "Артикул заказчика",
   };
 
-  constructor({ fontUrl = "RobotoCondensed.ttf", fontFamily = "Mark3Label" } = {}) {
+  /** Прочерк в необязательном штрихкод-поле: штрихкод не рисуется, печатается "—". */
+  static DASH = "—";
+
+  static isDash(value) {
+    const v = String(value ?? "").trim();
+    return v === "" || v === "-" || v === Mark3Label.DASH;
+  }
+
+  /**
+   * @param {Object} [options]
+   * @param {string[]} [options.optionalBarcodes] - штрихкод-поля (из BARCODE_FIELDS), которые можно
+   *   оставить прочерком. По умолчанию все штрихкод-поля обязательны (страница /LabelPrint).
+   */
+  constructor({ fontUrl = "RobotoCondensed.ttf", fontFamily = "Mark3Label", optionalBarcodes = [] } = {}) {
     this.fontUrl = fontUrl;
     this.fontFamily = fontFamily;
+    this.optionalBarcodes = optionalBarcodes;
     this._ready = null;
   }
 
@@ -46,7 +60,7 @@ export class Mark3Label {
   }
 
   /** Проверка данных. Возвращает очищенные поля или бросает Error. */
-  static validate(fields) {
+  static validate(fields, optionalBarcodes = []) {
     const clean = {};
     for (const name of ["plant", "label_number", "sap_number", "part_name", "customer_article",
                         "quantity", "package_count", "package_type", "produced_at", "operator"]) {
@@ -57,6 +71,10 @@ export class Mark3Label {
       clean[name] = value;
     }
     for (const [name, title] of Object.entries(Mark3Label.BARCODE_FIELDS)) {
+      if (optionalBarcodes.includes(name) && Mark3Label.isDash(clean[name])) {
+        clean[name] = Mark3Label.DASH;
+        continue;
+      }
       if (!clean[name]) throw new Error(`${title}: обязательное поле (идёт в штрихкод)`);
       if (!/^[\x20-\x7e]+$/.test(clean[name])) {
         throw new Error(`${title}: только латиница, цифры и знаки (идёт в штрихкод)`);
@@ -66,7 +84,7 @@ export class Mark3Label {
   }
 
   render(canvas, fields) {
-    const f = Mark3Label.validate(fields);
+    const f = Mark3Label.validate(fields, this.optionalBarcodes);
     if (!document.fonts.check(`700 20px ${this.fontFamily}`)) {
       throw new Error("Шрифт этикетки ещё не загружен: дождитесь label.ready()");
     }
@@ -108,7 +126,7 @@ export class Mark3Label {
     caption("номер", 22, 356, CAPTION);
     caption("мат.пок.:", 22, 378, CAPTION);
     text(f.customer_article, 118, 346, 64, 0.9);
-    Mark3Label.barcode(ctx, f.customer_article, 56, 410, 44, 2);
+    if (!Mark3Label.isDash(f.customer_article)) Mark3Label.barcode(ctx, f.customer_article, 56, 410, 44, 2);
 
     hline(LEFT, 460, FULL);
     caption("шт/уп:", 16, 488, CAPTION);
