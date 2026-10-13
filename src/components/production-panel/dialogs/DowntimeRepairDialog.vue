@@ -90,7 +90,7 @@
 				</p>
 			</div>
 
-			<CollapsibleSection title="Заполняется оператором" :default-open="true">
+			<CollapsibleSection title="Заполняется оператором" :default-open="true" header-text-color="#ffffff">
 				<div class="downtime-repair-dialog__row">
 					<label class="downtime-repair-dialog__field">
 						<span>Добавить оборудование:</span>
@@ -177,6 +177,7 @@
 				v-if="showDutyFields"
 				title="Заполняется дежурным"
 				:default-open="false"
+				header-text-color="#ffffff"
 			>
 				<label class="downtime-repair-dialog__field downtime-repair-dialog__field--wide">
 					<span>Количество человек:</span>
@@ -229,6 +230,7 @@
 				v-if="showDutyFields"
 				title="Используемые материалы"
 				:default-open="false"
+				header-text-color="#ffffff"
 			>
 				<div
 					v-for="(part, index) in localUsedParts"
@@ -282,6 +284,7 @@
 				v-if="showOeeFields"
 				title="Влияние на ОЕЕ / Аварийный брак"
 				:default-open="false"
+				header-text-color="#ffffff"
 			>
 				<label class="downtime-repair-dialog__field downtime-repair-dialog__field--wide">
 					<span>Влияние на OEE мин.:</span>
@@ -440,28 +443,7 @@ export default {
 
 	data() {
 		return {
-			localImpactOee: this.getFromLocalStorage("localImpactOee") ?? "",
-			localEmergencyMarriage: this.getFromLocalStorage("localEmergencyMarriage") ?? "",
-			localHumanHours: this.getFromLocalStorage("localHumanHours") ?? null,
-			localHumanQnt: this.getFromLocalStorage("localHumanQnt") ?? null,
-			localMalfunction: this.getFromLocalStorage("localMalfunction") ?? "",
-			localDowntimeValue: this.getFromLocalStorage("localDowntimeValue") ?? "",
-			localModelGlass: this.getFromLocalStorage("localModelGlass") ?? "",
-			localProblemDescription:
-				this.getFromLocalStorage("localProblemDescription") ?? "",
-			localShortTermActions: this.getFromLocalStorage("localShortTermActions") ?? "",
-			localRootCause: this.getFromLocalStorage("localRootCause") ?? "",
-			localWorker: this.getFromLocalStorage("localWorker") ?? "",
-			localEquipment: this.getFromLocalStorage("localEquipment") ?? "",
-			localShiftValue: this.getFromLocalStorage("localShiftValue") ?? null,
-			localUsedParts: this.getFromLocalStorage("localUsedParts") ?? [
-				{ sapNumber: "", name: "", value: "" },
-			],
-			localCurrentHours: this.getFromLocalStorage("localCurrentHours"),
-			localCurrentMinutes: this.getFromLocalStorage("localCurrentMinutes"),
-			localCurrentDay: this.getFromLocalStorage("localCurrentDay"),
-			localCurrentMonth: this.getFromLocalStorage("localCurrentMonth"),
-			localCurrentYear: this.getFromLocalStorage("localCurrentYear"),
+			...this.readDraft(),
 
 			isIncidentTimeInvalid: false,
 			highlightedFields: {},
@@ -545,6 +527,15 @@ export default {
 				this.stopTimer()
 			}
 		},
+		/**
+		 * ProductionPanel при переходе на другой участок переиспользует тот же экземпляр
+		 * (меняется только :id роута), поэтому и диалог не пересоздаётся - без этого в
+		 * форме оставались данные предыдущего участка. Перечитываем черновик нового участка.
+		 */
+		storageKey() {
+			this.applyDraft()
+			this.localTimer = 0
+		},
 		statusShowFields() {
 			// Сброс локального счётчика при переходе между стадиями ремонта (как в старом
 			// handleButtonClick — «сколько времени в текущей под-стадии»)
@@ -583,10 +574,54 @@ export default {
 			}
 		},
 
+		/**
+		 * Черновик формы текущего участка (`storageKey`) из localStorage, пустые значения по
+		 * умолчанию для отсутствующих полей.
+		 * @returns {Object} значения всех полей формы
+		 */
+		readDraft() {
+			return {
+				localImpactOee: this.getFromLocalStorage("localImpactOee") ?? "",
+				localEmergencyMarriage: this.getFromLocalStorage("localEmergencyMarriage") ?? "",
+				localHumanHours: this.getFromLocalStorage("localHumanHours") ?? null,
+				localHumanQnt: this.getFromLocalStorage("localHumanQnt") ?? null,
+				localMalfunction: this.getFromLocalStorage("localMalfunction") ?? "",
+				localDowntimeValue: this.getFromLocalStorage("localDowntimeValue") ?? "",
+				localModelGlass: this.getFromLocalStorage("localModelGlass") ?? "",
+				localProblemDescription:
+					this.getFromLocalStorage("localProblemDescription") ?? "",
+				localShortTermActions: this.getFromLocalStorage("localShortTermActions") ?? "",
+				localRootCause: this.getFromLocalStorage("localRootCause") ?? "",
+				localWorker: this.getFromLocalStorage("localWorker") ?? "",
+				localEquipment: this.getFromLocalStorage("localEquipment") ?? "",
+				localShiftValue: this.getFromLocalStorage("localShiftValue") ?? null,
+				localUsedParts: this.getFromLocalStorage("localUsedParts") ?? [
+					{ sapNumber: "", name: "", value: "" },
+				],
+				localCurrentHours: this.getFromLocalStorage("localCurrentHours"),
+				localCurrentMinutes: this.getFromLocalStorage("localCurrentMinutes"),
+				localCurrentDay: this.getFromLocalStorage("localCurrentDay"),
+				localCurrentMonth: this.getFromLocalStorage("localCurrentMonth"),
+				localCurrentYear: this.getFromLocalStorage("localCurrentYear"),
+			}
+		},
+
+		/** Перезаливает поля формы черновиком текущего участка и сбрасывает подсветку ошибок */
+		applyDraft() {
+			Object.assign(this, this.readDraft())
+			this.highlightedFields = {}
+			this.isIncidentTimeInvalid = false
+		},
+
+		/**
+		 * Удаляет черновик из localStorage и очищает саму форму - иначе после закрытия окна
+		 * поля в памяти оставались заполненными и всплывали при следующем открытии.
+		 */
 		clearDraft() {
 			;[...PERSISTED_SCALAR_FIELDS, "localUsedParts"].forEach(field => {
 				localStorage.removeItem(`${field}_${this.storageKey}`)
 			})
+			this.applyDraft()
 		},
 
 		/** Предзаполняет поля времени возникновения — из `initialIncidentTime` или текущим временем */

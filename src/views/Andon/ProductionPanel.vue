@@ -1092,7 +1092,9 @@ export default {
     },
 
     /**
-     * Отмена диалога ремонта (после подтверждения внутри диалога)
+     * Отмена диалога ремонта (после подтверждения внутри диалога): отменяет заявку на
+     * ремонт и выключает сам простой - бэковый cancel_maint_problem_andon только ставит
+     * заявке статус «Отменен», точку простоя он не выключает.
      * @returns {Promise<void>}
      * @fires cancelMaintProblem/cancelMaintProblem
      */
@@ -1107,9 +1109,14 @@ export default {
       } catch (error) {
         console.error("ProductionPanel: onCancelRepairDialog", error);
       } finally {
-        await this.$store.dispatch("getDowntimesList/fetchDowntimesList", {
-          areaId: this.areaId,
-        });
+        if (problem?.id != null) {
+          // сама обновит список простоев
+          await this.setDowntimeStatus(problem, { turningOn: false });
+        } else {
+          await this.$store.dispatch("getDowntimesList/fetchDowntimesList", {
+            areaId: this.areaId,
+          });
+        }
         await this.$store.dispatch("maintProblem/resetMaintProblemStatus");
         this.currentDowntimeProblem = null;
       }
