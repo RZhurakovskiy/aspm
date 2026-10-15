@@ -616,7 +616,6 @@ import EmptyState from "@/components/general-ui/EmptyState.vue"
 import MasterReportShiftSummaryCopy from "@/components/masterReport/ui-components/MasterReportShiftSummaryCopy.vue"
 import { mapGetters } from "vuex"
 import { BASE_LOCATION } from "@/config/appEnv"
-import { fetchShiftNpDefects } from "@/api/revision-np/groupRevisionNpService"
 import { httpServer } from "@/api/httpClient"
 import { formatScheduleRange } from "@/general-functions/shiftScheduleRange"
 import RevisionHistoryButton from "@/components/general-ui/RevisionHistoryButton.vue"
@@ -931,7 +930,10 @@ export default {
 			if (!shiftId || this.shiftNpCache[shiftId] !== undefined) return
 			this.$set(this.shiftNpCache, shiftId, 'loading')
 			try {
-				const data = await fetchShiftNpDefects(shiftId)
+				const data = await this.$store.dispatch(
+					"revisionNp/fetchShiftNpDefects",
+					shiftId
+				)
 				this.$set(this.shiftNpCache, shiftId, data)
 			} catch {
 				this.$set(this.shiftNpCache, shiftId, null)

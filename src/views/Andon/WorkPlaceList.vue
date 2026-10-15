@@ -1051,7 +1051,6 @@ import { mapGetters } from "vuex";
 
 import PageHeader from "@/components/general-ui/PageHeader.vue";
 
-import { calculateRevisionNpOkSum } from "@/api/revision-np/groupRevisionNpService";
 import BaseDialog from "@/components/base-components/BaseDialog.vue";
 import CalendarLine from "@/components/CalendarLine.vue";
 import CustomCalendar from "@/components/CustomCalendar.vue";
@@ -1484,11 +1483,10 @@ export default {
       }
 
       try {
-        const { okSum } = await calculateRevisionNpOkSum({
-          layoutId,
-          areaId: "",
-        });
-        this.groupRevisionNpOkSum = Number(okSum || 0);
+        this.groupRevisionNpOkSum = await this.$store.dispatch(
+          "revisionNp/fetchOkSum",
+          { layoutId, areaId: "" },
+        );
       } catch (error) {
         console.error(
           "Не удалось получить сумму годного для группового пересмотра НП:",
