@@ -1,0 +1,79 @@
+# Локальный стенд для разработки и e2e без VPN: Postgres с копией рабочих баз, NATS и бэкенд.
+# Ничего из этого не обращается к рабочим серверам: бэкенд запускается как `node index.js`
+# и берёт настройки только из переменных ниже, файлы .env с адресами рабочих баз не читает.
+#
+# Запуск БД:        docker compose -f e2e/docker-compose.yml up -d postgres
+# Запуск всего:     docker compose -f e2e/docker-compose.yml up -d
+# Площадка:         TENANT=BOR docker compose -f e2e/docker-compose.yml up -d backend   (по умолчанию _DEV)
+# Остановка:        docker compose -f e2e/docker-compose.yml down        (данные остаются в томе)
+# Полный сброс БД:  docker compose -f e2e/docker-compose.yml down -v
+#
+# Дампы лежат в db_dump/ (в .gitignore) и подключаются только на чтение.
+name: andon_e2e
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: andon-e2e-postgres
+    restart: unless-stopped
+    ports:
+      - "21000:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ../db_dump:/dumps:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  nats:
+    image: nats:2.14.3-alpine
+    container_name: andon-e2e-nats
+    restart: unless-stopped
+    command: ["-js", "-sd", "/data", "-m", "8222"]
+    ports:
+      - "20001:4222"
+    volumes:
+      - natsdata:/data
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8222/healthz"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ../../pc_andon_backend
+      dockerfile: Dockerfile.dev
+    container_name: andon-e2e-backend
+    restart: "no"
+    # npm-скрипт dev подставляет .env.* с адресами рабочих баз, поэтому запускаем node напрямую
+    command: ["node", "index.js"]
+    ports:
+      - "20000:20000"
+    volumes:
+      - ../../pc_andon_backend:/workspace/backend
+      - /workspace/backend/node_modules
+    environment:
+      TENANT: ${TENANT:-_DEV}
+      APP_ENV: development
+      PORT_SERVER: "20000"
+      SECRET_JWT: local-e2e-secret-not-for-production
+      CORS_ORIGIN: '["http://localhost:8080","http://127.0.0.1:8080"]'
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/agcprod
+      DATABASE_URL_SAP: postgresql://postgres:postgres@postgres:5432/tr
+      NATS_URL: nats://nats:4222
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  natsdata:
