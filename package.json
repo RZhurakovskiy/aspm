@@ -1,6 +1,6 @@
 {
 	"name": "vue-auth",
-	"version": "1.24.14",
+	"version": "1.24.15",
 	"private": true,
 	"packageManager": "pnpm@10.34.1",
 	"scripts": {
@@ -10,7 +10,10 @@
 		"docs:pdf": "node instruction/generate.js",
 		"test:unit": "jest",
 		"test:unit:watch": "jest --watch",
-		"test:unit:coverage": "jest --coverage"
+		"test:unit:coverage": "jest --coverage",
+		"e2e": "playwright test -c e2e/playwright.config.js --project=jss",
+		"e2e:bor": "playwright test -c e2e/playwright.config.js --project=bor",
+		"e2e:report": "playwright show-report playwright-report"
 	},
 	"dependencies": {
 		"@mdi/font": "^7.4.47",
@@ -32,6 +35,7 @@
 	},
 	"devDependencies": {
 		"@babel/core": "^7.28.4",
+		"@playwright/test": "^1.64.1",
 		"@vue/cli-plugin-babel": "~5.0.0",
 		"@vue/cli-plugin-router": "~5.0.0",
 		"@vue/cli-plugin-vuex": "~5.0.0",

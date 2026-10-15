@@ -54,3 +54,9 @@ pnpm-debug.log*
 db_dump/
 e2e/.data/
 *.dump
+
+# Playwright: отчёты, результаты прогонов, сохранённые сессии и локальные учётные данные стенда
+playwright-report/
+test-results/
+e2e/.auth/
+e2e/.env.local
