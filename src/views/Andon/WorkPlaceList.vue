@@ -1378,7 +1378,7 @@ export default {
       ) {
         return `${new Date(
           this.previewShiftLabelObject.date,
-        ).toLocaleDateString()} — Смена ${this.previewShiftLabelObject.shift}`;
+        ).toLocaleDateString()} - Смена ${this.previewShiftLabelObject.shift}`;
       }
 
       return this.selectedShiftDetailsMeta.shiftLabel || "";
@@ -1444,7 +1444,7 @@ export default {
     isShiftDetailsDialogOpen(value) {
       if (value) {
         // Панель может открываться как напрямую, так и из уже открытого
-        // диалога «Расстановка операторов» (BaseDialog) — динамический
+        // диалога «Расстановка операторов» (BaseDialog) - динамический
         // z-index гарантирует, что она окажется поверх того, что уже
         // открыто, вне зависимости от порядка.
         this.shiftDetailsPanelZIndex = getNextOverlayZIndex();
@@ -1538,7 +1538,7 @@ export default {
 
       this.$router.push({
         // Новый объединённый экран (см. UNIFIED_WORKPLACE_MIGRATION_PLAN.md) используется везде,
-        // КРОМЕ локации Bor — там по явной просьбе пользователя остаётся старый интерфейс
+        // КРОМЕ локации Bor - там по явной просьбе пользователя остаётся старый интерфейс
         // (OperatorWorkPlace), его роут/компонент не тронут и продолжает работать как раньше.
         name: this.isLocation ? "OperatorWorkPlace" : "ProductionPanel",
         params: {
@@ -2183,7 +2183,7 @@ export default {
       if (!item) return "";
       const article = item.materialoldid || "";
       const name = (item.materialname || "").trim();
-      if (article && name) return `${article} — ${name}`;
+      if (article && name) return `${article} - ${name}`;
       return article || name;
     },
     resolveGroupShiftModelSelection(areaId, modelIdx, value) {
@@ -3078,7 +3078,7 @@ export default {
   position: fixed;
   inset: 0;
   /* Реальный z-index выставляется инлайн-стилем через shiftDetailsPanelZIndex
-     (см. <script>) — эта панель может открываться и напрямую, и из уже
+     (см. <script>) - эта панель может открываться и напрямую, и из уже
      открытого диалога «Расстановка операторов» (BaseDialog), так что
      статичное значение не может гарантированно быть выше или ниже него.
      Значение ниже - просто safety-дефолт. */

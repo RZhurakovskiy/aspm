@@ -96,8 +96,8 @@ import cancelLastDefect from "./modules/production-panel/cancelLastDefect";
 import cancelMaintProblem from "./modules/production-panel/cancelMaintProblem";
 import changeDowntimeStatus from "./modules/production-panel/changeDowntimeStatus";
 import completeWorkBatch from "./modules/production-panel/completeWorkBatch";
-// NB: файл называется getAreaTitle.js (по конвенции — один экшен на файл в своей папке),
-// но импорт и регистрация переименованы в getProductionPanelAreaTitle — в сторе уже есть
+// NB: файл называется getAreaTitle.js (по конвенции - один экшен на файл в своей папке),
+// но импорт и регистрация переименованы в getProductionPanelAreaTitle - в сторе уже есть
 // не связанный с этим экраном модуль general/getAreaTitle под тем же именем.
 import getProductionPanelAreaTitle from "./modules/production-panel/getAreaTitle";
 import getDefectsCatalog from "./modules/production-panel/getDefectsCatalog";

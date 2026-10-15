@@ -439,9 +439,9 @@
 																	<td>{{ item.defect }}</td>
 																	<td>{{ item.quant }}</td>
 																	<td>{{ item.review_status }}</td>
-																	<td>{{ item.qty_ok != null ? item.qty_ok : '—' }}</td>
-																	<td>{{ item.qty_scrap != null ? item.qty_scrap : '—' }}</td>
-																	<td>{{ item.qty_remaining != null ? item.qty_remaining : '—' }}</td>
+																	<td>{{ item.qty_ok != null ? item.qty_ok : '-' }}</td>
+																	<td>{{ item.qty_scrap != null ? item.qty_scrap : '-' }}</td>
+																	<td>{{ item.qty_remaining != null ? item.qty_remaining : '-' }}</td>
 																	<td>
 																		<revision-history-button
 																			v-if="item.revision_np_id"
@@ -905,10 +905,10 @@ export default {
 		toggleRowModel(shiftId) {
 			const index = this.expandedModels.indexOf(shiftId)
 			if (index > -1) {
-				// Закрываем — удаляем из списка открытых
+				// Закрываем - удаляем из списка открытых
 				this.expandedModels.splice(index, 1)
 			} else {
-				// Открываем — добавляем
+				// Открываем - добавляем
 				this.expandedModels.push(shiftId)
 
 				this.loadShiftNpDefects(shiftId)
