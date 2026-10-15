@@ -2,8 +2,8 @@
  * @file DialogAddJournalNP.spec.js
  * @description Диалог «Добавление в ручной журнал НП»: данные берутся из Vuex-модуля `revisionNp`.
  * Поле «Артикль»:
- * - на Бору — удалённый поиск по вводу (поведение не меняется), модель приходит из результатов поиска;
- * - на остальных локациях — справочник целиком в выпадающем списке с поиском,
+ * - на Бору - удалённый поиск по вводу (поведение не меняется), модель приходит из результатов поиска;
+ * - на остальных локациях - справочник целиком в выпадающем списке с поиском,
  *   «Модель» подставляется из выбранного артикула.
  */
 import { createLocalVue, shallowMount } from "@vue/test-utils"
@@ -83,11 +83,11 @@ describe("DialogAddJournalNP: артикль вне Бора (Jss)", () => {
 		expect(findArticleField(wrapper).props("items")).toEqual(catalog)
 	})
 
-	it("текст элемента — «артикул — название», поиск идёт по обеим частям", async () => {
+	it("текст элемента - «артикул - название», поиск идёт по обеим частям", async () => {
 		const { wrapper } = await mountDialog("Jss", { articles: catalog })
 		const itemText = findArticleField(wrapper).props("itemText")
 		expect(typeof itemText).toBe("function")
-		expect(itemText(catalog[0])).toBe("ART-1 — Модель один")
+		expect(itemText(catalog[0])).toBe("ART-1 - Модель один")
 		expect(itemText(catalog[1])).toBe("ART-2")
 	})
 
@@ -130,7 +130,7 @@ describe("DialogAddJournalNP: артикль на Бору", () => {
 		expect(field.props("loading")).toBe(false)
 	})
 
-	it("выбор артикула не трогает модель — её задаёт результат поиска", async () => {
+	it("выбор артикула не трогает модель - её задаёт результат поиска", async () => {
 		const { wrapper, store } = await mountDialog("Bor", { articles: catalog })
 		store.state.revisionNp.manualEntryModelName = "Из поиска"
 		await wrapper.vm.$nextTick()

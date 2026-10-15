@@ -18,7 +18,7 @@ export const getFirstLevelParentId = (secondLevelDefect) =>
   secondLevelDefect?.new_id_defect_1lvl;
 
 /**
- * Группирует дефекты 2 уровня по id родителя (ключ — строка).
+ * Группирует дефекты 2 уровня по id родителя (ключ - строка).
  * Дефекты без родителя пропускаются.
  * @param {Array<Object>} secondLevelDefects
  * @returns {Object<string, Array<Object>>}

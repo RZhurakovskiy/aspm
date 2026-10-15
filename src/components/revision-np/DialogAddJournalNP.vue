@@ -232,13 +232,13 @@ export default {
 		isBorLocation() {
 			return BASE_LOCATION === 'Bor'
 		},
-		/** На Боре — поле для удалённого поиска, вне Бора — «артикул — название», по обеим частям работает поиск */
+		/** На Боре - поле для удалённого поиска, вне Бора - «артикул - название», по обеим частям работает поиск */
 		articleItemText() {
 			if (this.isBorLocation) return 'materialoldid'
 			return item => {
 				const article = item?.materialoldid || ''
 				const name = (item?.materialname || '').trim()
-				return article && name ? `${article} — ${name}` : article || name
+				return article && name ? `${article} - ${name}` : article || name
 			}
 		},
 		articleNoDataText() {

@@ -92,7 +92,7 @@ describe("RevisionNpTable", () => {
 		expect(fetchHistory.mock.calls.map(call => call[1])).toEqual([300])
 	})
 
-	it("количества берутся из истории, а пока её нет — из записи", () => {
+	it("количества берутся из истории, а пока её нет - из записи", () => {
 		const { wrapper } = mountTable({
 			historyByRevisionId: {
 				100: { history: { qty_total_initial: 14, qty_ok_total: 9, qty_scrap_total: 5 } },

@@ -193,7 +193,7 @@ describe("DialogRevisionNp: строки брака и дефекты", () => {
 		expect(wrapper.vm.nokItems).toHaveLength(1)
 	})
 
-	it("дефекты 2 уровня: без выбранного родителя — все, с родителем — только его", () => {
+	it("дефекты 2 уровня: без выбранного родителя - все, с родителем - только его", () => {
 		const { wrapper } = mountDialog()
 
 		expect(wrapper.vm.getSecondLevelOptions(null).map(defect => defect.id)).toEqual([10, 11, 20])

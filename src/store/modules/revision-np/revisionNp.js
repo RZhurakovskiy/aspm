@@ -134,7 +134,7 @@ const mutations = {
   SET_REVIEWED_SHOWN(state, isReviewedShown) {
     state.filters.isReviewedShown = isReviewedShown;
   },
-  // Сбрасывает участок и дату «ОТ». Дата «ДО» не сбрасывается — как и раньше.
+  // Сбрасывает участок и дату «ОТ». Дата «ДО» не сбрасывается - как и раньше.
   RESET_FILTERS(state) {
     state.filters.areaId = "";
     state.filters.dateStart = null;
@@ -267,7 +267,7 @@ const actions = {
       commit("SET_PAGES_COUNT", journal.count_page);
       commit("SET_JOURNAL_LOADING", false);
     } catch (error) {
-      // Индикатор загрузки при ошибке остаётся включённым — поведение сохранено.
+      // Индикатор загрузки при ошибке остаётся включённым - поведение сохранено.
       console.log(error);
     }
   },
