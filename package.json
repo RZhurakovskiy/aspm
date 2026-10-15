@@ -1,6 +1,6 @@
 {
 	"name": "vue-auth",
-	"version": "1.24.12",
+	"version": "1.24.13",
 	"private": true,
 	"packageManager": "pnpm@10.34.1",
 	"scripts": {

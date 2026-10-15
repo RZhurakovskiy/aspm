@@ -47,6 +47,7 @@ const createDefaultState = () => ({
   // справочники для диалогов
   workers: [],
   areaDefectCategories: [],
+  areaDefectCategoriesAreaId: null,
   defectsFirstLevel: [],
   defectsSecondLevelByParentId: {},
 
@@ -160,6 +161,9 @@ const mutations = {
   SET_WORKERS(state, workers) {
     state.workers = workers;
   },
+  SET_AREA_DEFECT_CATEGORIES_AREA_ID(state, areaId) {
+    state.areaDefectCategoriesAreaId = areaId;
+  },
   SET_AREA_DEFECT_CATEGORIES(state, categories) {
     state.areaDefectCategories = categories;
   },
@@ -240,11 +244,19 @@ const actions = {
     }
   },
 
-  async fetchAreaDefectCategories({ state, commit }) {
+  /**
+   * Категории брака участка. Без аргумента берётся участок открытой страницы,
+   * в ручном добавлении - участок, выбранный в «Откуда».
+   * Ответ для участка, который уже не актуален, отбрасывается.
+   */
+  async fetchAreaDefectCategories(
+    { state, commit },
+    areaId = state.currentAreaId,
+  ) {
+    commit("SET_AREA_DEFECT_CATEGORIES_AREA_ID", areaId);
     try {
-      const { defects } = await revisionNpApi.getAreaDefectCategories(
-        state.currentAreaId,
-      );
+      const { defects } = await revisionNpApi.getAreaDefectCategories(areaId);
+      if (String(state.areaDefectCategoriesAreaId) !== String(areaId)) return;
       commit("SET_AREA_DEFECT_CATEGORIES", defects);
     } catch (error) {
       console.log(error);
@@ -434,20 +446,37 @@ const actions = {
     }
   },
 
-  /** Сбрасывает модель, подставленную поиском (Бор), когда диалог закрыт или отправлен. */
-  resetManualEntryDraft({ commit }) {
+  /**
+   * Сбрасывает модель, подставленную поиском (Бор), когда диалог закрыт или отправлен,
+   * и возвращает категории брака участка страницы, если в диалоге выбирали другой участок.
+   */
+  resetManualEntryDraft({ state, commit, dispatch }) {
     commit("SET_MANUAL_ENTRY_MODEL_NAME", "");
+    if (
+      String(state.areaDefectCategoriesAreaId) !== String(state.currentAreaId)
+    ) {
+      dispatch("fetchAreaDefectCategories");
+    }
   },
 
   async addManualEntry(
     { state, dispatch },
-    { date, where, model, article, quantity, category, workerId },
+    {
+      areaId = state.currentAreaId,
+      date,
+      where,
+      model,
+      article,
+      quantity,
+      category,
+      workerId,
+    },
   ) {
     const worker = state.workers.find(
       (candidate) => String(candidate.id) === String(workerId),
     );
     await revisionNpApi.addManualEntry({
-      areaId: state.currentAreaId,
+      areaId,
       layoutId: state.layoutId,
       date,
       model,

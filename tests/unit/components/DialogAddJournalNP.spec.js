@@ -34,16 +34,21 @@ const catalog = [
 
 let searchArticles
 let resetManualEntryDraft
+let fetchAreaDefectCategories
 
 function createStore(state = {}) {
 	searchArticles = jest.fn()
 	resetManualEntryDraft = jest.fn()
+	fetchAreaDefectCategories = jest.fn()
 	return new Vuex.Store({
 		modules: {
 			revisionNp: {
 				namespaced: true,
 				state: {
-					layoutAreas: [],
+					layoutAreas: [
+						{ id: 5, area_title: "Печь №1" },
+						{ id: 6, area_title: "Печь №2" },
+					],
 					workers: [],
 					areaDefectCategories: [],
 					articles: [],
@@ -51,7 +56,7 @@ function createStore(state = {}) {
 					manualEntryModelName: "",
 					...state,
 				},
-				actions: { searchArticles, resetManualEntryDraft },
+				actions: { searchArticles, resetManualEntryDraft, fetchAreaDefectCategories },
 			},
 		},
 	})
@@ -153,9 +158,8 @@ describe("DialogAddJournalNP: поиск артикулов", () => {
 })
 
 describe("DialogAddJournalNP: отправка и закрытие", () => {
-	const filledForm = {
+	const restOfForm = {
 		localDate: "2026-10-14",
-		localWhere: "Печь №1",
 		localWorker: 77,
 		localModel: "Модель один",
 		localArticle: "ART-1",
@@ -163,12 +167,18 @@ describe("DialogAddJournalNP: отправка и закрытие", () => {
 		localSelectedItem: { id: 12, title: "Царапина" },
 	}
 
+	// как у пользователя: сначала участок (он сбрасывает категорию), потом остальные поля
+	async function fillForm(wrapper) {
+		await wrapper.setData({ localAreaId: 5 })
+		await wrapper.setData(restOfForm)
+	}
+
 	it("кнопка недоступна, пока форма не заполнена", async () => {
 		const { wrapper } = await mountDialog("Jss")
 
 		expect(wrapper.vm.isFormValid).toBe(false)
 
-		await wrapper.setData(filledForm)
+		await fillForm(wrapper)
 		expect(wrapper.vm.isFormValid).toBe(true)
 
 		await wrapper.setData({ localRevisionQuantity: "0" })
@@ -177,12 +187,13 @@ describe("DialogAddJournalNP: отправка и закрытие", () => {
 
 	it("submit отдаёт запись одним объектом и очищает форму", async () => {
 		const { wrapper } = await mountDialog("Jss")
-		await wrapper.setData(filledForm)
+		await fillForm(wrapper)
 
 		wrapper.vm.submit()
 
 		expect(wrapper.emitted("submit")[0][0]).toEqual({
 			date: "2026-10-14",
+			areaId: 5,
 			where: "Печь №1",
 			model: "Модель один",
 			article: "ART-1",
@@ -212,13 +223,44 @@ describe("DialogAddJournalNP: отправка и закрытие", () => {
 
 	it("при закрытии диалога форма и подставленная модель сбрасываются", async () => {
 		const { wrapper } = await mountDialog("Bor")
-		await wrapper.setData({ ...filledForm })
+		await fillForm(wrapper)
 
 		await wrapper.setProps({ isShowDialogAddJournal: false })
 
 		expect(wrapper.vm.localArticle).toBe(null)
 		expect(wrapper.vm.localModel).toBe(null)
 		expect(resetManualEntryDraft).toHaveBeenCalled()
+	})
+})
+
+describe("DialogAddJournalNP: категории брака выбранного участка", () => {
+	it("при выборе участка в «Откуда» загружает его категории и сбрасывает выбранную категорию", async () => {
+		const { wrapper } = await mountDialog("Jss")
+		await wrapper.setData({ localSelectedItem: { id: 12, title: "Царапина" } })
+
+		await wrapper.setData({ localAreaId: 6 })
+
+		expect(fetchAreaDefectCategories).toHaveBeenCalledTimes(1)
+		expect(fetchAreaDefectCategories.mock.calls[0][1]).toBe(6)
+		expect(wrapper.vm.localSelectedItem).toBe(null)
+	})
+
+	it("очистка участка категории не запрашивает", async () => {
+		const { wrapper } = await mountDialog("Jss")
+		await wrapper.setData({ localAreaId: 5 })
+		fetchAreaDefectCategories.mockClear()
+
+		await wrapper.setData({ localAreaId: null })
+
+		expect(fetchAreaDefectCategories).not.toHaveBeenCalled()
+	})
+
+	it("название участка для записи берётся из списка по выбранному id", async () => {
+		const { wrapper } = await mountDialog("Jss")
+
+		await wrapper.setData({ localAreaId: 6 })
+
+		expect(wrapper.vm.selectedAreaTitle).toBe("Печь №2")
 	})
 })
 

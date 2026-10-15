@@ -31,8 +31,8 @@
 							dense
 							:items="layoutAreas"
 							item-text="area_title"
-							item-value="area_title"
-							v-model="localWhere"
+							item-value="id"
+							v-model="localAreaId"
 						></v-autocomplete>
 					</v-col>
 				</v-row>
@@ -152,7 +152,7 @@ export default {
 			accentBackgroundColor,
 			localDate: null,
 			localRevisionQuantity: null,
-			localWhere: null,
+			localAreaId: null,
 			localModel: null,
 			localArticle: null,
 			localSearchInput: null,
@@ -174,12 +174,23 @@ export default {
 		localSearchInput(query) {
 			this.searchArticles(query)
 		},
+		// категории брака зависят от участка, поэтому при смене «Откуда» список и выбор обновляются
+		localAreaId(areaId) {
+			this.localSelectedItem = null
+			if (areaId) {
+				this.fetchAreaDefectCategories(areaId)
+			}
+		},
 	},
 	methods: {
-		...mapActions('revisionNp', ['searchArticles', 'resetManualEntryDraft']),
+		...mapActions('revisionNp', [
+			'searchArticles',
+			'fetchAreaDefectCategories',
+			'resetManualEntryDraft',
+		]),
 		resetForm() {
 			this.localDate = null
-			this.localWhere = null
+			this.localAreaId = null
 			this.localModel = null
 			this.localArticle = null
 			this.localSearchInput = null
@@ -193,7 +204,8 @@ export default {
 
 			this.$emit('submit', {
 				date: this.localDate,
-				where: this.localWhere,
+				areaId: this.localAreaId,
+				where: this.selectedAreaTitle,
 				model: this.localModel,
 				article: this.localArticle,
 				quantity: this.localRevisionQuantity,
@@ -229,6 +241,9 @@ export default {
 				this.$emit('update:isShowDialogAddJournal', isVisible)
 			},
 		},
+		selectedAreaTitle() {
+			return this.layoutAreas.find(area => area.id === this.localAreaId)?.area_title
+		},
 		isBorLocation() {
 			return BASE_LOCATION === 'Bor'
 		},
@@ -250,7 +265,7 @@ export default {
 			const quantity = Number(this.localRevisionQuantity)
 			return Boolean(
 				this.localDate &&
-					this.localWhere &&
+					this.localAreaId &&
 					this.localWorker &&
 					this.localModel &&
 					this.localArticle &&

@@ -473,6 +473,66 @@ describe("revisionNp store", () => {
 			expect(store.state.revisionNp.workers).toEqual([{ id: 1, fullName: "Старый" }])
 		})
 
+		describe("категории брака участка", () => {
+			it("без аргумента грузит категории участка открытой страницы", async () => {
+				store.commit("revisionNp/SET_CURRENT_AREA_ID", "42")
+				revisionNpApi.getAreaDefectCategories.mockResolvedValue({ defects: [{ id: 1 }] })
+
+				await store.dispatch("revisionNp/fetchAreaDefectCategories")
+
+				expect(revisionNpApi.getAreaDefectCategories).toHaveBeenCalledWith("42")
+				expect(store.state.revisionNp.areaDefectCategories).toEqual([{ id: 1 }])
+			})
+
+			it("с аргументом грузит категории выбранного участка", async () => {
+				store.commit("revisionNp/SET_CURRENT_AREA_ID", "42")
+				revisionNpApi.getAreaDefectCategories.mockResolvedValue({ defects: [{ id: 2 }] })
+
+				await store.dispatch("revisionNp/fetchAreaDefectCategories", 6)
+
+				expect(revisionNpApi.getAreaDefectCategories).toHaveBeenCalledWith(6)
+				expect(store.state.revisionNp.areaDefectCategories).toEqual([{ id: 2 }])
+			})
+
+			it("устаревший ответ по ранее выбранному участку отбрасывается", async () => {
+				let resolveSlow
+				revisionNpApi.getAreaDefectCategories
+					.mockReturnValueOnce(new Promise(resolve => (resolveSlow = resolve)))
+					.mockResolvedValueOnce({ defects: [{ id: "новый" }] })
+
+				const slow = store.dispatch("revisionNp/fetchAreaDefectCategories", 5)
+				await store.dispatch("revisionNp/fetchAreaDefectCategories", 6)
+				resolveSlow({ defects: [{ id: "старый" }] })
+				await slow
+
+				expect(store.state.revisionNp.areaDefectCategories).toEqual([{ id: "новый" }])
+			})
+
+			it("resetManualEntryDraft возвращает категории участка страницы, если выбирали другой", async () => {
+				store.commit("revisionNp/SET_CURRENT_AREA_ID", "42")
+				revisionNpApi.getAreaDefectCategories.mockResolvedValue({ defects: [] })
+				await store.dispatch("revisionNp/fetchAreaDefectCategories", 6)
+				revisionNpApi.getAreaDefectCategories.mockClear()
+
+				await store.dispatch("revisionNp/resetManualEntryDraft")
+				await flushPromises()
+
+				expect(revisionNpApi.getAreaDefectCategories).toHaveBeenCalledWith("42")
+			})
+
+			it("resetManualEntryDraft не перезапрашивает, если категории уже участка страницы (id строкой и числом)", async () => {
+				store.commit("revisionNp/SET_CURRENT_AREA_ID", "42")
+				revisionNpApi.getAreaDefectCategories.mockResolvedValue({ defects: [] })
+				await store.dispatch("revisionNp/fetchAreaDefectCategories", 42)
+				revisionNpApi.getAreaDefectCategories.mockClear()
+
+				await store.dispatch("revisionNp/resetManualEntryDraft")
+				await flushPromises()
+
+				expect(revisionNpApi.getAreaDefectCategories).not.toHaveBeenCalled()
+			})
+		})
+
 		describe("addManualEntry", () => {
 			const entry = {
 				date: "2026-10-14",
@@ -515,6 +575,14 @@ describe("revisionNp store", () => {
 					masterName: "Иванов Иван",
 				})
 				expect(revisionNpApi.getJournalPage).toHaveBeenCalled()
+			})
+
+			it("запись сохраняется на участок, выбранный в диалоге", async () => {
+				await store.dispatch("revisionNp/addManualEntry", { ...entry, areaId: 6 })
+
+				expect(revisionNpApi.addManualEntry).toHaveBeenCalledWith(
+					expect.objectContaining({ areaId: 6, where: "Печь №1" })
+				)
 			})
 
 			it("если мастер не найден в списке, имя уходит как null", async () => {
