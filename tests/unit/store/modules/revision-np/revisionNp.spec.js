@@ -163,7 +163,7 @@ describe("revisionNp store", () => {
 			expect(store.getters["revisionNp/revisionStatus"]).toBe("ПЕРЕСМОТРЕНО")
 		})
 
-		it("пустой ответ поднимает флаг, и он не снимается после непустого ответа", async () => {
+		it("флаг пустого списка отражает последний ответ и снимается, когда данные появились", async () => {
 			revisionNpApi.getJournalPage.mockResolvedValueOnce({ dataModel: [], count_page: 0 })
 			await store.dispatch("revisionNp/fetchJournal")
 			expect(store.state.revisionNp.isEmptyResultShown).toBe(true)
@@ -171,15 +171,38 @@ describe("revisionNp store", () => {
 			await store.dispatch("revisionNp/fetchJournal")
 
 			expect(store.state.revisionNp.journalDays).toEqual(filledJournal.dataModel)
-			expect(store.state.revisionNp.isEmptyResultShown).toBe(true)
+			expect(store.state.revisionNp.isEmptyResultShown).toBe(false)
 		})
 
-		it("при ошибке запроса индикатор загрузки остаётся включённым", async () => {
+		it("при ошибке запроса индикатор гаснет, признак ошибки поднимается, данные не трогаются", async () => {
+			await store.dispatch("revisionNp/fetchJournal")
 			revisionNpApi.getJournalPage.mockRejectedValue(new Error("network"))
 
 			await store.dispatch("revisionNp/fetchJournal")
 
-			expect(store.state.revisionNp.isJournalLoading).toBe(true)
+			expect(store.state.revisionNp.isJournalLoading).toBe(false)
+			expect(store.state.revisionNp.isJournalLoadFailed).toBe(true)
+			expect(store.state.revisionNp.journalDays).toEqual(filledJournal.dataModel)
+		})
+
+		it("следующий успешный запрос снимает признак ошибки", async () => {
+			revisionNpApi.getJournalPage.mockRejectedValueOnce(new Error("network"))
+			await store.dispatch("revisionNp/fetchJournal")
+			expect(store.state.revisionNp.isJournalLoadFailed).toBe(true)
+
+			await store.dispatch("revisionNp/fetchJournal")
+
+			expect(store.state.revisionNp.isJournalLoadFailed).toBe(false)
+		})
+
+		it("ответ без списка дней считается ошибкой и не затирает данные", async () => {
+			await store.dispatch("revisionNp/fetchJournal")
+			revisionNpApi.getJournalPage.mockResolvedValue({ count_page: 1 })
+
+			await store.dispatch("revisionNp/fetchJournal")
+
+			expect(store.state.revisionNp.isJournalLoadFailed).toBe(true)
+			expect(store.state.revisionNp.journalDays).toEqual(filledJournal.dataModel)
 		})
 
 		it("changePage запоминает страницу и перезапрашивает журнал", async () => {
@@ -191,7 +214,7 @@ describe("revisionNp store", () => {
 			)
 		})
 
-		it("RESET_FILTERS сбрасывает участок и дату «ОТ», но не дату «ДО»", () => {
+		it("RESET_FILTERS сбрасывает участок и обе даты", () => {
 			store.commit("revisionNp/SET_FILTER_AREA_ID", "5")
 			store.commit("revisionNp/SET_FILTER_DATE_START", "2026-10-01")
 			store.commit("revisionNp/SET_FILTER_DATE_END", "2026-10-31")
@@ -201,7 +224,7 @@ describe("revisionNp store", () => {
 			expect(store.state.revisionNp.filters).toMatchObject({
 				areaId: "",
 				dateStart: null,
-				dateEnd: "2026-10-31",
+				dateEnd: null,
 			})
 		})
 
@@ -210,6 +233,16 @@ describe("revisionNp store", () => {
 			store.commit("revisionNp/SET_FILTER_DATE_END", "2026-10-10")
 
 			expect(store.getters["revisionNp/isDateRangeInvalid"]).toBe(true)
+		})
+
+		it("isDateRangeInvalid ложно, пока задана одна дата или диапазон верный", () => {
+			expect(store.getters["revisionNp/isDateRangeInvalid"]).toBe(false)
+
+			store.commit("revisionNp/SET_FILTER_DATE_START", "2026-10-20")
+			expect(store.getters["revisionNp/isDateRangeInvalid"]).toBe(false)
+
+			store.commit("revisionNp/SET_FILTER_DATE_END", "2026-10-25")
+			expect(store.getters["revisionNp/isDateRangeInvalid"]).toBe(false)
 		})
 
 		it("заголовок страницы: участок из фильтра, иначе производство, иначе участок", () => {

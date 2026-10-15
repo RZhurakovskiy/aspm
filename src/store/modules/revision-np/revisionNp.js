@@ -30,6 +30,7 @@ const createDefaultState = () => ({
   journalDays: [],
   pagesCount: null,
   isJournalLoading: false,
+  isJournalLoadFailed: false,
   isEmptyResultShown: false,
   filters: {
     page: 1,
@@ -65,7 +66,10 @@ const getters = {
       ? REVISION_STATUS_REVIEWED
       : REVISION_STATUS_NOT_REVIEWED,
 
-  isDateRangeInvalid: (state) => state.filters.dateStart > state.filters.dateEnd,
+  // Диапазон неверен, только если заданы обе даты и «ОТ» позже «ДО».
+  isDateRangeInvalid: (state) =>
+    Boolean(state.filters.dateStart && state.filters.dateEnd) &&
+    state.filters.dateStart > state.filters.dateEnd,
 
   filterAreaTitle: (state) => {
     if (!state.filters.areaId) return "";
@@ -114,9 +118,11 @@ const mutations = {
   SET_JOURNAL_LOADING(state, isLoading) {
     state.isJournalLoading = isLoading;
   },
-  // Флаг только поднимается: после первого пустого ответа остаётся до ухода с экрана.
-  MARK_EMPTY_RESULT_SHOWN(state) {
-    state.isEmptyResultShown = true;
+  SET_JOURNAL_LOAD_FAILED(state, isFailed) {
+    state.isJournalLoadFailed = isFailed;
+  },
+  SET_EMPTY_RESULT_SHOWN(state, isEmpty) {
+    state.isEmptyResultShown = isEmpty;
   },
 
   SET_FILTER_PAGE(state, page) {
@@ -134,10 +140,10 @@ const mutations = {
   SET_REVIEWED_SHOWN(state, isReviewedShown) {
     state.filters.isReviewedShown = isReviewedShown;
   },
-  // Сбрасывает участок и дату «ОТ». Дата «ДО» не сбрасывается - как и раньше.
   RESET_FILTERS(state) {
     state.filters.areaId = "";
     state.filters.dateStart = null;
+    state.filters.dateEnd = null;
   },
 
   SET_HISTORY(state, { revisionNpId, history }) {
@@ -249,6 +255,7 @@ const actions = {
 
   async fetchJournal({ state, getters, commit }) {
     commit("SET_JOURNAL_LOADING", true);
+    commit("SET_JOURNAL_LOAD_FAILED", false);
     try {
       const { filters } = state;
       const journal = await revisionNpApi.getJournalPage({
@@ -260,15 +267,15 @@ const actions = {
         dateStart: filters.dateStart,
         dateEnd: filters.dateEnd,
       });
-      commit("SET_JOURNAL_DAYS", journal.dataModel);
-      if (journal.dataModel.length === 0) {
-        commit("MARK_EMPTY_RESULT_SHOWN");
-      }
+      const days = journal.dataModel;
+      commit("SET_EMPTY_RESULT_SHOWN", days.length === 0);
+      commit("SET_JOURNAL_DAYS", days);
       commit("SET_PAGES_COUNT", journal.count_page);
-      commit("SET_JOURNAL_LOADING", false);
     } catch (error) {
-      // Индикатор загрузки при ошибке остаётся включённым - поведение сохранено.
       console.log(error);
+      commit("SET_JOURNAL_LOAD_FAILED", true);
+    } finally {
+      commit("SET_JOURNAL_LOADING", false);
     }
   },
 

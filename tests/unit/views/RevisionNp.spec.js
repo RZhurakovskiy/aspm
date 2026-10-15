@@ -115,7 +115,32 @@ describe("RevisionNp: экран журнала", () => {
 			expect(revisionNpApi.getJournalPage).toHaveBeenCalledTimes(2)
 		})
 
-		it("смена даты «ДО» журнал не перезапрашивает, а при неверном диапазоне предупреждает", async () => {
+		it("смена даты «ДО» перезапрашивает журнал", async () => {
+			const { wrapper, store } = await mountScreen()
+			wrapper.vm.dateStart = "2026-10-01"
+			await flushPromises()
+			revisionNpApi.getJournalPage.mockClear()
+
+			wrapper.vm.dateEnd = "2026-10-31"
+			await flushPromises()
+
+			expect(revisionNpApi.getJournalPage).toHaveBeenCalledTimes(1)
+			expect(store.state.revisionNp.filters.dateEnd).toBe("2026-10-31")
+			expect(wrapper.vm.showSnackbar).toBe(false)
+		})
+
+		it("выбор диапазона целиком даёт один запрос, а не два", async () => {
+			const { wrapper } = await mountScreen()
+			revisionNpApi.getJournalPage.mockClear()
+
+			wrapper.vm.dateStart = "2026-10-01"
+			wrapper.vm.dateEnd = "2026-10-31"
+			await flushPromises()
+
+			expect(revisionNpApi.getJournalPage).toHaveBeenCalledTimes(1)
+		})
+
+		it("неверный диапазон дат предупреждает и журнал не запрашивает", async () => {
 			const { wrapper } = await mountScreen()
 			wrapper.vm.dateStart = "2026-10-20"
 			await flushPromises()
@@ -128,6 +153,27 @@ describe("RevisionNp: экран журнала", () => {
 			expect(wrapper.vm.showSnackbar).toBe(true)
 			expect(wrapper.vm.backgroundSnackbarMessage).toBe("orange")
 			expect(wrapper.vm.textSnackbarMessage).toContain("скорректируйте выбор диапазона дат")
+		})
+
+		it("выбор только даты «ОТ» ничего не предупреждает", async () => {
+			const { wrapper } = await mountScreen()
+
+			wrapper.vm.dateStart = "2026-10-20"
+			await flushPromises()
+
+			expect(wrapper.vm.showSnackbar).toBe(false)
+		})
+
+		it("ошибка загрузки журнала показывает сообщение, индикатор не висит", async () => {
+			const { wrapper, store } = await mountScreen()
+			revisionNpApi.getJournalPage.mockRejectedValue(new Error("network"))
+
+			wrapper.vm.filterAreaId = "5"
+			await flushPromises()
+
+			expect(store.state.revisionNp.isJournalLoading).toBe(false)
+			expect(wrapper.vm.backgroundSnackbarMessage).toBe("error")
+			expect(wrapper.vm.textSnackbarMessage).toBe("Не удалось загрузить журнал НП")
 		})
 
 		it("переключатель «пересмотренные» запрашивает журнал с нужным статусом", async () => {
@@ -152,7 +198,7 @@ describe("RevisionNp: экран журнала", () => {
 			expect(wrapper.vm.textSnackbarMessage).toBe("Список данных для фильтрации пуст")
 		})
 
-		it("скрытие панели фильтров сбрасывает участок и дату «ОТ»", async () => {
+		it("скрытие панели фильтров сбрасывает участок и обе даты", async () => {
 			const { wrapper, store } = await mountScreen()
 			wrapper.vm.toggleFilters()
 			wrapper.vm.filterAreaId = "5"
@@ -162,6 +208,7 @@ describe("RevisionNp: экран журнала", () => {
 			expect(wrapper.vm.isShowFilter).toBe(false)
 			expect(store.state.revisionNp.filters.areaId).toBe("")
 			expect(store.state.revisionNp.filters.dateStart).toBe(null)
+			expect(store.state.revisionNp.filters.dateEnd).toBe(null)
 		})
 	})
 

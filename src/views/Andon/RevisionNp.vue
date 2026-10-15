@@ -141,6 +141,7 @@ export default {
       "journalDays",
       "pagesCount",
       "isJournalLoading",
+      "isJournalLoadFailed",
       "isEmptyResultShown",
       "layoutAreas",
       "filters",
@@ -179,17 +180,22 @@ export default {
         this.setFilterDateEnd(dateEnd);
       },
     },
+    dateRange() {
+      return [this.dateStart, this.dateEnd].join("|");
+    },
   },
   watch: {
-    dateStart() {
-      this.fetchJournal();
-    },
-    // Смена даты «ДО» только проверяет диапазон и журнал сама не перезапрашивает - как и раньше.
-    dateEnd() {
-      this.warnAboutInvalidDateRange();
+    // Обе даты меняются вместе при выборе диапазона, поэтому следим за ними одним наблюдателем.
+    dateRange() {
+      this.applyDateRange();
     },
     filterAreaId() {
       this.fetchJournal();
+    },
+    isJournalLoadFailed(isFailed) {
+      if (isFailed) {
+        this.showSnackbarMessage("error", "Не удалось загрузить журнал НП");
+      }
     },
   },
   created() {
@@ -224,8 +230,7 @@ export default {
     },
 
     applyReviewedFilter(isReviewedShown) {
-      const hadEmptyResult =
-        this.journalDays.length === 0 && this.isEmptyResultShown;
+      const hadEmptyResult = this.isEmptyResultShown;
 
       this.setReviewedShown(isReviewedShown);
       this.fetchJournal();
@@ -238,13 +243,15 @@ export default {
       }
     },
 
-    warnAboutInvalidDateRange() {
+    applyDateRange() {
       if (this.isDateRangeInvalid) {
         this.showSnackbarMessage(
           "orange",
           "Выбранная дата 'ДО' больше выбранной даты 'ОТ', скорректируйте выбор диапазона дат",
         );
+        return;
       }
+      this.fetchJournal();
     },
 
     async openManualEntryDialog() {
