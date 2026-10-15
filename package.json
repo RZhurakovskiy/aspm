@@ -1,6 +1,6 @@
 {
 	"name": "vue-auth",
-	"version": "1.24.15",
+	"version": "1.24.16",
 	"private": true,
 	"packageManager": "pnpm@10.34.1",
 	"scripts": {
@@ -13,6 +13,9 @@
 		"test:unit:coverage": "jest --coverage",
 		"e2e": "playwright test -c e2e/playwright.config.js --project=jss",
 		"e2e:bor": "playwright test -c e2e/playwright.config.js --project=bor",
+		"e2e:ui": "playwright test -c e2e/playwright.config.js --project=jss --ui",
+		"e2e:ui:bor": "playwright test -c e2e/playwright.config.js --project=bor --ui",
+		"e2e:headed": "playwright test -c e2e/playwright.config.js --project=jss --headed",
 		"e2e:report": "playwright show-report playwright-report"
 	},
 	"dependencies": {
