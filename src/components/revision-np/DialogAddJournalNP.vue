@@ -51,17 +51,6 @@
 				</v-row>
 				<v-row dense>
 					<v-col>
-						<span>Модель:</span>
-						<v-text-field
-							v-model="localModel"
-							disabled
-							solo
-							dense
-						></v-text-field>
-					</v-col>
-				</v-row>
-				<v-row dense>
-					<v-col>
 						<span>Артикль:</span>
 						<v-autocomplete
 							:no-data-text="articleNoDataText"
@@ -76,6 +65,17 @@
 							dense
 							@change="onArticleChange"
 						></v-autocomplete>
+					</v-col>
+				</v-row>
+				<v-row dense>
+					<v-col>
+						<span>Модель:</span>
+						<v-text-field
+							v-model="localModel"
+							disabled
+							solo
+							dense
+						></v-text-field>
 					</v-col>
 				</v-row>
 				<v-row dense>

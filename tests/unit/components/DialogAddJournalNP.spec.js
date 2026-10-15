@@ -116,3 +116,15 @@ describe("DialogAddJournalNP: артикль на Бору", () => {
 		expect(wrapper.vm.localModel).toBe("Из поиска")
 	})
 })
+
+describe("DialogAddJournalNP: порядок полей", () => {
+	it.each(["Bor", "Jss"])(
+		"на %s «Артикль» стоит выше «Модели», которая подставляется автоматически",
+		async (location) => {
+			const wrapper = await mountDialog(location)
+			const text = wrapper.text()
+			expect(text.indexOf("Артикль:")).toBeGreaterThan(-1)
+			expect(text.indexOf("Модель:")).toBeGreaterThan(text.indexOf("Артикль:"))
+		}
+	)
+})
