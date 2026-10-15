@@ -1,6 +1,6 @@
 import Vue from "vue";
 import { BASE_LOCATION } from "@/config/appEnv";
-import { revisionNpApi } from "@/store/services/api";
+import { defectsAdministrationApi, revisionNpApi } from "@/store/services/api";
 import {
   createEmptyRevisionItem,
   extractAreasFromLayouts,
@@ -15,6 +15,8 @@ export const MIN_ARTICLE_SEARCH_LENGTH = 7;
 const REVISION_STATUS_REVIEWED = "ПЕРЕСМОТРЕНО";
 const REVISION_STATUS_NOT_REVIEWED = "НЕ ПЕРЕСМОТРЕНО";
 const FETCH_ARTICLES_ACTION = "getModelByArticle/fetchModelByArticle";
+
+const isBorLocation = () => BASE_LOCATION === "Bor";
 
 const createDefaultState = () => ({
   // контекст экрана: какой участок открыт и к какому лейауту он относится
@@ -185,17 +187,17 @@ const actions = {
 
   async initJournal({ commit, dispatch }, currentAreaId) {
     commit("SET_CURRENT_AREA_ID", currentAreaId);
-    await dispatch("loadAreaContext");
-    await dispatch("loadLayoutAreas");
+    await dispatch("fetchAreaContext");
+    await dispatch("fetchLayoutAreas");
     await dispatch("fetchJournal");
-    dispatch("loadAreaDefectCategories");
+    dispatch("fetchAreaDefectCategories");
   },
 
   resetJournal({ commit }) {
     commit("RESET_STATE");
   },
 
-  async loadAreaContext({ state, commit }) {
+  async fetchAreaContext({ state, commit }) {
     try {
       const areaContext = await revisionNpApi.getAreaContext(
         state.currentAreaId,
@@ -210,10 +212,10 @@ const actions = {
     }
   },
 
-  async loadLayoutAreas({ state, commit, dispatch }) {
+  async fetchLayoutAreas({ state, commit, dispatch }) {
     try {
       if (!state.layoutId) {
-        await dispatch("loadAreaContext");
+        await dispatch("fetchAreaContext");
       }
       if (!state.layoutId) return;
 
@@ -232,7 +234,7 @@ const actions = {
     }
   },
 
-  async loadAreaDefectCategories({ state, commit }) {
+  async fetchAreaDefectCategories({ state, commit }) {
     try {
       const { defects } = await revisionNpApi.getAreaDefectCategories(
         state.currentAreaId,
@@ -298,11 +300,11 @@ const actions = {
 
   // ───── Диалог пересмотра ─────
 
-  openRevisionDialog({ commit, dispatch }, { journalEntry, date }) {
-    dispatch("loadWorkers");
-    commit("SET_REVISION_ITEM", toRevisionItem(journalEntry, date));
+  openRevisionDialog({ commit, dispatch }, { model, shift, defect, date }) {
+    dispatch("fetchWorkers");
+    commit("SET_REVISION_ITEM", toRevisionItem({ model, shift, defect, date }));
     commit("SET_REVISION_DIALOG_OPEN", true);
-    dispatch("loadDefectCatalogs");
+    dispatch("fetchDefectCatalogs");
   },
 
   closeRevisionDialog({ commit }) {
@@ -346,20 +348,20 @@ const actions = {
     }
   },
 
-  async loadDefectCatalogs({ commit, dispatch }) {
+  async fetchDefectCatalogs({ commit, dispatch }) {
     try {
-      const firstLevel = await revisionNpApi.getDefectsFirstLevel();
+      const firstLevel = await defectsAdministrationApi.fetchOneLevelDefects();
       commit(
         "SET_DEFECTS_FIRST_LEVEL",
         Array.isArray(firstLevel) ? firstLevel : [],
       );
-      await dispatch("loadDefectsSecondLevel");
+      await dispatch("fetchDefectsSecondLevel");
     } catch (error) {
       commit("SET_DEFECTS_FIRST_LEVEL", []);
     }
   },
 
-  async loadDefectsSecondLevel({ commit }) {
+  async fetchDefectsSecondLevel({ commit }) {
     try {
       const secondLevel = await revisionNpApi.getDefectsSecondLevel();
       commit(
@@ -375,7 +377,7 @@ const actions = {
 
   // ───── Ручное добавление в журнал ─────
 
-  async loadWorkers({ commit }) {
+  async fetchWorkers({ commit }) {
     try {
       const workers = await revisionNpApi.getWorkers();
       commit("SET_WORKERS", withWorkerFullName(workers));
@@ -388,8 +390,8 @@ const actions = {
    * Вне Бора: весь справочник артикулов один раз. На Бору ничего не делает.
    * При ошибке очищает список и пробрасывает ошибку, чтобы экран показал сообщение.
    */
-  async loadArticlesCatalog({ state, commit, dispatch }) {
-    if (BASE_LOCATION === "Bor") return;
+  async fetchArticlesCatalog({ state, commit, dispatch }) {
+    if (isBorLocation()) return;
     if (state.isArticlesLoading || state.articles.length) return;
 
     commit("SET_ARTICLES_LOADING", true);
@@ -409,7 +411,7 @@ const actions = {
    * у первого найденного. Вне Бора и при коротком вводе ничего не делает.
    */
   async searchArticles({ commit, dispatch }, query) {
-    if (BASE_LOCATION !== "Bor") return;
+    if (!isBorLocation()) return;
     if (query == null || query.length < MIN_ARTICLE_SEARCH_LENGTH) return;
 
     try {
@@ -456,18 +458,13 @@ const actions = {
   // ───── Данные для других экранов ─────
 
   /** Сумма годного для кнопки «Групповое пересмотр НП» в списке участков. */
-  async fetchOkSum(context, { layoutId, areaId = "", startDate = "", endDate = "" }) {
-    const sums = await revisionNpApi.getOkSum({
-      layoutId,
-      areaId,
-      startDate,
-      endDate,
-    });
+  async fetchOkSum(_context, params) {
+    const sums = await revisionNpApi.getOkSum(params);
     return Number(sums?.ok_sum || 0);
   },
 
   /** Дефекты НП смены для отчёта мастера. */
-  async fetchShiftNpDefects(context, shiftId) {
+  async fetchShiftNpDefects(_context, shiftId) {
     if (!shiftId) return [];
     const shiftDefects = await revisionNpApi.getShiftNpDefects(shiftId);
     return Array.isArray(shiftDefects?.data) ? shiftDefects.data : [];

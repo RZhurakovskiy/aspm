@@ -132,20 +132,24 @@
 import { mapActions, mapState } from 'vuex'
 import CalendarLine from '@/components/CalendarLine.vue'
 import { BASE_LOCATION } from '@/config/appEnv'
+import {
+	accentBackground,
+	accentBackgroundColor,
+	buttonCanselBackground,
+} from '@/constans/colors.js'
 
 export default {
 	props: {
 		isShowDialogAddJournal: Boolean,
-		accentBackground: String,
-		buttonCanselBackground: String,
-		accentBackgroundColor: String,
 	},
 	components: {
 		CalendarLine,
 	},
 	data() {
 		return {
-			isLocalDialogVisible: this.isShowDialogAddJournal,
+			accentBackground,
+			buttonCanselBackground,
+			accentBackgroundColor,
 			localDate: null,
 			localRevisionQuantity: null,
 			localWhere: null,
@@ -159,13 +163,9 @@ export default {
 
 	watch: {
 		isShowDialogAddJournal(isVisible) {
-			this.isLocalDialogVisible = isVisible
-		},
-		isLocalDialogVisible(isVisible) {
 			if (!isVisible) {
 				this.resetForm()
 			}
-			this.$emit('update:isShowDialogAddJournal', isVisible)
 		},
 		// на Бору модель приходит из результатов поиска по SAP номеру
 		manualEntryModelName(modelName) {
@@ -221,6 +221,14 @@ export default {
 			'isArticlesLoading',
 			'manualEntryModelName',
 		]),
+		isLocalDialogVisible: {
+			get() {
+				return this.isShowDialogAddJournal
+			},
+			set(isVisible) {
+				this.$emit('update:isShowDialogAddJournal', isVisible)
+			},
+		},
 		isBorLocation() {
 			return BASE_LOCATION === 'Bor'
 		},

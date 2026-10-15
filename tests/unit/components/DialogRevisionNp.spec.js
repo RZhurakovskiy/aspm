@@ -148,7 +148,7 @@ describe("DialogRevisionNp: отправка", () => {
 			nokItems,
 		})
 
-		wrapper.vm.submitReview()
+		wrapper.vm.saveRevision()
 
 		expect(submitRevision.mock.calls[0][1]).toEqual({
 			reviewedQuantity: 6,
@@ -162,14 +162,14 @@ describe("DialogRevisionNp: отправка", () => {
 		expect(wrapper.vm.localComment).toBe(null)
 		expect(wrapper.vm.isSaveButtonDisabled).toBe(true)
 
-		wrapper.vm.submitReview()
+		wrapper.vm.saveRevision()
 		expect(submitRevision).toHaveBeenCalledTimes(1)
 	})
 
 	it("ничего не отправляет, пока форма невалидна", () => {
 		const { wrapper } = mountDialog()
 
-		wrapper.vm.submitReview()
+		wrapper.vm.saveRevision()
 
 		expect(submitRevision).not.toHaveBeenCalled()
 	})

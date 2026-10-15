@@ -90,28 +90,28 @@ describe("revisionNpHelpers", () => {
 			expect(createEmptyRevisionItem().model).toBe("")
 		})
 
-		it("toRevisionItem переносит поля записи журнала", () => {
-			const item = toRevisionItem(
-				{
+		it("toRevisionItem собирает запись из модели, смены и дефекта", () => {
+			const item = toRevisionItem({
+				model: {
 					id: 3,
-					defects_id: 21,
 					flag_manual: true,
 					manual_id_defects_nrft: 91,
 					where: "Печь №1",
-					shift: "2",
 					id_shift: 55,
-					master: "Иванов",
-					operator: "Петров",
 					model: "Модель",
 					article: "ART-1",
+					series_development_color: "#ff0000",
+				},
+				shift: { shift: 2, title_master: "Иванов", operator: "Петров" },
+				defect: {
+					id: 21,
+					quant: "12",
 					defect: "Царапина",
 					defect_1lvl: "Механика",
 					defect_2lvl: "Поверхность",
-					series_development_color: "#ff0000",
-					total_quantity: 12,
 				},
-				"2026-10-14"
-			)
+				date: "2026-10-14",
+			})
 
 			expect(item).toEqual({
 				date: "2026-10-14",
@@ -134,21 +134,29 @@ describe("revisionNpHelpers", () => {
 			})
 		})
 
-		it("toRevisionItem подставляет значения по умолчанию", () => {
-			const item = toRevisionItem({ remainderQnt: "7" }, "2026-10-14")
+		it("toRevisionItem подставляет значения по умолчанию, если дефекта и данных смены нет", () => {
+			const item = toRevisionItem({ model: {}, shift: { shift: 1 }, date: "2026-10-14" })
 
 			expect(item).toMatchObject({
+				shift: "1",
 				shiftId: null,
+				defectId: null,
 				master: "",
 				operator: "",
 				defectTitle: "",
 				seriesColor: "#6f757c",
-				quantity: 7,
+				quantity: 0,
 			})
 		})
 
-		it("количество берётся из total_quantity, даже если оно равно 0", () => {
-			expect(toRevisionItem({ total_quantity: 0, remainderQnt: 5 }, "d").quantity).toBe(0)
+		it("оператор берётся из id_operator_jss, если оператора по имени нет", () => {
+			const item = toRevisionItem({
+				model: {},
+				shift: { shift: 1, id_operator_jss: 501 },
+				date: "d",
+			})
+
+			expect(item.operator).toBe(501)
 		})
 	})
 })

@@ -134,7 +134,7 @@ describe("RevisionNp: экран журнала", () => {
 			const { wrapper } = await mountScreen()
 			revisionNpApi.getJournalPage.mockClear()
 
-			wrapper.vm.filterCheckerTable(true)
+			wrapper.vm.applyReviewedFilter(true)
 			await flushPromises()
 
 			expect(revisionNpApi.getJournalPage).toHaveBeenCalledWith(
@@ -146,7 +146,7 @@ describe("RevisionNp: экран журнала", () => {
 			revisionNpApi.getJournalPage.mockResolvedValue({ dataModel: [], count_page: 0 })
 			const { wrapper } = await mountScreen()
 
-			wrapper.vm.filterCheckerTable(true)
+			wrapper.vm.applyReviewedFilter(true)
 
 			expect(wrapper.vm.backgroundSnackbarMessage).toBe("orange")
 			expect(wrapper.vm.textSnackbarMessage).toBe("Список данных для фильтрации пуст")

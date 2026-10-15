@@ -203,12 +203,6 @@ class RevisionNpService {
     return response.data;
   }
 
-  /** Дефекты первого уровня. */
-  async getDefectsFirstLevel() {
-    const response = await this.http.post("/defects/defects_1lvl_get", {});
-    return response.data;
-  }
-
   /** Дефекты второго уровня всех родителей сразу. */
   async getDefectsSecondLevel() {
     const response = await this.http.post("/defects/defects_2lvl_get", {});

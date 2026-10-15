@@ -215,21 +215,7 @@ export default {
 	methods: {
 		...mapActions("revisionNp", ["fetchHistory", "openRevisionDialog"]),
 		openRevision(model, shift, defect, date) {
-			const operator = shift.operator || shift.id_operator_jss || ""
-			this.openRevisionDialog({
-				journalEntry: {
-					...model,
-					defects_id: defect?.id || null,
-					defect: defect?.defect || "",
-					defect_1lvl: defect?.defect_1lvl || "",
-					defect_2lvl: defect?.defect_2lvl || "",
-					shift: String(shift.shift ?? ""),
-					master: shift.title_master || "",
-					operator,
-					total_quantity: Number(defect?.quant || 0),
-				},
-				date,
-			})
+			this.openRevisionDialog({ model, shift, defect, date })
 		},
 		getHistory(revisionNpId) {
 			return this.historyByRevisionId[revisionNpId] || null

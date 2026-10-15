@@ -25,14 +25,16 @@ jest.mock("@/store/services/api", () => ({
 		saveManualRevision: jest.fn(),
 		addManualEntry: jest.fn(),
 		getWorkers: jest.fn(),
-		getDefectsFirstLevel: jest.fn(),
 		getDefectsSecondLevel: jest.fn(),
 		getOkSum: jest.fn(),
 		getShiftNpDefects: jest.fn(),
 	},
+	defectsAdministrationApi: {
+		fetchOneLevelDefects: jest.fn(),
+	},
 }))
 
-import { revisionNpApi } from "@/store/services/api"
+import { defectsAdministrationApi, revisionNpApi } from "@/store/services/api"
 import revisionNp from "@/store/modules/revision-np/revisionNp"
 
 Vue.use(Vuex)
@@ -132,7 +134,7 @@ describe("revisionNp store", () => {
 		it("при ошибке контекста сохраняет прежние значения и не падает", async () => {
 			revisionNpApi.getAreaContext.mockRejectedValue(new Error("network"))
 
-			await expect(store.dispatch("revisionNp/loadAreaContext")).resolves.toBeUndefined()
+			await expect(store.dispatch("revisionNp/fetchAreaContext")).resolves.toBeUndefined()
 
 			expect(store.state.revisionNp.layoutId).toBe(null)
 		})
@@ -276,20 +278,20 @@ describe("revisionNp store", () => {
 	})
 
 	describe("диалог пересмотра", () => {
-		const journalEntry = {
+		const model = {
 			id: 3,
-			defects_id: 21,
 			flag_manual: false,
 			manual_id_defects_nrft: 91,
-			shift: "2",
 			model: "Модель один",
 			article: "ART-1",
-			total_quantity: 10,
 		}
+		const shift = { shift: 2, title_master: "Иванов" }
+		const defect = { id: 21, quant: 10 }
+		const openArguments = { model, shift, defect, date: "2026-10-14" }
 
 		beforeEach(() => {
 			revisionNpApi.getWorkers.mockResolvedValue([])
-			revisionNpApi.getDefectsFirstLevel.mockResolvedValue([])
+			defectsAdministrationApi.fetchOneLevelDefects.mockResolvedValue([])
 			revisionNpApi.getDefectsSecondLevel.mockResolvedValue([])
 			revisionNpApi.getJournalPage.mockResolvedValue(filledJournal)
 			revisionNpApi.saveRevision.mockResolvedValue({ revision_np_id: 4 })
@@ -306,10 +308,7 @@ describe("revisionNp store", () => {
 		}
 
 		it("openRevisionDialog запоминает запись, открывает диалог и грузит справочники", async () => {
-			await store.dispatch("revisionNp/openRevisionDialog", {
-				journalEntry,
-				date: "2026-10-14",
-			})
+			await store.dispatch("revisionNp/openRevisionDialog", openArguments)
 			await flushPromises()
 
 			expect(store.state.revisionNp.isRevisionDialogOpen).toBe(true)
@@ -319,11 +318,11 @@ describe("revisionNp store", () => {
 				quantity: 10,
 			})
 			expect(revisionNpApi.getWorkers).toHaveBeenCalled()
-			expect(revisionNpApi.getDefectsFirstLevel).toHaveBeenCalled()
+			expect(defectsAdministrationApi.fetchOneLevelDefects).toHaveBeenCalled()
 		})
 
 		it("closeRevisionDialog закрывает диалог и очищает запись", async () => {
-			await store.dispatch("revisionNp/openRevisionDialog", { journalEntry, date: "d" })
+			await store.dispatch("revisionNp/openRevisionDialog", openArguments)
 
 			store.dispatch("revisionNp/closeRevisionDialog")
 
@@ -333,7 +332,7 @@ describe("revisionNp store", () => {
 		})
 
 		it("обычная запись сохраняется через saveRevision, затем обновляются история и журнал", async () => {
-			await store.dispatch("revisionNp/openRevisionDialog", { journalEntry, date: "d" })
+			await store.dispatch("revisionNp/openRevisionDialog", openArguments)
 
 			await store.dispatch("revisionNp/submitRevision", reviewPayload)
 			await flushPromises()
@@ -355,8 +354,8 @@ describe("revisionNp store", () => {
 
 		it("ручная запись сохраняется через saveManualRevision с id ручного дефекта", async () => {
 			await store.dispatch("revisionNp/openRevisionDialog", {
-				journalEntry: { ...journalEntry, flag_manual: true },
-				date: "d",
+				...openArguments,
+				model: { ...model, flag_manual: true },
 			})
 
 			await store.dispatch("revisionNp/submitRevision", reviewPayload)
@@ -374,7 +373,7 @@ describe("revisionNp store", () => {
 
 		it("если сохранение не удалось, диалог всё равно закрывается", async () => {
 			revisionNpApi.saveRevision.mockRejectedValue(new Error("network"))
-			await store.dispatch("revisionNp/openRevisionDialog", { journalEntry, date: "d" })
+			await store.dispatch("revisionNp/openRevisionDialog", openArguments)
 
 			await store.dispatch("revisionNp/submitRevision", reviewPayload)
 
@@ -383,14 +382,14 @@ describe("revisionNp store", () => {
 		})
 
 		it("справочники дефектов: группировка 2 уровня по родителю", async () => {
-			revisionNpApi.getDefectsFirstLevel.mockResolvedValue([{ id: 1, title: "Механика" }])
+			defectsAdministrationApi.fetchOneLevelDefects.mockResolvedValue([{ id: 1, title: "Механика" }])
 			revisionNpApi.getDefectsSecondLevel.mockResolvedValue([
 				{ id: 10, id_1lvl: 1 },
 				{ id: 11, defect_1lvl_id: 1 },
 				{ id: 12 },
 			])
 
-			await store.dispatch("revisionNp/loadDefectCatalogs")
+			await store.dispatch("revisionNp/fetchDefectCatalogs")
 
 			expect(store.state.revisionNp.defectsFirstLevel).toEqual([{ id: 1, title: "Механика" }])
 			expect(store.state.revisionNp.defectsSecondLevelByParentId).toEqual({
@@ -402,19 +401,19 @@ describe("revisionNp store", () => {
 		})
 
 		it("ошибка 1 уровня очищает его и не запрашивает 2 уровень", async () => {
-			revisionNpApi.getDefectsFirstLevel.mockRejectedValue(new Error("network"))
+			defectsAdministrationApi.fetchOneLevelDefects.mockRejectedValue(new Error("network"))
 
-			await store.dispatch("revisionNp/loadDefectCatalogs")
+			await store.dispatch("revisionNp/fetchDefectCatalogs")
 
 			expect(store.state.revisionNp.defectsFirstLevel).toEqual([])
 			expect(revisionNpApi.getDefectsSecondLevel).not.toHaveBeenCalled()
 		})
 
 		it("ошибка 2 уровня очищает только его", async () => {
-			revisionNpApi.getDefectsFirstLevel.mockResolvedValue([{ id: 1 }])
+			defectsAdministrationApi.fetchOneLevelDefects.mockResolvedValue([{ id: 1 }])
 			revisionNpApi.getDefectsSecondLevel.mockRejectedValue(new Error("network"))
 
-			await store.dispatch("revisionNp/loadDefectCatalogs")
+			await store.dispatch("revisionNp/fetchDefectCatalogs")
 
 			expect(store.state.revisionNp.defectsFirstLevel).toEqual([{ id: 1 }])
 			expect(store.state.revisionNp.defectsSecondLevelByParentId).toEqual({})
@@ -422,21 +421,21 @@ describe("revisionNp store", () => {
 	})
 
 	describe("ручное добавление в журнал", () => {
-		it("loadWorkers добавляет полное имя", async () => {
+		it("fetchWorkers добавляет полное имя", async () => {
 			revisionNpApi.getWorkers.mockResolvedValue([{ id: 77, surname: "Иванов", name: "Иван" }])
 
-			await store.dispatch("revisionNp/loadWorkers")
+			await store.dispatch("revisionNp/fetchWorkers")
 
 			expect(store.state.revisionNp.workers).toEqual([
 				{ id: 77, surname: "Иванов", name: "Иван", fullName: "Иванов Иван" },
 			])
 		})
 
-		it("при ошибке loadWorkers прежний список сохраняется", async () => {
+		it("при ошибке fetchWorkers прежний список сохраняется", async () => {
 			store.commit("revisionNp/SET_WORKERS", [{ id: 1, fullName: "Старый" }])
 			revisionNpApi.getWorkers.mockRejectedValue(new Error("network"))
 
-			await store.dispatch("revisionNp/loadWorkers")
+			await store.dispatch("revisionNp/fetchWorkers")
 
 			expect(store.state.revisionNp.workers).toEqual([{ id: 1, fullName: "Старый" }])
 		})
@@ -513,7 +512,7 @@ describe("revisionNp store", () => {
 		it("грузит справочник пустым запросом", async () => {
 			fetchArticlesMock.mockResolvedValue(catalog)
 
-			await store.dispatch("revisionNp/loadArticlesCatalog")
+			await store.dispatch("revisionNp/fetchArticlesCatalog")
 
 			expect(fetchArticlesMock).toHaveBeenCalledWith("")
 			expect(store.state.revisionNp.articles).toEqual(catalog)
@@ -523,7 +522,7 @@ describe("revisionNp store", () => {
 		it("повторно не запрашивает, если справочник уже загружен", async () => {
 			store.commit("revisionNp/SET_ARTICLES", catalog)
 
-			await store.dispatch("revisionNp/loadArticlesCatalog")
+			await store.dispatch("revisionNp/fetchArticlesCatalog")
 
 			expect(fetchArticlesMock).not.toHaveBeenCalled()
 		})
@@ -531,7 +530,7 @@ describe("revisionNp store", () => {
 		it("не запускает вторую загрузку, пока идёт первая", async () => {
 			store.commit("revisionNp/SET_ARTICLES_LOADING", true)
 
-			await store.dispatch("revisionNp/loadArticlesCatalog")
+			await store.dispatch("revisionNp/fetchArticlesCatalog")
 
 			expect(fetchArticlesMock).not.toHaveBeenCalled()
 		})
@@ -539,7 +538,7 @@ describe("revisionNp store", () => {
 		it("при ошибке очищает список, снимает загрузку и пробрасывает ошибку", async () => {
 			fetchArticlesMock.mockRejectedValue(new Error("network"))
 
-			await expect(store.dispatch("revisionNp/loadArticlesCatalog")).rejects.toThrow("network")
+			await expect(store.dispatch("revisionNp/fetchArticlesCatalog")).rejects.toThrow("network")
 
 			expect(store.state.revisionNp.articles).toEqual([])
 			expect(store.state.revisionNp.isArticlesLoading).toBe(false)
@@ -548,7 +547,7 @@ describe("revisionNp store", () => {
 		it("если пришёл не массив, остаётся пустой список", async () => {
 			fetchArticlesMock.mockResolvedValue(null)
 
-			await store.dispatch("revisionNp/loadArticlesCatalog")
+			await store.dispatch("revisionNp/fetchArticlesCatalog")
 
 			expect(store.state.revisionNp.articles).toEqual([])
 		})
@@ -562,7 +561,7 @@ describe("revisionNp store", () => {
 		it("на Бору справочник целиком не грузится", async () => {
 			mockLocation = "Bor"
 
-			await store.dispatch("revisionNp/loadArticlesCatalog")
+			await store.dispatch("revisionNp/fetchArticlesCatalog")
 
 			expect(fetchArticlesMock).not.toHaveBeenCalled()
 		})
@@ -626,17 +625,12 @@ describe("revisionNp store", () => {
 	})
 
 	describe("данные для других экранов", () => {
-		it("fetchOkSum возвращает число и подставляет пустые участок и даты", async () => {
+		it("fetchOkSum передаёт параметры в сервис как есть и возвращает число", async () => {
 			revisionNpApi.getOkSum.mockResolvedValue({ ok_sum: "12" })
 
 			const okSum = await store.dispatch("revisionNp/fetchOkSum", { layoutId: 9 })
 
-			expect(revisionNpApi.getOkSum).toHaveBeenCalledWith({
-				layoutId: 9,
-				areaId: "",
-				startDate: "",
-				endDate: "",
-			})
+			expect(revisionNpApi.getOkSum).toHaveBeenCalledWith({ layoutId: 9 })
 			expect(okSum).toBe(12)
 		})
 

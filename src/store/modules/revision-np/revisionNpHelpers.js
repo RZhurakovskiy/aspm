@@ -83,27 +83,28 @@ export const createEmptyRevisionItem = () => ({
 
 /**
  * Собирает запись для диалога пересмотра из строки журнала.
- * @param {Object} journalEntry - строка таблицы журнала с добавленными полями дефекта и смены
- * @param {string} date - дата дня, в котором лежит запись
+ * @param {Object} params
+ * @param {Object} params.model - модель в смене (строка журнала)
+ * @param {Object} params.shift - смена, в которой лежит модель
+ * @param {Object} [params.defect] - пересматриваемый дефект
+ * @param {string} params.date - дата дня, в котором лежит запись
  */
-export const toRevisionItem = (journalEntry, date) => ({
+export const toRevisionItem = ({ model, shift, defect, date }) => ({
   date,
-  isManual: journalEntry.flag_manual,
-  defectId: journalEntry.defects_id,
-  revisionId: journalEntry.id,
-  manualDefectNrftId: journalEntry.manual_id_defects_nrft,
-  where: journalEntry.where,
-  shift: journalEntry.shift,
-  shiftId: journalEntry.id_shift || null,
-  master: journalEntry.master || "",
-  operator: journalEntry.operator || "",
-  model: journalEntry.model,
-  article: journalEntry.article,
-  defectTitle: journalEntry.defect || "",
-  defectFirstLevelTitle: journalEntry.defect_1lvl || "",
-  defectSecondLevelTitle: journalEntry.defect_2lvl || "",
-  seriesColor: journalEntry.series_development_color || DEFAULT_SERIES_COLOR,
-  quantity: Number(
-    journalEntry.total_quantity ?? journalEntry.remainderQnt ?? 0,
-  ),
+  isManual: model.flag_manual,
+  defectId: defect?.id || null,
+  revisionId: model.id,
+  manualDefectNrftId: model.manual_id_defects_nrft,
+  where: model.where,
+  shift: String(shift.shift ?? ""),
+  shiftId: model.id_shift || null,
+  master: shift.title_master || "",
+  operator: shift.operator || shift.id_operator_jss || "",
+  model: model.model,
+  article: model.article,
+  defectTitle: defect?.defect || "",
+  defectFirstLevelTitle: defect?.defect_1lvl || "",
+  defectSecondLevelTitle: defect?.defect_2lvl || "",
+  seriesColor: model.series_development_color || DEFAULT_SERIES_COLOR,
+  quantity: Number(defect?.quant || 0),
 });

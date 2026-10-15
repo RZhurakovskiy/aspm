@@ -202,6 +202,14 @@ describe("DialogAddJournalNP: отправка и закрытие", () => {
 		expect(wrapper.emitted("submit")).toBeUndefined()
 	})
 
+	it("отмена сообщает родителю, что диалог нужно скрыть", async () => {
+		const { wrapper } = await mountDialog("Jss")
+
+		wrapper.vm.isLocalDialogVisible = false
+
+		expect(wrapper.emitted("update:isShowDialogAddJournal")).toEqual([[false]])
+	})
+
 	it("при закрытии диалога форма и подставленная модель сбрасываются", async () => {
 		const { wrapper } = await mountDialog("Bor")
 		await wrapper.setData({ ...filledForm })

@@ -21,7 +21,7 @@
         <div class="control-item">
           <FilterChecker
             class="ml-3"
-            @filterChecker="filterCheckerTable"
+            @filterChecker="applyReviewedFilter"
             :checkerValue.sync="isReviewedShown"
           />
         </div>
@@ -84,11 +84,7 @@
     </div>
 
     <EmptyState v-if="isEmptyResultShown" message="Список пуст" />
-    <DialogRevisionNp
-      :accentBackground="accentBackground"
-      :buttonCanselBackground="buttonCanselBackground"
-      :accentBackgroundColor="accentBackgroundColor"
-    />
+    <DialogRevisionNp />
 
     <MessageSnackbar
       :showSnackbar.sync="showSnackbar"
@@ -99,9 +95,6 @@
     <DialogAddJournalNP
       @submit="submitManualEntry"
       :isShowDialogAddJournal.sync="isShowDialogAddJournal"
-      :accentBackground="accentBackground"
-      :buttonCanselBackground="buttonCanselBackground"
-      :accentBackgroundColor="accentBackgroundColor"
     />
   </div>
 </template>
@@ -119,12 +112,6 @@ import RevisionNpTable from "@/components/revision-np/RevisionNpTable.vue";
 import FilterChecker from "@/components/general-ui/FilterChecker.vue";
 import MessageSnackbar from "@/components/general-ui/message-ui/MessageSnackbar.vue";
 import DialogAddJournalNP from "@/components/revision-np/DialogAddJournalNP.vue";
-
-import {
-  accentBackground,
-  accentBackgroundColor,
-  buttonCanselBackground,
-} from "@/constans/colors.js";
 
 export default {
   components: {
@@ -147,10 +134,6 @@ export default {
       showSnackbar: false,
       backgroundSnackbarMessage: "",
       textSnackbarMessage: "",
-
-      accentBackground,
-      buttonCanselBackground,
-      accentBackgroundColor,
     };
   },
   computed: {
@@ -221,8 +204,8 @@ export default {
       "resetJournal",
       "fetchJournal",
       "changePage",
-      "loadWorkers",
-      "loadArticlesCatalog",
+      "fetchWorkers",
+      "fetchArticlesCatalog",
       "addManualEntry",
     ]),
     ...mapMutations("revisionNp", {
@@ -240,7 +223,7 @@ export default {
       }
     },
 
-    filterCheckerTable(isReviewedShown) {
+    applyReviewedFilter(isReviewedShown) {
       const hadEmptyResult =
         this.journalDays.length === 0 && this.isEmptyResultShown;
 
@@ -265,10 +248,10 @@ export default {
     },
 
     async openManualEntryDialog() {
-      this.loadWorkers();
+      this.fetchWorkers();
       this.isShowDialogAddJournal = true;
       try {
-        await this.loadArticlesCatalog();
+        await this.fetchArticlesCatalog();
       } catch (error) {
         this.showSnackbarMessage(
           "error",

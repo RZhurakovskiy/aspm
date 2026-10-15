@@ -206,13 +206,11 @@ describe("RevisionNpService", () => {
 
 			await service.getAreaDefectCategories("42")
 			await service.getWorkers()
-			await service.getDefectsFirstLevel()
 			await service.getDefectsSecondLevel()
 
 			expect(http.post.mock.calls).toEqual([
 				["/master_workplace/list_defects_area", { id_area: "42" }],
 				["/ControlList/getWorkers", {}],
-				["/defects/defects_1lvl_get", {}],
 				["/defects/defects_2lvl_get", {}],
 			])
 		})

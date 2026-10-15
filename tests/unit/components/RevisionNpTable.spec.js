@@ -119,45 +119,17 @@ describe("RevisionNpTable", () => {
 		expect(groups.map(group => group.hasRevision)).toEqual([true, true, false])
 	})
 
-	it("«Пересмотр» открывает диалог через store с данными смены, мастера и дефекта", () => {
+	it("«Пересмотр» открывает диалог через store, передавая модель, смену, дефект и дату", () => {
 		const { wrapper } = mountTable()
-		const defect = {
-			id: 21,
-			quant: "10",
-			defect: "Царапина",
-			defect_1lvl: "Механика",
-			defect_2lvl: "Поверхность",
-		}
+		const defect = { id: 21, quant: "10", defect: "Царапина" }
 
 		wrapper.vm.openRevision(model, shift, defect, "2026-10-14")
 
 		expect(openRevisionDialog.mock.calls[0][1]).toEqual({
-			journalEntry: {
-				...model,
-				defects_id: 21,
-				defect: "Царапина",
-				defect_1lvl: "Механика",
-				defect_2lvl: "Поверхность",
-				shift: "2",
-				master: "Иванов",
-				operator: 501,
-				total_quantity: 10,
-			},
+			model,
+			shift,
+			defect,
 			date: "2026-10-14",
-		})
-	})
-
-	it("для записи без дефекта подставляет пустые значения", () => {
-		const { wrapper } = mountTable()
-
-		wrapper.vm.openRevision(model, { shift: 1 }, undefined, "2026-10-14")
-
-		expect(openRevisionDialog.mock.calls[0][1].journalEntry).toMatchObject({
-			defects_id: null,
-			defect: "",
-			master: "",
-			operator: "",
-			total_quantity: 0,
 		})
 	})
 })

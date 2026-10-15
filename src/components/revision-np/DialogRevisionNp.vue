@@ -63,7 +63,7 @@
 						<span>Модель:</span>
 						<div
 							class="readonly-colored-field"
-							:style="{ color: revisionItem.seriesColor || '#6f757c' }"
+							:style="{ color: revisionItem.seriesColor }"
 						>
 							{{ revisionItem.model }}
 						</div>
@@ -72,7 +72,7 @@
 						<span>Артикль:</span>
 						<div
 							class="readonly-colored-field"
-							:style="{ color: revisionItem.seriesColor || '#6f757c' }"
+							:style="{ color: revisionItem.seriesColor }"
 						>
 							{{ revisionItem.article }}
 						</div>
@@ -148,7 +148,7 @@
 							v-model="item.category1lvl"
 							:items="defectsFirstLevel"
 							item-text="title"
-							:item-value="item => String(item.id)"
+							:item-value="getOptionValue"
 							solo
 							dense
 							@change="onChangeLevel1(item)"
@@ -160,7 +160,7 @@
 							v-model="item.category"
 							:items="getSecondLevelOptions(item.category1lvl)"
 							item-text="title"
-							:item-value="item => String(item.id)"
+							:item-value="getOptionValue"
 							solo
 							dense
 							@change="onChangeLevel2(item, $event)"
@@ -234,7 +234,7 @@
 					class="white--text pt-3 pb-3"
 					width="160px"
 					:style="{ backgroundColor: accentBackground }"
-					@click="submitReview()"
+					@click="saveRevision()"
 				>
 					сохранить
 				</v-btn>
@@ -247,6 +247,11 @@
 import { mapActions, mapState } from 'vuex'
 import AddButton from '@/components/general-ui/AddButton.vue'
 import { getFirstLevelParentId } from '@/store/modules/revision-np/revisionNpHelpers'
+import {
+	accentBackground,
+	accentBackgroundColor,
+	buttonCanselBackground,
+} from '@/constans/colors.js'
 
 const NP_NRFT_OPTIONS = [
 	{ value: 'НП', title: 'НП' },
@@ -266,14 +271,11 @@ export default {
 	components: {
 		AddButton,
 	},
-	props: {
-		accentBackground: String,
-		buttonCanselBackground: String,
-		accentBackgroundColor: String,
-	},
-
 	data() {
 		return {
+			accentBackground,
+			buttonCanselBackground,
+			accentBackgroundColor,
 			npNrftOptions: NP_NRFT_OPTIONS,
 			nokItems: [createEmptyNokItem()],
 			localOkProductsQuantity: null,
@@ -302,7 +304,7 @@ export default {
 			this.closeRevisionDialog()
 			this.resetForm()
 		},
-		submitReview() {
+		saveRevision() {
 			if (this.isSaveButtonDisabled) return
 
 			this.submitRevision({
@@ -322,6 +324,9 @@ export default {
 		},
 		removeNokItem(index) {
 			this.nokItems.splice(index, 1)
+		},
+		getOptionValue(option) {
+			return String(option.id)
 		},
 		getSecondLevelOptions(firstLevelId) {
 			if (!firstLevelId) return this.allSecondLevelDefects
