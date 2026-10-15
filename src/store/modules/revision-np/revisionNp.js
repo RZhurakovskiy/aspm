@@ -385,10 +385,11 @@ const actions = {
   },
 
   /**
-   * Вне Бора: весь справочник артикулов один раз. При ошибке очищает список
-   * и пробрасывает ошибку, чтобы экран показал сообщение.
+   * Вне Бора: весь справочник артикулов один раз. На Бору ничего не делает.
+   * При ошибке очищает список и пробрасывает ошибку, чтобы экран показал сообщение.
    */
   async loadArticlesCatalog({ state, commit, dispatch }) {
+    if (BASE_LOCATION === "Bor") return;
     if (state.isArticlesLoading || state.articles.length) return;
 
     commit("SET_ARTICLES_LOADING", true);
@@ -422,6 +423,11 @@ const actions = {
     } catch (error) {
       console.log(error);
     }
+  },
+
+  /** Сбрасывает модель, подставленную поиском (Бор), когда диалог закрыт или отправлен. */
+  resetManualEntryDraft({ commit }) {
+    commit("SET_MANUAL_ENTRY_MODEL_NAME", "");
   },
 
   async addManualEntry(

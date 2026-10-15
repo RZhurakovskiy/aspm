@@ -29,7 +29,7 @@
 						<v-autocomplete
 							solo
 							dense
-							:items="areasList"
+							:items="layoutAreas"
 							item-text="area_title"
 							item-value="area_title"
 							v-model="localWhere"
@@ -56,10 +56,10 @@
 							:no-data-text="articleNoDataText"
 							v-model="localArticle"
 							:search-input.sync="localSearchInput"
-							:items="localArticles"
+							:items="articles"
 							:item-text="articleItemText"
 							item-value="materialoldid"
-							:loading="!isBorLocation && articlesLoading"
+							:loading="!isBorLocation && isArticlesLoading"
 							:label="localArticle"
 							solo
 							dense
@@ -94,7 +94,7 @@
 						<span>Категория брака:</span>
 						<v-autocomplete
 							v-model="localSelectedItem"
-							:items="categories"
+							:items="areaDefectCategories"
 							item-text="title"
 							item-value="id"
 							return-object
@@ -114,13 +114,13 @@
 				>
 					ОТМЕНА
 				</v-btn>
-					<v-btn
-						class="white--text pt-3 pb-3"
-						width="160px"
-						:style="{ backgroundColor: accentBackground }"
-						:disabled="!isFormValid"
-						@click="completeAddJournalNP()"
-					>
+				<v-btn
+					class="white--text pt-3 pb-3"
+					width="160px"
+					:style="{ backgroundColor: accentBackground }"
+					:disabled="!isFormValid"
+					@click="submit()"
+				>
 					сохранить
 				</v-btn>
 			</v-card-actions>
@@ -129,157 +129,98 @@
 </template>
 
 <script>
+import { mapActions, mapState } from 'vuex'
 import CalendarLine from '@/components/CalendarLine.vue'
 import { BASE_LOCATION } from '@/config/appEnv'
 
 export default {
-	// пропсы из родительского компонента
 	props: {
 		isShowDialogAddJournal: Boolean,
 		accentBackground: String,
 		buttonCanselBackground: String,
 		accentBackgroundColor: String,
-		date: String,
-		where: String,
-		model: String,
-		article: String,
-		revisionQuantity: Number,
-		nokProductsQuantity: Number,
-		nokCategory: String,
-		nokItems: Array,
-		categories: Array,
-		articles: Array,
-		articlesLoading: Boolean,
-		searchInput: String,
-		selectedItem: Object,
-		workers: Array,
-		areasList: Array,
 	},
 	components: {
 		CalendarLine,
 	},
 	data() {
 		return {
-			isLocalDialogVisible: this.isShowDialogRevicionNp,
+			isLocalDialogVisible: this.isShowDialogAddJournal,
 			localDate: null,
-
-			localRevisionQuantity: this.revisionQuantity,
-
-			localWhere: this.where,
-			localModel: this.model,
-			localArticle: this.article,
-			localArticles: this.articles,
-			localSearchInput: this.searchInput,
-			localSelectedItem: this.selectedItem,
-			localWorker: this.worker,
+			localRevisionQuantity: null,
+			localWhere: null,
+			localModel: null,
+			localArticle: null,
+			localSearchInput: null,
+			localSelectedItem: null,
+			localWorker: null,
 		}
 	},
 
 	watch: {
-		isShowDialogAddJournal(newVal) {
-			this.isLocalDialogVisible = newVal
+		isShowDialogAddJournal(isVisible) {
+			this.isLocalDialogVisible = isVisible
 		},
-		isLocalDialogVisible(newVal) {
-			if (!newVal) {
+		isLocalDialogVisible(isVisible) {
+			if (!isVisible) {
 				this.resetForm()
 			}
-			this.$emit('update:isShowDialogAddJournal', newVal)
+			this.$emit('update:isShowDialogAddJournal', isVisible)
 		},
-		articles(newVal) {
-			this.localArticles = newVal
+		// на Бору модель приходит из результатов поиска по SAP номеру
+		manualEntryModelName(modelName) {
+			this.localModel = modelName
 		},
-		localArticles(newVal) {
-			this.$emit('update:articles', newVal)
-		},
-		revisionQuantity(newVal) {
-			this.localRevisionQuantity = newVal
-		},
-		localRevisionQuantity(newVal) {
-			this.$emit('update:revisionQuantity', newVal)
-		},
-
-		selectedItem(newVal) {
-			this.localSelectedItem = newVal
-		},
-		localSelectedItem(newVal) {
-			this.$emit('update:selectedItem', newVal)
-		},
-
-		model(newVal) {
-			this.localModel = newVal
-		},
-		localModel(newVal) {
-			this.$emit('update:model', newVal)
-		},
-
-		article(newVal) {
-			this.localArticle = newVal
-		},
-		localArticle(newVal) {
-			this.$emit('update:article', newVal)
-		},
-
-		where(newVal) {
-			this.localWhere = newVal
-		},
-		localWhere(newVal) {
-			this.$emit('update:where', newVal)
-		},
-
-		// остлеживаю изменения пропса для двухсторонней привязки через модификатор sync
-		localSearchInput(val) {
-			this.$emit('update:searchInput', val)
-		},
-		localWorker(newVal) {
-			this.$emit('update:worker', newVal)
+		localSearchInput(query) {
+			this.searchArticles(query)
 		},
 	},
 	methods: {
+		...mapActions('revisionNp', ['searchArticles', 'resetManualEntryDraft']),
 		resetForm() {
 			this.localDate = null
 			this.localWhere = null
 			this.localModel = null
 			this.localArticle = null
-			this.localArticles = this.articles
 			this.localSearchInput = null
 			this.localSelectedItem = null
 			this.localWorker = null
 			this.localRevisionQuantity = null
+			this.resetManualEntryDraft()
 		},
-		completeAddJournalNP() {
+		submit() {
 			if (!this.isFormValid) return
 
-			this.$emit(
-				'completeAddJournalNP',
-				this.localDate,
-				this.localWhere,
-				this.localModel,
-				this.localArticle,
-				this.localRevisionQuantity,
-				this.localSelectedItem,
-				this.localWorker
-			)
+			this.$emit('submit', {
+				date: this.localDate,
+				where: this.localWhere,
+				model: this.localModel,
+				article: this.localArticle,
+				quantity: this.localRevisionQuantity,
+				category: this.localSelectedItem,
+				workerId: this.localWorker,
+			})
 			this.resetForm()
 		},
 		/**
 		 * Вне Бора модель подставляется из выбранного артикула справочника.
-		 * На Боре модель приходит от родителя после удалённого поиска.
+		 * На Боре модель приходит из результатов поиска (см. watcher manualEntryModelName).
 		 */
 		onArticleChange(value) {
 			if (this.isBorLocation) return
-			const selected = (this.localArticles || []).find(
-				item => item.materialoldid === value
-			)
+			const selected = this.articles.find(item => item.materialoldid === value)
 			this.localModel = selected?.materialname || null
-		},
-		addNokItem() {
-			this.$emit('addNokItem')
-		},
-		deleteDefectGroup(index) {
-			this.$emit('deleteDefectGroup', index)
 		},
 	},
 	computed: {
+		...mapState('revisionNp', [
+			'layoutAreas',
+			'workers',
+			'areaDefectCategories',
+			'articles',
+			'isArticlesLoading',
+			'manualEntryModelName',
+		]),
 		isBorLocation() {
 			return BASE_LOCATION === 'Bor'
 		},
@@ -294,10 +235,8 @@ export default {
 		},
 		articleNoDataText() {
 			if (this.isBorLocation) return 'Введите артикль'
-			if (this.articlesLoading) return 'Загрузка справочника...'
-			return this.localArticles && this.localArticles.length
-				? 'Нет совпадений'
-				: 'Справочник пуст'
+			if (this.isArticlesLoading) return 'Загрузка справочника...'
+			return this.articles.length ? 'Нет совпадений' : 'Справочник пуст'
 		},
 		isFormValid() {
 			const quantity = Number(this.localRevisionQuantity)

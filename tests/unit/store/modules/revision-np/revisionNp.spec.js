@@ -558,6 +558,14 @@ describe("revisionNp store", () => {
 
 			expect(fetchArticlesMock).not.toHaveBeenCalled()
 		})
+
+		it("на Бору справочник целиком не грузится", async () => {
+			mockLocation = "Bor"
+
+			await store.dispatch("revisionNp/loadArticlesCatalog")
+
+			expect(fetchArticlesMock).not.toHaveBeenCalled()
+		})
 	})
 
 	describe("артикулы на Бору: поиск по SAP номеру", () => {
@@ -604,6 +612,16 @@ describe("revisionNp store", () => {
 			await expect(
 				store.dispatch("revisionNp/searchArticles", "1234567")
 			).resolves.toBeUndefined()
+		})
+
+		it("resetManualEntryDraft сбрасывает подставленную модель, найденные артикулы остаются", () => {
+			store.commit("revisionNp/SET_ARTICLES", found)
+			store.commit("revisionNp/SET_MANUAL_ENTRY_MODEL_NAME", "Первая")
+
+			store.dispatch("revisionNp/resetManualEntryDraft")
+
+			expect(store.state.revisionNp.manualEntryModelName).toBe("")
+			expect(store.state.revisionNp.articles).toEqual(found)
 		})
 	})
 

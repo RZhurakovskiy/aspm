@@ -87,8 +87,8 @@
 									<revision-history-button
 										v-if="defect.revision_np_id && !showReviewed"
 										:revision-np-id="defect.revision_np_id"
-										:history-cache="historyCache"
-										:history-loading="historyLoading"
+										:history-cache="historyByRevisionId"
+										:history-loading="historyLoadingByRevisionId"
 										:fetch-history="fetchHistory"
 									>
 										<template v-slot:activator="{ on, attrs, open }">
@@ -141,8 +141,8 @@
 									<revision-history-button
 										v-if="showReviewed && defect.revision_np_id"
 										:revision-np-id="defect.revision_np_id"
-										:history-cache="historyCache"
-										:history-loading="historyLoading"
+										:history-cache="historyByRevisionId"
+										:history-loading="historyLoadingByRevisionId"
 										:fetch-history="fetchHistory"
 									>
 										<template v-slot:activator="{ on, attrs, open }">
@@ -161,7 +161,7 @@
 										v-if="!showReviewed"
 										small
 										color="#D1D1D1"
-										@click="isShowDialogRevisionNp(model, shift, defect, item.date)"
+										@click="openRevision(model, shift, defect, item.date)"
 									>
 										Пересмотр
 									</v-btn>
@@ -191,6 +191,7 @@
 </template>
 
 <script>
+import { mapActions, mapState } from "vuex"
 import RevisionHistoryButton from "@/components/general-ui/RevisionHistoryButton.vue"
 
 export default {
@@ -199,70 +200,24 @@ export default {
 	},
 	props: {
 		dataModel: Array,
-		isShowPreloader: Boolean,
 		showReviewed: {
 			type: Boolean,
 			default: false,
 		},
-		historyCache: {
-			type: Object,
-			default: () => ({}),
-		},
-		historyLoading: {
-			type: Object,
-			default: () => ({}),
-		},
-		fetchHistory: Function,
 	},
 
-	data() {
-		return {
-			dataModelHeaderTest: [
-				{
-					text: "ДАТА",
-					value: "date",
-					cellClass: "text-caption",
-					class: "white--text",
-				},
-				{
-					text: "СМЕНА",
-					value: "shift",
-					cellClass: "text-caption",
-					class: "white--text",
-				},
-				{
-					text: "МОДЕЛЬ",
-					value: "model",
-					cellClass: "text-caption",
-					class: "white--text",
-				},
-				{
-					text: "АРТИКЛЬ",
-					value: "article",
-					cellClass: "text-caption",
-					class: "white--text",
-				},
-				{
-					text: "КОЛИЧЕСТВО (ВСЕГО/ГОДНОЕ/БРАК)",
-					value: "qntOkNok",
-					cellClass: "text-caption",
-					class: "white--text",
-				},
-				{
-					text: "ДЕЙСТВИЯ",
-					value: "action",
-					cellClass: "text-caption",
-					class: "white--text",
-				},
-			],
-		}
+	computed: {
+		...mapState("revisionNp", [
+			"historyByRevisionId",
+			"historyLoadingByRevisionId",
+		]),
 	},
 	methods: {
-		isShowDialogRevisionNp(model, shift, defect, date) {
+		...mapActions("revisionNp", ["fetchHistory", "openRevisionDialog"]),
+		openRevision(model, shift, defect, date) {
 			const operator = shift.operator || shift.id_operator_jss || ""
-			this.$emit(
-				"isShowDialogRevisionNp",
-				{
+			this.openRevisionDialog({
+				journalEntry: {
 					...model,
 					defects_id: defect?.id || null,
 					defect: defect?.defect || "",
@@ -273,11 +228,11 @@ export default {
 					operator,
 					total_quantity: Number(defect?.quant || 0),
 				},
-				date
-			)
+				date,
+			})
 		},
 		getHistory(revisionNpId) {
-			return this.historyCache?.[revisionNpId] || null
+			return this.historyByRevisionId[revisionNpId] || null
 		},
 		getTotal(defect) {
 			const history = this.getHistory(defect.revision_np_id)
@@ -348,7 +303,6 @@ export default {
 			return groups.sort((a, b) => a.order - b.order)
 		},
 		prefetchHistory() {
-			if (typeof this.fetchHistory !== "function") return
 			this.dataModel.forEach(dayItem => {
 				dayItem.shift?.forEach(shiftItem => {
 					shiftItem.model?.forEach(modelItem => {
