@@ -49,3 +49,8 @@ pnpm-debug.log*
 .claude/launch.json
 
 *.7z
+
+# дампы БД для локального стенда (содержат данные из рабочих баз, в git не попадают)
+db_dump/
+e2e/.data/
+*.dump
