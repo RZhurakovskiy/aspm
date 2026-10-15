@@ -94,7 +94,7 @@
  * structure - текущая связка точки из getControlPoinsByLayoutId:
  * { production_id, prod_line_id, id_area } или пусто, если участок не связан.
  */
-import { httpServer } from "@/api/httpClient"
+import { controlPointsApi } from "@/store/services/api"
 import { accentBackground } from "@/constans/colors.js"
 
 export default {
@@ -163,8 +163,8 @@ export default {
 		async loadProductions() {
 			this.loadingProductions = true
 			try {
-				const response = await httpServer.post("/maitanence/get_productions_maitanence", {})
-				this.productions = Array.isArray(response?.data) ? response.data : []
+				const productions = await controlPointsApi.getMaintenanceProductions()
+				this.productions = Array.isArray(productions) ? productions : []
 			} catch (error) {
 				this.productions = []
 				this.$toast.error("Не удалось получить список производств техобслуживания")
@@ -179,11 +179,8 @@ export default {
 			}
 			this.loadingLines = true
 			try {
-				const response = await httpServer.post(
-					"/maitanence/get_production_lines_maitanence",
-					{ id: this.productionId }
-				)
-				this.lines = Array.isArray(response?.data) ? response.data : []
+				const lines = await controlPointsApi.getMaintenanceLines(this.productionId)
+				this.lines = Array.isArray(lines) ? lines : []
 			} catch (error) {
 				this.lines = []
 			} finally {
@@ -197,11 +194,8 @@ export default {
 			}
 			this.loadingAreas = true
 			try {
-				const response = await httpServer.post(
-					"/maitanence/get_production_areas_maitanence",
-					{ id: this.lineId }
-				)
-				this.areas = Array.isArray(response?.data) ? response.data : []
+				const areas = await controlPointsApi.getMaintenanceAreas(this.lineId)
+				this.areas = Array.isArray(areas) ? areas : []
 			} catch (error) {
 				this.areas = []
 			} finally {
@@ -223,9 +217,9 @@ export default {
 			if (!this.canSave) return
 			this.saving = true
 			try {
-				await httpServer.post("/andon/add_id_maitanence_to_areasAndon", {
-					id: this.areaId,
-					maitanence_id: this.maintenanceAreaId,
+				await controlPointsApi.linkMaintenanceArea({
+					areaId: this.areaId,
+					maintenanceId: this.maintenanceAreaId,
 				})
 				this.$toast.success("Участок связан с техобслуживанием")
 				// родитель перечитывает контрольные точки - structure придёт обновлённой

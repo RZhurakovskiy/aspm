@@ -195,7 +195,7 @@
  * пока участок связан - нельзя выключить (сервер присылает причину в locked). Данные у блока
  * свои (/api/shift-schedule/day-open), менять может только администратор.
  */
-import { httpServer } from "@/api/httpClient"
+import { controlPointsApi } from "@/store/services/api"
 import { accentBackground } from "@/constans/colors.js"
 import { fetchDayOpen, saveDayOpen } from "@/api/shift-schedule/shiftScheduleService"
 import { mapGetters } from "vuex"
@@ -390,10 +390,7 @@ export default {
 			this.savingWay = true
 			this.localWay = next
 			try {
-				await httpServer.post("/andon/set_logical_way", {
-					id_area: this.areaId,
-					way: next,
-				})
+				await controlPointsApi.setLogicalWay({ areaId: this.areaId, way: next })
 				this.$toast.success("Количество потоков изменено")
 				this.$emit("saved")
 			} catch (error) {
@@ -418,9 +415,9 @@ export default {
 
 			this.savingShiftHours = true
 			try {
-				await httpServer.post("/andon/update_shift_working_hours", {
-					id_area: this.areaId,
-					shift_working_hours: next,
+				await controlPointsApi.updateShiftWorkingHours({
+					areaId: this.areaId,
+					shiftWorkingHours: next,
 				})
 				this.$toast.success(next === "" ? "Время смены удалено" : "Время смены сохранено")
 				this.$emit("saved")
@@ -444,10 +441,7 @@ export default {
 			this.savingSbs = true
 			this.localFlagSbs = next
 			try {
-				await httpServer.post("/andon/set_sbs_flag", {
-					id_area: this.areaId,
-					flag_sbs: next,
-				})
+				await controlPointsApi.setSbsFlag({ areaId: this.areaId, flagSbs: next })
 				this.$emit("saved")
 			} catch (error) {
 				this.localFlagSbs = previous

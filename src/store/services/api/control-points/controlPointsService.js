@@ -1,6 +1,6 @@
 /**
  * Сервис API экрана «Точки контроля»: участок и точки, типы простоев, ответственные,
- * дефекты точки, рассылки.
+ * дефекты точки, рассылки, а также панели карточки точки (настройки участка, связка с техобслуживанием).
  *
  * Принимает параметры в camelCase и сам превращает их в имена полей бэкенда.
  * Возвращает «сырой» `response.data`, разбором ответа занимается Vuex-модуль `controlPoints`.
@@ -61,6 +61,64 @@ class ControlPointsService {
 		const response = await this.http.post('/andon/changePointStatus', {
 			id: pointId,
 			status,
+		})
+		return response.data
+	}
+
+	// Настройки участка (панель «Настройки»)
+
+	/** Количество потоков точки: `"1"`, `"2"` или `"18"` (многопоточные). */
+	async setLogicalWay({ areaId, way }) {
+		const response = await this.http.post('/andon/set_logical_way', {
+			id_area: areaId,
+			way,
+		})
+		return response.data
+	}
+
+	/** Время смены участка по умолчанию, мин. Пустая строка - не задано (сервер обнуляет поле). */
+	async updateShiftWorkingHours({ areaId, shiftWorkingHours }) {
+		const response = await this.http.post('/andon/update_shift_working_hours', {
+			id_area: areaId,
+			shift_working_hours: shiftWorkingHours,
+		})
+		return response.data
+	}
+
+	async setSbsFlag({ areaId, flagSbs }) {
+		const response = await this.http.post('/andon/set_sbs_flag', {
+			id_area: areaId,
+			flag_sbs: flagSbs,
+		})
+		return response.data
+	}
+
+	// Связка участка с техобслуживанием (панель «Сторонние системы»)
+
+	async getMaintenanceProductions() {
+		const response = await this.http.post('/maitanence/get_productions_maitanence', {})
+		return response.data
+	}
+
+	async getMaintenanceLines(productionId) {
+		const response = await this.http.post('/maitanence/get_production_lines_maitanence', {
+			id: productionId,
+		})
+		return response.data
+	}
+
+	async getMaintenanceAreas(lineId) {
+		const response = await this.http.post('/maitanence/get_production_areas_maitanence', {
+			id: lineId,
+		})
+		return response.data
+	}
+
+	/** Сохраняет id участка техобслуживания в точке (andon_areas.structure_area). */
+	async linkMaintenanceArea({ areaId, maintenanceId }) {
+		const response = await this.http.post('/andon/add_id_maitanence_to_areasAndon', {
+			id: areaId,
+			maitanence_id: maintenanceId,
 		})
 		return response.data
 	}

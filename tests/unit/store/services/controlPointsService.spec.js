@@ -68,6 +68,23 @@ describe("ControlPointsService", () => {
 			["deleteDowntimeMailing", "/andon/downtimeMailingDelete", [12], { id: 12 }],
 			["fetchDefectsArea", "/defects/defects_get_area", [{ id_area: 35 }], { id_area: 35 }],
 			["fetchEditDefectsArea", "/defects/defects_edit_area", [{ id: 1 }], { id: 1 }],
+			["setLogicalWay", "/andon/set_logical_way", [{ areaId: 80, way: "2" }], { id_area: 80, way: "2" }],
+			[
+				"updateShiftWorkingHours",
+				"/andon/update_shift_working_hours",
+				[{ areaId: 80, shiftWorkingHours: "720" }],
+				{ id_area: 80, shift_working_hours: "720" },
+			],
+			["setSbsFlag", "/andon/set_sbs_flag", [{ areaId: 80, flagSbs: true }], { id_area: 80, flag_sbs: true }],
+			["getMaintenanceProductions", "/maitanence/get_productions_maitanence", [], {}],
+			["getMaintenanceLines", "/maitanence/get_production_lines_maitanence", [5], { id: 5 }],
+			["getMaintenanceAreas", "/maitanence/get_production_areas_maitanence", [7], { id: 7 }],
+			[
+				"linkMaintenanceArea",
+				"/andon/add_id_maitanence_to_areasAndon",
+				[{ areaId: 80, maintenanceId: 12 }],
+				{ id: 80, maitanence_id: 12 },
+			],
 		])("%s", async (method, url, args, body) => {
 			const { http, service } = createService({ ok: true })
 
