@@ -1,24 +1,16 @@
 <template>
 	<div>
-		<ContolPointsHeader :layout="layout" :switch_value.sync="switch_value" />
+		<ContolPointsHeader :layout="layout" :switch_value.sync="showInactivePoints" />
 		<v-spacer></v-spacer>
 
 		<v-card class="pa-2 rounded-lg">
 			<DataState
-				v-if="controlPointsLoading || !filteredPoints.length"
-				:loading="controlPointsLoading"
+				v-if="isPointsLoading || !filteredPoints.length"
+				:loading="isPointsLoading"
 				:empty="!filteredPoints.length"
 				list
 			/>
-			<v-card
-				class="card mt-5 logo"
-				v-for="(point, index) in filteredPoints"
-				:key="point.id"
-				:class="{
-					'not-active-card':
-						point.flag !== true && point.clickIndicator === false,
-				}"
-			>
+			<v-card class="card mt-5 logo" v-for="point in filteredPoints" :key="point.id">
 				<div class="card-row">
 					<div class="card-title__item">
 						<div
@@ -30,21 +22,18 @@
 						</div>
 
 						<div class="card-row__switch">
-							<span class="text-caption" v-if="point.switch_value === true"
-								>ВКЛ.</span
-							>
-							<span class="text-caption" v-if="point.switch_value == false"
-								>ВЫКЛ.</span
-							>
+							<span class="text-caption" v-if="point.status === 'active'">ВКЛ.</span>
+							<span class="text-caption" v-else>ВЫКЛ.</span>
 							<div
 								class="switch-wrapper"
 								:class="{ 'switch-wrapper--loading': togglingPointId === point.id }"
 							>
 								<v-switch
+									:key="`switch-${point.id}-${switchRevision}`"
 									color="#A79B64"
 									:disabled="togglingPointId === point.id"
-									@click="switchValueToggle(point.id, point.status)"
-									v-model="point.switch_value"
+									:input-value="point.status === 'active'"
+									@click="togglePoint(point)"
 								></v-switch>
 								<v-progress-circular
 									v-if="togglingPointId === point.id"
@@ -60,138 +49,28 @@
 
 					<div class="card-row__images">
 						<div
+							v-for="cardTab in cardTabs"
+							:key="cardTab.tab"
 							class="d-flex flex-column align-center justify-center"
 							style="min-width: auto; padding: 4px; cursor: pointer"
-							@click="toggleTab('type-downtime', point.id, index)"
-							title="Типы простоев"
+							:title="cardTab.title"
+							@click="openTab({ tab: cardTab.tab, pointId: point.id })"
 						>
 							<v-icon
-								color="black"
+								:color="cardTab.iconColor"
 								class="pa-1"
 								:class="{
-									'active-icon-background':
-										activeTab === 'type-downtime' &&
-										activePointId === point.id,
+									'active-icon-background': isTabActive(cardTab.tab, point.id),
 								}"
-								>mdi-list-box</v-icon
+								>{{ cardTab.icon }}</v-icon
 							>
-							<span class="caption mt-1 font-weight-bold">Типы простоев</span>
-						</div>
-
-						<div
-							class="d-flex flex-column align-center justify-center"
-							style="min-width: auto; padding: 4px; cursor: pointer"
-							@click="toggleTab('responsible', point.id, index)"
-							title="Ответственный"
-						>
-							<v-icon
-								color="black"
-								class="pa-1"
-								:class="{
-									'active-icon-background':
-										activeTab === 'responsible' && activePointId === point.id,
-								}"
-								>mdi-account-box</v-icon
-							>
-							<span class="caption mt-1 font-weight-bold">Ответственный</span>
-						</div>
-
-						<div
-							class="d-flex flex-column align-center justify-center"
-							style="min-width: auto; padding: 4px; cursor: pointer"
-							@click="toggleTab('types-downtime', point.id, index)"
-							title="Типы дефектов"
-						>
-							<v-icon
-								color="black"
-								class="pa-1"
-								:class="{
-									'active-icon-background':
-										activeTab === 'types-downtime' &&
-										activePointId === point.id,
-								}"
-								>mdi-alert-box</v-icon
-							>
-							<span class="caption mt-1 font-weight-bold">Типы дефектов</span>
-						</div>
-
-						<div
-							class="d-flex flex-column align-center justify-center"
-							style="min-width: auto; padding: 4px; cursor: pointer"
-							@click="toggleTab('email-list', point.id, index)"
-							title="Рассылка отчета"
-						>
-							<v-icon
-								color="#2d2d2d"
-								class="pa-1"
-								:class="{
-									'active-icon-background':
-										activeTab === 'email-list' && activePointId === point.id,
-								}"
-								>mdi-email-plus</v-icon
-							>
-							<span class="caption mt-1 font-weight-bold">Рассылка отчета</span>
-						</div>
-
-						<div
-							class="d-flex flex-column align-center justify-center"
-							style="min-width: auto; padding: 4px; cursor: pointer"
-							@click="toggleTab('downtime-mailing', point.id, index)"
-							title="Рассылка простоев"
-						>
-							<v-icon
-								color="#2d2d2d"
-								class="pa-1"
-								:class="{
-									'active-icon-background':
-										activeTab === 'downtime-mailing' &&
-										activePointId === point.id,
-								}"
-								>mdi-email-alert</v-icon
-							>
-							<span class="caption mt-1 font-weight-bold">Рассылка простоев</span>
-						</div>
-
-						<div
-							class="d-flex flex-column align-center justify-center"
-							style="min-width: auto; padding: 4px; cursor: pointer"
-							@click="toggleTab('integrations', point.id, index)"
-							title="Связка участка со сторонними системами"
-						>
-							<v-icon
-								color="#2d2d2d"
-								class="pa-1"
-								:class="{
-									'active-icon-background':
-										activeTab === 'integrations' && activePointId === point.id,
-								}"
-								>mdi-transit-connection-variant</v-icon
-							>
-							<span class="caption mt-1 font-weight-bold">Сторонние системы</span>
-						</div>
-
-						<div
-							class="d-flex flex-column align-center justify-center"
-							style="min-width: auto; padding: 4px; cursor: pointer"
-							@click="toggleTab('settings', point.id, index)"
-							title="Настройки участка: потоки и SBS"
-						>
-							<v-icon
-								color="#2d2d2d"
-								class="pa-1"
-								:class="{
-									'active-icon-background':
-										activeTab === 'settings' && activePointId === point.id,
-								}"
-								>mdi-cog</v-icon
-							>
-							<span class="caption mt-1 font-weight-bold">Настройки</span>
+							<span class="caption mt-1 font-weight-bold">{{ cardTab.caption }}</span>
 						</div>
 					</div>
 
 					<div class="card-row__groop-btns">
 						<v-btn
-							@click="confrimDelete(point.id, point.area_title)"
+							@click="confirmDelete(point)"
 							color="#2D2D2D"
 							class="white--text"
 							>Удалить</v-btn
@@ -199,11 +78,11 @@
 					</div>
 				</div>
 
-				<v-alert v-if="activeTab === 'responsible' && activePointId === point.id">
+				<v-alert v-if="isTabActive(tabs.responsible, point.id)">
 					<v-data-table
-						:headers="headers"
-						:items="problems_data"
-						:loading="tabContentLoading"
+						:headers="headersResponsibles"
+						:items="responsibles"
+						:loading="isTabLoading"
 						loading-text="Загрузка..."
 						class="elevation-1 text-subtitle-2 ma-5 align-start"
 						hide-default-footer
@@ -230,26 +109,23 @@
 
 				<DefectsCard
 					:key="`defects-${point.id}`"
-					:is-active="activeTab === 'types-downtime' && activePointId === point.id"
+					:is-active="isTabActive(tabs.defects, point.id)"
 					:activePointId="activePointId"
 				/>
 
-				<v-alert
-					class="pa-5 ml-3 mb-2"
-					v-if="activeTab === 'type-downtime' && activePointId === point.id"
-				>
+				<v-alert class="pa-5 ml-3 mb-2" v-if="isTabActive(tabs.downtimeTypes, point.id)">
 					<div class="d-flex justify-end mb-5">
 						<AddButton
 							label="Добавить простой из справочника"
-							@click="showDialogSimple(point.id, index)"
+							@click="showDialogSimple(point.id)"
 						/>
 					</div>
-					<div v-if="tabContentLoading" class="text-center pa-4">
+					<div v-if="isTabLoading" class="text-center pa-4">
 						<v-progress-circular indeterminate color="#2d2d2d" />
 					</div>
 					<draggable
-						v-else-if="problems_area.length"
-						v-model="problems_area"
+						v-else-if="problems.length"
+						v-model="problemsModel"
 						class="downtime-card__row"
 						handle=".downtime-card__drag-handle"
 						filter=".no-drag"
@@ -261,15 +137,12 @@
 					>
 						<v-card
 							class="downtime-card"
-							v-for="problem in problems_area"
+							v-for="problem in problems"
 							:key="problem.id"
 							color="#FFF"
 						>
 							<div class="downtime-card__head">
-								<v-icon
-									class="downtime-card__drag-handle"
-									title="Переместить"
-								>
+								<v-icon class="downtime-card__drag-handle" title="Переместить">
 									mdi-drag-vertical
 								</v-icon>
 								<div class="downtime-card__title">{{ problem.title }}</div>
@@ -281,46 +154,42 @@
 									max-width="20"
 									class="cursor-pointer no-drag"
 									src="../../../public/icon-project/delete-downtime-icon.svg"
-									@click="deleteProblem(problem.id, point.id, index)"
+									@click="deleteProblem(problem.id, point.id)"
 									title="Удалить тип простоя"
 								></v-img>
 							</div>
 						</v-card>
 					</draggable>
 					<div v-else>
-						<span
-							v-if="problems_area.length == 0"
-							class="text-caption font-weight-bold"
-							>Список простоев пуст</span
-						>
+						<span class="text-caption font-weight-bold">Список простоев пуст</span>
 					</div>
 				</v-alert>
 
-				<v-alert v-if="activeTab === 'email-list' && activePointId === point.id">
+				<v-alert v-if="isTabActive(tabs.emailList, point.id)">
 					<div class="d-flex align-center justify-end">
-						<AddButton label="Добавить email" @click="isShowDialogAddEmail()" />
+						<AddButton label="Добавить email" @click="openAddEmailDialog()" />
 					</div>
 
 					<v-data-table
 						:headers="headersEmailAdministration"
-						:items="emailList"
-						:loading="tabContentLoading"
+						:items="emails"
+						:loading="isTabLoading"
 						loading-text="Загрузка..."
 						class="elevation-1 text-subtitle-2 ma-5 align-start"
 						no-data-text="Данные отсутствуют"
 						hide-default-footer
 					>
 						<template v-slot:[`item.actions`]="{ item }">
-							<v-icon @click="deleteEmail(item)">mdi-delete</v-icon>
+							<v-icon @click="removeEmail(item)">mdi-delete</v-icon>
 						</template>
 					</v-data-table>
 				</v-alert>
 
-				<v-alert v-if="activeTab === 'downtime-mailing' && activePointId === point.id">
+				<v-alert v-if="isTabActive(tabs.downtimeMailing, point.id)">
 					<v-data-table
 						:headers="headersDowntimeMailing"
-						:items="downtime_mailing_data"
-						:loading="tabContentLoading"
+						:items="downtimeMailing"
+						:loading="isTabLoading"
 						loading-text="Загрузка..."
 						class="elevation-1 text-subtitle-2 ma-5 align-start"
 						hide-default-footer
@@ -333,7 +202,7 @@
 									:key="m.id"
 									close
 									small
-									@click:close="deleteDowntimeMailing(m.id)"
+									@click:close="removeDowntimeMailing(m.id)"
 								>
 									<v-icon x-small class="mr-1" :color="m.notify_start ? 'green' : 'grey'" title="Начало">
 										{{ m.notify_start ? 'mdi-checkbox-marked' : 'mdi-checkbox-blank-outline' }}
@@ -354,26 +223,23 @@
 				</v-alert>
 
 				<v-alert
-					v-if="activeTab === 'integrations' && activePointId === point.id"
+					v-if="isTabActive(tabs.integrations, point.id)"
 					class="pa-5 ml-3 mb-2"
 				>
 					<AreaIntegrationsPanel
 						:areaId="point.id"
 						:structure="point.structure"
-						@maintenanceSaved="getControlPoints({ silent: true })"
+						@maintenanceSaved="fetchPoints({ silent: true })"
 					/>
 				</v-alert>
 
-				<v-alert
-					v-if="activeTab === 'settings' && activePointId === point.id"
-					class="pa-5 ml-3 mb-2"
-				>
+				<v-alert v-if="isTabActive(tabs.settings, point.id)" class="pa-5 ml-3 mb-2">
 					<AreaSettingsPanel
 						:areaId="point.id"
 						:way="point.way"
 						:flagSbs="point.flag_sbs === true"
 						:shiftWorkingHours="point.shift_working_hours"
-						@saved="getControlPoints({ silent: true })"
+						@saved="fetchPoints({ silent: true })"
 					/>
 				</v-alert>
 			</v-card>
@@ -387,7 +253,7 @@
 					>Добавление email</v-card-title
 				>
 				<v-card-text>
-					<v-form ref="addForm">
+					<v-form>
 						<span>email:</span>
 						<v-text-field
 							v-model="emailValue"
@@ -426,7 +292,7 @@
 					>Добавление email рассылки простоя</v-card-title
 				>
 				<v-card-text>
-					<v-form ref="downtimeMailingForm">
+					<v-form>
 						<v-text-field
 							v-model="downtimeMailingEmail"
 							label="Email"
@@ -472,37 +338,21 @@
 		<DialogAddResponsible
 			:dialogAddResponsible.sync="dialogAddResponsible"
 			:selectedUsers="selectedUsers"
-			:users="users"
+			:users="appUsers"
 			@saveResponsible="saveResponsible"
-		/>
-
-		<!-- окно добавления нового дефекта -->
-		<DialogAddDefectLevelOne
-			:dialog-add-defect-level-one.sync="dialogAddDefectLevelOne"
-			:defect-value.sync="defectValue"
-			:defects-list-one-level="defectsListOneLevel"
-			@save-defect-one-level="saveDefectOneLevel"
-		/>
-
-		<DialogAddDefectLevelTwo
-			:defect-value.sync="defectValue"
-			:defects_name="defects_name"
-			:defects-list-one-level-replace="defectsListOneLevelReplace"
-			:dialog-add-defect-level-two.sync="dialogAddDefectLevelTwo"
-			@save-defect-two-level="saveDefectTwoLevel"
 		/>
 
 		<!-- окно добавления простоя из справочника в контрольную точку -->
 		<DialogAddIdlePoint
 			:dialogAddIdlePoint.sync="dialogAddIdlePoint"
 			:downtimes="downtimes"
-			:downtimesLoading="downtimesLoading"
+			:downtimesLoading="isDowntimesLoading"
 			:usedDowntimeIds="usedDowntimeIds"
-			:users="users"
+			:users="appUsers"
 			@newIdlePoint="newIdlePoint"
 		/>
 
-		<BaseDialog v-model="confrimDeleteDialog" width="50%">
+		<BaseDialog v-model="isDeleteDialogOpen" width="50%">
 			<template #header>
 				<div
 					class="text-subtitle-2 white--text"
@@ -537,7 +387,7 @@
 							class="text-subtitle-1 font-weight-bold error--text text--darken-1 px-3 py-1 rounded"
 							style="background-color: #ffebee; display: inline-block"
 						>
-							{{ saveTitleCP }}
+							{{ pointToDelete.title }}
 						</span>
 					</div>
 
@@ -550,15 +400,10 @@
 			</template>
 			<template #footer>
 				<div class="pa-4 d-flex justify-end">
-					<v-btn
-						color="#2d2d2d"
-						class="mr-2"
-						dark
-						@click="closeConfrimDeleteDialog"
-					>
+					<v-btn color="#2d2d2d" class="mr-2" dark @click="closeDeleteDialog">
 						Отменить
 					</v-btn>
-					<v-btn color="#7C919E" dark @click="deleteControlPoints">
+					<v-btn color="#7C919E" dark @click="deleteConfirmedPoint">
 						Подтвердить
 					</v-btn>
 				</div>
@@ -570,46 +415,52 @@
 			:backgroundSnackbarMessage="backgroundSnackbarMessage"
 			:textSnackbarMessage="textSnackbarMessage"
 		/>
-
-		<AppSnackbar
-			:showSnackbar.sync="alert"
-			backgroundSnackbarMessage="info"
-			:textSnackbarMessage="String(alert_message || '')"
-		/>
-		<AppSnackbar
-			:showSnackbar.sync="snackbar"
-			backgroundSnackbarMessage="error"
-			:textSnackbarMessage="String(error_message || '')"
-		/>
 	</div>
 </template>
 
 <script>
-import { httpServer } from "@/api/httpClient"
-import MessageSnackbar from "@/components/general-ui/message-ui/MessageSnackbar.vue"
-import AddButton from "@/components/general-ui/AddButton.vue"
+import { mapActions, mapGetters, mapState } from "vuex"
 import draggable from "vuedraggable"
 
-import DialogAddIdlePoint from "@/components/controlPoints/dialogs/DialogAddIdlePoint.vue"
-import DialogAddResponsible from "@/components/controlPoints/dialogs/DialogAddResponsible.vue"
+import MessageSnackbar from "@/components/general-ui/message-ui/MessageSnackbar.vue"
+import AddButton from "@/components/general-ui/AddButton.vue"
 import DataState from "@/components/general-ui/DataState.vue"
-
 import BaseDialog from "@/components/base-components/BaseDialog.vue"
 import AreaIntegrationsPanel from "@/components/controlPoints/AreaIntegrationsPanel.vue"
 import AreaSettingsPanel from "@/components/controlPoints/AreaSettingsPanel.vue"
 import DefectsCard from "@/components/controlPoints/DefectsCard.vue"
-import DialogAddDefectLevelOne from "@/components/controlPoints/dialogs/DialogAddDefectLevelOne.vue"
-import DialogAddDefectLevelTwo from "@/components/controlPoints/dialogs/DialogAddDefectLevelTwo.vue"
+import DialogAddIdlePoint from "@/components/controlPoints/dialogs/DialogAddIdlePoint.vue"
+import DialogAddResponsible from "@/components/controlPoints/dialogs/DialogAddResponsible.vue"
 import ContolPointsHeader from "@/components/controlPoints/header/ContolPointsHeader.vue"
 
 import {
-	accentBackground,
-	accentBackgroundColor,
-	buttonCanselBackground,
-	switchBackground,
-} from "@/constans/colors.js"
-import { fetchDowntimes } from "@/api/downtime-directory/downtimeDirectoryService"
+	TAB_DEFECTS,
+	TAB_DOWNTIME_MAILING,
+	TAB_DOWNTIME_TYPES,
+	TAB_EMAIL_LIST,
+	TAB_INTEGRATIONS,
+	TAB_RESPONSIBLE,
+	TAB_SETTINGS,
+} from "@/store/modules/control-points/controlPoints"
+import { accentBackground } from "@/constans/colors.js"
 import { isValidEmail } from "@/utils/email"
+
+// Вкладки карточки точки в порядке иконок
+const CARD_TABS = [
+	{ tab: TAB_DOWNTIME_TYPES, title: "Типы простоев", caption: "Типы простоев", icon: "mdi-list-box", iconColor: "black" },
+	{ tab: TAB_RESPONSIBLE, title: "Ответственный", caption: "Ответственный", icon: "mdi-account-box", iconColor: "black" },
+	{ tab: TAB_DEFECTS, title: "Типы дефектов", caption: "Типы дефектов", icon: "mdi-alert-box", iconColor: "black" },
+	{ tab: TAB_EMAIL_LIST, title: "Рассылка отчета", caption: "Рассылка отчета", icon: "mdi-email-plus", iconColor: "#2d2d2d" },
+	{ tab: TAB_DOWNTIME_MAILING, title: "Рассылка простоев", caption: "Рассылка простоев", icon: "mdi-email-alert", iconColor: "#2d2d2d" },
+	{
+		tab: TAB_INTEGRATIONS,
+		title: "Связка участка со сторонними системами",
+		caption: "Сторонние системы",
+		icon: "mdi-transit-connection-variant",
+		iconColor: "#2d2d2d",
+	},
+	{ tab: TAB_SETTINGS, title: "Настройки участка: потоки и SBS", caption: "Настройки", icon: "mdi-cog", iconColor: "#2d2d2d" },
+]
 
 export default {
 	name: "ControlPoints",
@@ -619,40 +470,58 @@ export default {
 		DefectsCard,
 		MessageSnackbar,
 		AddButton,
-		DialogAddDefectLevelOne,
 		DialogAddIdlePoint,
 		draggable,
 		DialogAddResponsible,
 		ContolPointsHeader,
 		DataState,
-		DialogAddDefectLevelTwo,
 		BaseDialog,
 	},
 	data() {
 		return {
-			controlPointsLoading: true,
-			togglingPointId: null,
-			confrimDeleteDialog: false,
-			saveIdCP: null,
-			saveTitleCP: "",
-			allQntDefect: 16,
-
-			selectedDefects: [],
-			maxSelectedDefects: 16,
-			expiresIn: "",
 			accentBackground,
-			buttonCanselBackground,
-			accentBackgroundColor,
-			switchBackground,
-			activePointId: null,
-			isButtonDisabled: false,
-			activeTab: "",
-			save_id: 0,
-			save_id_problem: 0,
+			cardTabs: CARD_TABS,
+			tabs: {
+				downtimeTypes: TAB_DOWNTIME_TYPES,
+				responsible: TAB_RESPONSIBLE,
+				defects: TAB_DEFECTS,
+				emailList: TAB_EMAIL_LIST,
+				downtimeMailing: TAB_DOWNTIME_MAILING,
+				integrations: TAB_INTEGRATIONS,
+				settings: TAB_SETTINGS,
+			},
+			// «Показать выключенные» в шапке: по умолчанию видны только включённые точки
+			showInactivePoints: false,
+			// растёт после неудачного переключения, чтобы переключатель вернулся в состояние точки
+			switchRevision: 0,
 
-			value: null,
-			switch_value: false,
-			headers: [
+			isDeleteDialogOpen: false,
+			pointToDelete: { id: null, title: "" },
+
+			// диалог «простой из справочника»
+			dialogAddIdlePoint: false,
+
+			// диалог «ответственные»
+			dialogAddResponsible: false,
+			responsibleProblemId: null,
+			selectedUsers: [],
+
+			// вкладка «Рассылка отчета»
+			dialogAddEmail: false,
+			emailValue: "",
+
+			// вкладка «Рассылка простоев»
+			dialogAddDowntimeMailing: false,
+			downtimeMailingEmail: "",
+			downtimeMailingNotifyStart: true,
+			downtimeMailingNotifyEnd: true,
+			downtimeMailingProblemId: null,
+
+			showSnackbar: false,
+			backgroundSnackbarMessage: "",
+			textSnackbarMessage: "",
+
+			headersResponsibles: [
 				{
 					text: "Тип простоя",
 					value: "title",
@@ -661,73 +530,12 @@ export default {
 					text: "Ответственный",
 					value: "responsible",
 				},
-
 				{
 					text: "Добавить ответственного",
 					value: "actions",
 					align: "end",
 				},
 			],
-			successSnackbar: false,
-			errorSnackbar: false,
-
-			problems_data: [],
-			layout: {},
-			control_points: [],
-			tabContentLoading: false,
-
-			alert_message: "",
-			alert: false,
-			problems_area: [],
-
-			snackbar: false,
-			error_message: "",
-
-			interface_number: 0,
-
-			save_index: 0,
-			defects_list_area: [],
-
-			defectsListLevelOne: [],
-			defectsListLevelTwo: [],
-
-			save_point_id: 0,
-			responsible_defects_id: null,
-			title_control_points: "",
-			save_maitanence_id: 0,
-
-			save_id_problem: 0,
-
-			// props в компонент DialogAddDefectLevelOne
-			dialogAddDefectLevelOne: false,
-			defects_name: "",
-
-			dialogAddDefectLevelTwo: false,
-
-			// props в компонент DialogAddIdlePoint
-			dialogAddIdlePoint: false,
-			downtimes: [], // справочник простоев
-			downtimesLoading: false,
-			// props в компонент DialogNewIdlePoint, DialogAddResponsible
-			users: [],
-			selectedUsers: [],
-
-
-			showSnackbar: false,
-			backgroundSnackbarMessage: "",
-			textSnackbarMessage: "",
-			// props в компонент DialogAddResponsible
-			dialogAddResponsible: false,
-
-			interfaceNumber: 3,
-			defectValue: null,
-
-			defectsListOneLevel: [],
-
-			loadingStates: [], // Для отслеживания состояния загрузки каждой карточки
-
-			defectsListOneLevelReplace: [],
-
 			headersEmailAdministration: [
 				{
 					text: "email",
@@ -739,15 +547,6 @@ export default {
 					align: "end",
 				},
 			],
-			emailList: [],
-			emailValue: "",
-			dialogAddEmail: false,
-			dialogAddDowntimeMailing: false,
-			downtimeMailingEmail: "",
-			downtimeMailingNotifyStart: true,
-			downtimeMailingNotifyEnd: true,
-			downtimeMailingSaveProblemId: null,
-			downtime_mailing_data: [],
 			headersDowntimeMailing: [
 				{ text: "Тип простоя", value: "title" },
 				{ text: "Email рассылка", value: "emails" },
@@ -757,645 +556,235 @@ export default {
 				value => !!value || "Поле email обязательно для заполнения",
 				value => isValidEmail(value) || "Введите корректный email@mail.ru",
 			],
-
-
 		}
 	},
 
+	computed: {
+		...mapState("controlPoints", [
+			"layout",
+			"points",
+			"isPointsLoading",
+			"togglingPointId",
+			"appUsers",
+			"activeTab",
+			"activePointId",
+			"isTabLoading",
+			"problems",
+			"responsibles",
+			"emails",
+			"downtimeMailing",
+			"isDowntimeMailingLoadFailed",
+			"downtimes",
+			"isDowntimesLoading",
+		]),
+		...mapGetters("controlPoints", ["usedDowntimeIds"]),
+
+		// vuedraggable меняет порядок через v-model, запись идёт в store
+		problemsModel: {
+			get() {
+				return this.problems
+			},
+			set(problems) {
+				this.setProblems(problems)
+			},
+		},
+		filteredPoints() {
+			return this.showInactivePoints
+				? this.points
+				: this.points.filter(point => point.status === "active")
+		},
+		isAddButtonDisabled() {
+			return !isValidEmail(this.emailValue)
+		},
+		isDowntimeMailingEmailInvalid() {
+			return !isValidEmail(this.downtimeMailingEmail)
+		},
+	},
+
+	watch: {
+		isDowntimeMailingLoadFailed(isFailed) {
+			if (isFailed) this.$toast.error("Ошибка загрузки рассылки простоев")
+		},
+	},
+
 	created() {
-		this.getAppsUsers()
-		this.getLayoutById()
-		this.getControlPoints()
+		this.init(this.$route.params.id)
+	},
+
+	beforeDestroy() {
+		this.resetScreen()
 	},
 
 	methods: {
+		...mapActions("controlPoints", [
+			"init",
+			"resetScreen",
+			"fetchPoints",
+			"togglePointStatus",
+			"deletePoint",
+			"openTab",
+			"openAddDowntimeDialog",
+			"fetchDowntimeDirectory",
+			"addDowntimeType",
+			"deleteDowntimeType",
+			"setProblems",
+			"reorderDowntimeTypes",
+			"saveResponsibles",
+			"addEmail",
+			"deleteEmail",
+			"addDowntimeMailing",
+			"deleteDowntimeMailing",
+		]),
+
+		showSnackbarMessage(color, text) {
+			this.showSnackbar = true
+			this.backgroundSnackbarMessage = color
+			this.textSnackbarMessage = text
+		},
+
 		truncateTitle(title, maxLength = 15) {
 			if (title.length <= maxLength) return title
 			return title.substring(0, maxLength) + "..."
 		},
-		async setStatusFirstVisibleDefects(id) {
-			const payload = {
-				array_id_defects: this.selectedDefects,
-				area_id: id,
-			}
-			try {
-				const response = await httpServer.post(
-					"/ControlList/set_status_first_visible_defects",
-					payload
-				)
 
-				this.$toast.success(response.data.message)
+		isTabActive(tab, pointId) {
+			return this.activeTab === tab && this.activePointId === pointId
+		},
+		// Точки
+
+		async togglePoint(point) {
+			try {
+				const isDone = await this.togglePointStatus({
+					pointId: point.id,
+					currentStatus: point.status,
+				})
+				if (isDone) {
+					this.showSnackbarMessage("success", "Статус контрольной точки успешно изменен")
+				}
 			} catch (error) {
-				this.$toast.error("Ошибка")
+				this.switchRevision += 1
+				this.showSnackbarMessage("error", "Ошибка изменения статуса контрольной точки")
+			}
+		},
+		confirmDelete(point) {
+			this.pointToDelete = { id: point.id, title: point.area_title }
+			this.isDeleteDialogOpen = true
+		},
+		closeDeleteDialog() {
+			this.isDeleteDialogOpen = false
+		},
+		async deleteConfirmedPoint() {
+			try {
+				await this.deletePoint(this.pointToDelete.id)
+				this.showSnackbarMessage("success", "Контрольная точка успешно удалена")
+			} catch (error) {
+				this.showSnackbarMessage("error", "Ошибка удаления")
 			} finally {
-				this.showDefectsListByArea(id, this.save_index)
+				this.isDeleteDialogOpen = false
 			}
 		},
 
-		isDefectDisabled(defectId) {
-			return (
-				!this.isDefectSelected(defectId) &&
-				this.selectedDefects.length >= this.maxSelectedDefects
-			)
-		},
-		toggleDefectSelection(defectId) {
-			const index = this.selectedDefects.indexOf(defectId)
-			if (index > -1) {
-				this.selectedDefects.splice(index, 1)
-			} else {
-				if (this.selectedDefects.length < this.maxSelectedDefects) {
-					this.selectedDefects.push(defectId)
-				}
-				if (this.selectedDefects.length == this.maxSelectedDefects) {
-					this.$toast.success("Выбрано максимальное количество дефектов")
-					return
-				}
-			}
-		},
-		isDefectSelected(defectId) {
-			return this.selectedDefects.includes(defectId)
-		},
-		getDefectsListOneLevel(pointId) {
-			httpServer
-				.post(
-					"/ControlList/defects_1lvl_get_area_free2add",
-					{
-						area_id: pointId,
-					},
+		// Типы простоев
 
-					{
-						headers: {
-							Authorization: "Bearer " + localStorage.jwt,
-						},
-					}
-				)
-				.then(res => {
-					this.defectsListOneLevel = res.data
-				})
-				.catch(error => {
-					console.log(error)
-				})
-		},
-		getDefectsListOneLevelReplace(pointId) {
-			httpServer
-				.post(
-					"/ControlList/defects_1lvl_get_area",
-					{
-						area_id: pointId,
-					},
-
-					{
-						headers: {
-							Authorization: "Bearer " + localStorage.jwt,
-						},
-					}
-				)
-				.then(res => {
-					this.defectsListOneLevelReplace = res.data
-				})
-				.catch(error => {
-					console.log(error)
-				})
-		},
-		// Клик по иконке вкладки на карточке участка: повторный клик по уже открытой вкладке
-		// сворачивает панель. Сворачивание - только здесь, а не в show*-методах: они вызываются
-		// ещё и программно, чтобы перечитать открытую вкладку после сохранения.
-		toggleTab(tab, id, index) {
-			if (this.activeTab === tab && this.activePointId === id) {
-				this.activeTab = ""
-				this.activePointId = null
-				return
-			}
-			const openers = {
-				"type-downtime": this.showProblemListByArea,
-				responsible: this.showProblemByAreaList,
-				"types-downtime": this.showDefectsListByArea,
-				"email-list": this.showAdminEmailList,
-				"downtime-mailing": this.showDowntimeMailingList,
-				integrations: this.showIntegrationsPanel,
-				settings: this.showSettingsPanel,
-			}
-			openers[tab](id, index)
-		},
-
-		// вкладка "Настройки": потоки и SBS, данные и сохранение - в AreaSettingsPanel
-		showSettingsPanel(id, index) {
-			this.activeTab = "settings"
-			this.activePointId = id
-			this.save_index = index
-		},
-
-		async deleteDefect(id_defect) {
-			try {
-				await httpServer.post(
-					"/ControlList/del_defects",
-					{ id: id_defect },
-					{
-						headers: {
-							Authorization: `Bearer ${localStorage.jwt}`,
-						},
-					}
-				)
-
-				this.showDefectsListByArea(this.activePointId, this.save_index)
-
-				this.showSnackbar = true
-				this.backgroundSnackbarMessage = "success"
-				this.textSnackbarMessage = "Успешно удалено"
-			} catch (error) {
-				this.showSnackbar = true
-				this.backgroundSnackbarMessage = "error"
-				this.textSnackbarMessage = "Ошибка удаления"
-			}
-		},
-
-		getLayoutById() {
-			httpServer
-				.post(
-					"/andon/getLayoutById",
-					{
-						id: this.$route.params.id,
-					},
-					{
-						headers: {
-							Authorization: "Bearer " + localStorage.jwt,
-						},
-					}
-				)
-				.then(async res => {
-					this.layout = res.data
-				})
-				.catch(error => {
-					console.log(error)
-				})
-		},
-		getResponsibleArea() {
-			httpServer
-				.post(
-					"/andon/responsibleArea",
-					{
-						point_id: this.save_id,
-					},
-
-					{
-						headers: {
-							Authorization: "Bearer " + localStorage.jwt,
-						},
-					}
-				)
-				.then(res => {
-					this.problems_data = res.data
-				})
-				.catch(error => {
-					console.log(error)
-				})
-				.finally(() => {
-					this.tabContentLoading = false
-				})
-		},
-		async getControlPoints({ silent = false } = {}) {
-			if (!silent) this.controlPointsLoading = true
-			try {
-				const response = await httpServer.post(
-					"/andon/getControlPoinsByLayoutId",
-					{ id: this.$route.params.id },
-					{
-						headers: {
-							Authorization: `Bearer ${localStorage.jwt}`,
-						},
-					}
-				)
-
-				this.control_points = response.data
-				this.initializeControlPoints(this.control_points)
-			} catch (error) {
-				console.error("Error fetching control points:", error)
-			} finally {
-				this.controlPointsLoading = false
-			}
-		},
-
-		initializeControlPoints(controlPoints) {
-			controlPoints.forEach(element => {
-				element.switch_value = element.status === "active"
-			})
-		},
-		getAppsUsers() {
-			httpServer
-				.post("/Auth/getAppsUsers", {
-					app_id: 1,
-				})
-				.then(response => {
-					this.users = response.data
-				})
-				.catch(error => {
-					console.log(error)
-				})
-		},
-
-		showProblemListByArea(id, index) {
-			this.activeTab = "type-downtime"
-			this.activePointId = id
-			this.save_index = index
-			this.problems_area = []
-			this.tabContentLoading = true
-
-			httpServer
-				.post("/andon/getProblemListByArea", { point_id: id })
-				.then(res => {
-					this.problems_area = res.data
-				})
-				.catch(error => console.log(error))
-				.finally(() => {
-					this.tabContentLoading = false
-				})
-		},
-		showAdminEmailList(id, index) {
-			this.activeTab = "email-list"
-			this.activePointId = id
-			this.save_index = index
-			this.emailList = []
-			this.fetchEmailList(id)
-		},
-
-		// вкладка "Сторонние системы": данные грузит сама панель AreaIntegrationsPanel
-		showIntegrationsPanel(id, index) {
-			this.activeTab = "integrations"
-			this.activePointId = id
-			this.save_index = index
-		},
-
-		updateSelectedDefectsFromApi(defects) {
-			const visibleDefects = defects.flatMap(item => {
-				if (item.status_first_visible === true) {
-					return item.id
-				}
-				return []
-			})
-			this.selectedDefects = [...new Set(visibleDefects)]
-		},
-		showDefectsListByArea(id, index) {
-			this.activeTab = "types-downtime"
-			this.activePointId = id
-			this.save_index = index
-
-			this.$store.dispatch("getDefectsArea/fetchDefectsArea", id)
-		},
-
-		showProblemByAreaList(id, index) {
-			this.activeTab = "responsible"
-			this.activePointId = id
-			this.save_id = id
-			this.save_index = index
-			this.problems_data = []
-			this.tabContentLoading = true
-
-			httpServer
-				.post("/andon/getProblemListByArea", { point_id: id })
-				.then(res => {
-					this.problems_area = res.data
-					this.getResponsibleArea()
-				})
-				.catch(error => {
-					console.log(error)
-					this.tabContentLoading = false
-				})
-		},
-
-		showDialogSimple(id, index) {
-			this.activeTab = "new-type-downtime"
-			this.activePointId = id
-
+		showDialogSimple(pointId) {
+			this.openAddDowntimeDialog(pointId)
 			this.dialogAddIdlePoint = true
-			this.save_id = id
-
-			this.save_index = index
 			this.loadDowntimes()
 		},
 		// справочник простоев - из него выбирается простой при добавлении в точку
 		async loadDowntimes() {
-			this.downtimesLoading = true
 			try {
-				this.downtimes = await fetchDowntimes()
+				await this.fetchDowntimeDirectory()
 			} catch (error) {
-				this.downtimes = []
 				this.$toast.error("Ошибка загрузки справочника простоев")
-			} finally {
-				this.downtimesLoading = false
 			}
 		},
-
-		showDefectsOneLevelAddDialog(point_id, index) {
-			this.activeTab = "new-defects"
-			this.activePointId = point_id
-			this.dialogAddDefectLevelOne = true
-			this.save_point_id = point_id
-			this.save_index = index
-			this.getDefectsListOneLevel(point_id)
-		},
-		showDefectsTwoLevelAddDialog(point_id, index) {
-			this.activeTab = "new-defects"
-			this.activePointId = point_id
-			this.dialogAddDefectLevelTwo = true
-			this.save_point_id = point_id
-			this.save_index = index
-			this.getDefectsListOneLevelReplace(point_id)
-		},
-
-		deleteProblem(id, point_id, index) {
-			httpServer
-				.post("/andon/deleteProblem", {
-					id: id,
-				})
-				.then(() => {
-					this.showProblemListByArea(point_id, index)
-					this.showSnackbar = true
-					this.backgroundSnackbarMessage = "success"
-					this.textSnackbarMessage = "Успешно удалено"
-				})
-				.catch(() => {
-					this.showSnackbar = true
-					this.backgroundSnackbarMessage = "error"
-					this.textSnackbarMessage = "Ошибка удаления"
-				})
-		},
-		changePointStatus(id, status) {
-			httpServer
-				.post("/andon/changePointStatus", {
-					id: id,
-					status: status,
-				})
-				.then(() => {
-					this.getControlPoints({ silent: true })
-
-					this.showSnackbar = true
-					this.backgroundSnackbarMessage = "success"
-					this.textSnackbarMessage = "Статус успешно изменен"
-				})
-				.catch(() => {
-					this.showSnackbar = true
-					this.backgroundSnackbarMessage = "error"
-					this.textSnackbarMessage = "Ошибка изменения статуса"
-				})
-		},
-
-		showDialogAddResponsible(id) {
-			this.save_id_problem = id
-			this.dialogAddResponsible = true
-			this.selectedUsers = []
-			this.problems_data.forEach(problem => {
-				problem.people.forEach(people => {
-					if (problem.id == id) {
-						this.selectedUsers.push(Number(people.id_users))
-					}
-				})
-			})
-		},
-		saveResponsible(selectedUsers) {
-			httpServer
-				.post("/andon/changeResponsibleArea", {
-					id: this.save_id_problem,
-					users: selectedUsers,
-				})
-				.then(() => {
-					this.getResponsibleArea()
-					this.showSnackbar = true
-					this.backgroundSnackbarMessage = "success"
-					this.textSnackbarMessage = "Успешно сохранено"
-				})
-				.catch(() => {
-					this.showSnackbar = true
-					this.backgroundSnackbarMessage = "error"
-					this.textSnackbarMessage = "Ошибка сохранения"
-				})
-
-			this.dialog = false
-			this.selectedUsers = []
-		},
-		switchValueToggle(id, currentStatus) {
-			if (this.togglingPointId === id) return // запрос уже в процессе — игнорируем повторный клик
-
-			const newStatus = currentStatus === "active" ? "not_active" : "active"
-			this.togglingPointId = id
-
-			httpServer
-				.post("/andon/changePointStatus", {
-					id: id,
-					status: newStatus,
-				})
-				.then(() => {
-					this.getControlPoints({ silent: true })
-					this.showSnackbar = true
-					this.backgroundSnackbarMessage = "success"
-					this.textSnackbarMessage = "Статус контрольной точки успешно изменен"
-				})
-				.catch(() => {
-					this.showSnackbar = true
-					this.backgroundSnackbarMessage = "error"
-					this.textSnackbarMessage =
-						"Ошибка изменения статуса контрольной точки"
-				})
-				.finally(() => {
-					this.togglingPointId = null
-				})
-		},
-		confrimDelete(id, title) {
-			this.confrimDeleteDialog = true
-			this.saveIdCP = id
-			this.saveTitleCP = title
-		},
-		closeConfrimDeleteDialog() {
-			this.confrimDeleteDialog = false
-		},
-		deleteControlPoints() {
-			httpServer
-				.post("/andon/changePointStatus", {
-					id: this.saveIdCP,
-					status: "delete",
-				})
-				.then(() => {
-					this.getControlPoints({ silent: true })
-
-					this.showSnackbar = true
-					this.backgroundSnackbarMessage = "success"
-					this.textSnackbarMessage = "Контрольная точка успешно удалена"
-				})
-				.catch(() => {
-					this.showSnackbar = true
-					this.backgroundSnackbarMessage = "error"
-					this.textSnackbarMessage = "Ошибка удаления"
-				})
-				.finally(() => {
-					this.confrimDeleteDialog = false
-				})
-		},
-
-		backInterface() {
-			this.$router.push("/LayoutsList")
-		},
-
-		// emits компонента DialogAddIdlePoint
-
 		// { id_downtime, users } - простой выбран из справочника, настройки задаются там
 		async newIdlePoint({ id_downtime, users }) {
 			try {
-				await httpServer.post("/andon/newProblemByArea", {
-					point_id: this.save_id,
-					id_downtime,
-					users,
-				})
-				this.showSnackbar = true
-				this.backgroundSnackbarMessage = "success"
-				this.textSnackbarMessage = "Простой добавлен в контрольную точку"
+				await this.addDowntimeType({ downtimeId: id_downtime, userIds: users })
+				this.showSnackbarMessage("success", "Простой добавлен в контрольную точку")
 			} catch (error) {
-				this.showSnackbar = true
-				this.backgroundSnackbarMessage = "error"
-				this.textSnackbarMessage =
+				this.showSnackbarMessage(
+					"error",
 					error?.response?.data?.message || "Ошибка сохранения"
-			} finally {
-				this.showProblemListByArea(this.save_id, this.save_index)
+				)
+			}
+		},
+		async deleteProblem(problemId, pointId) {
+			try {
+				await this.deleteDowntimeType({ problemId, pointId })
+				this.showSnackbarMessage("success", "Успешно удалено")
+			} catch (error) {
+				this.showSnackbarMessage("error", "Ошибка удаления")
 			}
 		},
 		async onDowntimeTypesReorder(evt) {
-			const moved = this.problems_area[evt.newIndex]
 			try {
-				await httpServer.post("/andon/moveProblem", {
-					id: moved.id,
-					position: evt.newIndex,
-				})
-				this.showSnackbar = true
-				this.backgroundSnackbarMessage = "success"
-				this.textSnackbarMessage = "Порядок типов простоя сохранён"
-			} catch (e) {
-				console.log(e)
-				this.showSnackbar = true
-				this.backgroundSnackbarMessage = "error"
-				this.textSnackbarMessage = "Не удалось сохранить порядок, список восстановлен"
-				this.showProblemListByArea(this.activePointId, this.save_index)
+				await this.reorderDowntimeTypes({ position: evt.newIndex })
+				this.showSnackbarMessage("success", "Порядок типов простоя сохранён")
+			} catch (error) {
+				this.showSnackbarMessage(
+					"error",
+					"Не удалось сохранить порядок, список восстановлен"
+				)
 			}
 		},
 
-		// emit события из компонента DialogAddDefect
-		saveDefectOneLevel(defectValue) {
-			httpServer
-				.post(
-					"/ControlList/add_defects_lvl1",
-					{
-						prod_area_id: this.save_point_id,
-						id_lvl1: defectValue,
-					},
-					{
-						headers: {
-							Authorization: "Bearer " + localStorage.jwt,
-						},
-					}
-				)
-				.then(async () => {
-					this.showDefectsListByArea(this.activePointId, this.save_index)
-					this.$toast.success("Дефект 1 уровня успешно сохранен!")
-				})
-				.catch(() => {
-					this.$toast.error("Ошибка сохранения дефекта!")
-				})
+		// Ответственные
+
+		showDialogAddResponsible(problemId) {
+			this.responsibleProblemId = problemId
+			this.dialogAddResponsible = true
+			this.selectedUsers = this.responsibles
+				.filter(problem => problem.id == problemId)
+				.flatMap(problem => problem.people.map(person => Number(person.id_users)))
 		},
-		saveDefectTwoLevel(defectsName, defectValue) {
-			httpServer
-				.post(
-					"/ControlList/add_defects_lvl2",
-					{
-						prod_area_id: this.save_point_id,
-						defects_name: defectsName,
-						id_lvl1: defectValue,
-					},
-					{
-						headers: {
-							Authorization: "Bearer " + localStorage.jwt,
-						},
-					}
-				)
-				.then(async () => {
-					this.showDefectsListByArea(this.activePointId, this.save_index)
-					this.$toast.success("Дефект 2 уровня успешно сохранен!")
-				})
-				.catch(() => {
-					this.$toast.error("Ошибка сохранения дефекта!")
-				})
-		},
-		async fetchEmailList(id) {
-			const payload = {
-				area_id: id,
-			}
-			this.tabContentLoading = true
+		async saveResponsible(selectedUsers) {
+			const problemId = this.responsibleProblemId
+			this.selectedUsers = []
 			try {
-				const response = await httpServer.post(
-					"/andon/mailing_MW_get2area",
-					payload
-				)
-				this.emailList = response.data.mailing_list
-			} catch (err) {
-				console.log(err)
-			} finally {
-				this.tabContentLoading = false
+				await this.saveResponsibles({ problemId, userIds: selectedUsers })
+				this.showSnackbarMessage("success", "Успешно сохранено")
+			} catch (error) {
+				this.showSnackbarMessage("error", "Ошибка сохранения")
 			}
 		},
-		isShowDialogAddEmail() {
+
+		// Рассылка отчёта
+
+		openAddEmailDialog() {
 			this.dialogAddEmail = true
 		},
-
 		closeAddEmailDialog() {
 			this.dialogAddEmail = false
 			this.emailValue = ""
 		},
 		async completeAddEmail() {
 			this.dialogAddEmail = false
-
-			const payload = {
-				area_id: this.activePointId,
-				mail: this.emailValue.trim(),
-			}
+			const mail = this.emailValue.trim()
 			try {
-				await httpServer.post("/andon/mailing_MW_insert", payload)
-				this.fetchEmailList(this.activePointId)
+				await this.addEmail(mail)
 				this.$toast.success(`Успешное сохранение ${this.emailValue} `)
-			} catch (err) {
+			} catch (error) {
 				this.$toast.error("Ошибка сохранения")
 			} finally {
 				this.emailValue = ""
 			}
 		},
-
-		async deleteEmail(item) {
-			const payload = {
-				id: item.mailing_id,
-			}
+		async removeEmail(item) {
 			try {
-				await httpServer.post("/andon/mailing_MW_delete", payload)
-				this.fetchEmailList(this.activePointId)
+				await this.deleteEmail(item.mailing_id)
 				this.$toast.success(`Успешное сохранение ${item.mail_url} `)
-			} catch (err) {
+			} catch (error) {
 				this.$toast.error(`Ошибка удаления ${item.mail_url} `)
 			}
 		},
-		showDowntimeMailingList(id, index) {
-			this.activeTab = "downtime-mailing"
-			this.activePointId = id
-			this.save_index = index
-			this.downtime_mailing_data = []
-			this.fetchDowntimeMailingByArea(id)
-		},
-		async fetchDowntimeMailingByArea(areaId) {
-			this.tabContentLoading = true
-			try {
-				const response = await httpServer.post("/andon/downtimeMailingGetByArea", { area_id: areaId })
-				this.downtime_mailing_data = response.data
-			} catch (err) {
-				this.$toast.error("Ошибка загрузки рассылки простоев")
-			} finally {
-				this.tabContentLoading = false
-			}
-		},
+
+		// Рассылка простоев
+
 		showDialogAddDowntimeMailing(problemId) {
-			this.downtimeMailingSaveProblemId = problemId
+			this.downtimeMailingProblemId = problemId
 			this.downtimeMailingEmail = ""
 			this.downtimeMailingNotifyStart = true
 			this.downtimeMailingNotifyEnd = true
@@ -1404,104 +793,32 @@ export default {
 		async completeAddDowntimeMailing() {
 			this.dialogAddDowntimeMailing = false
 			try {
-				await httpServer.post("/andon/downtimeMailingAdd", {
-					problem_id: this.downtimeMailingSaveProblemId,
+				await this.addDowntimeMailing({
+					problemId: this.downtimeMailingProblemId,
 					email: this.downtimeMailingEmail.trim(),
-					notify_start: this.downtimeMailingNotifyStart,
-					notify_end: this.downtimeMailingNotifyEnd,
+					notifyStart: this.downtimeMailingNotifyStart,
+					notifyEnd: this.downtimeMailingNotifyEnd,
 				})
-				this.fetchDowntimeMailingByArea(this.activePointId)
 				this.$toast.success(`Email ${this.downtimeMailingEmail} добавлен`)
-			} catch (err) {
+			} catch (error) {
 				this.$toast.error("Ошибка добавления email")
 			}
 		},
-		hasNotifyStart(item) {
-			return item.mailings && item.mailings.some(m => m.notify_start)
-		},
-		hasNotifyEnd(item) {
-			return item.mailings && item.mailings.some(m => m.notify_end)
-		},
-		async deleteDowntimeMailing(id) {
+		async removeDowntimeMailing(mailingId) {
 			try {
-				await httpServer.post("/andon/downtimeMailingDelete", { id })
-				this.fetchDowntimeMailingByArea(this.activePointId)
+				await this.deleteDowntimeMailing(mailingId)
 				this.$toast.success("Email удалён")
-			} catch (err) {
+			} catch (error) {
 				this.$toast.error("Ошибка удаления email")
 			}
-		},
-		truncatedTitle(title) {
-			const maxLength = 30
-			if (title.length > maxLength) {
-				return title.substring(0, maxLength) + "..."
-			}
-			return title
-		},
-		isDefectSelected(defectId) {
-			return this.selectedDefects.includes(defectId)
-		},
-	},
-	computed: {
-		// id_downtime простоев, уже добавленных в открытую точку - в диалоге они недоступны
-		usedDowntimeIds() {
-			return (this.problems_area || []).map(problem => problem.id_downtime)
-		},
-		qntDefect() {
-			return this.selectedDefects.length
-		},
-
-		isAddButtonDisabled() {
-			return !isValidEmail(this.emailValue)
-		},
-		isDowntimeMailingEmailInvalid() {
-			return !isValidEmail(this.downtimeMailingEmail)
-		},
-		filteredPoints() {
-			return this.switch_value
-				? this.control_points
-				: this.control_points.filter(point => point.status === "active")
-		},
-
-		change_num() {
-			return this.interface_properties.interface_number
-		},
-
-		isButtonValid() {
-			return this.new_problem_title.length > 0 && this.selectedUsers.length > 0
-		},
-
-		isButtonValid1() {
-			return this.defects_name.length > 0
 		},
 	},
 }
 </script>
 
 <style lang="scss" scoped>
-.test-bg {
-	background: #fff;
-	z-index: 9999;
-	width: 100%;
-	height: 100%;
-}
-
-.container {
-	max-width: 1760px;
-	padding: 0 15px;
-	margin: 0 auto;
-}
-
 .cursor-pointer {
 	cursor: pointer;
-}
-
-.d-none {
-	display: none;
-}
-
-.flat-chip {
-	border-radius: 0 !important;
 }
 
 .active-icon-background {
@@ -1518,11 +835,6 @@ export default {
 	display: flex;
 }
 
-.area-cards {
-	margin: 0;
-	color: #fff;
-	padding: 20px 0;
-}
 //scss
 .card-row {
 	display: flex;
@@ -1610,36 +922,6 @@ export default {
 		opacity: 1;
 		box-shadow: 0 8px 18px rgba(45, 45, 45, 0.18);
 	}
-}
-
-.defects-card {
-	&__title {
-		font-weight: 700;
-		font-size: 14px;
-		color: #2d2d2d;
-		text-align: left;
-		max-width: 150px;
-		white-space: nowrap;
-	}
-	&__subtitle {
-		font-weight: 700;
-		font-size: 12px;
-		color: #2d2d2dc0;
-	}
-}
-
-.defect-button {
-	display: flex;
-	width: 205px;
-	gap: 20px;
-	align-items: center;
-	margin-top: 20px;
-	margin-left: auto;
-	cursor: pointer;
-}
-
-.not-active-card {
-	opacity: 0.6;
 }
 
 .switch-wrapper {

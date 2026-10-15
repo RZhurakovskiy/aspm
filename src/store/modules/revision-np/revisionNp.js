@@ -194,7 +194,7 @@ const mutations = {
 };
 
 const actions = {
-  // ───── Открытие экрана ─────
+  // Открытие экрана
 
   async initJournal({ commit, dispatch }, currentAreaId) {
     commit("SET_CURRENT_AREA_ID", currentAreaId);
@@ -264,7 +264,7 @@ const actions = {
     }
   },
 
-  // ───── Журнал ─────
+  // Журнал
 
   async fetchJournal({ state, getters, commit }) {
     commit("SET_JOURNAL_LOADING", true);
@@ -318,7 +318,7 @@ const actions = {
     return dispatch("fetchHistory", revisionNpId);
   },
 
-  // ───── Диалог пересмотра ─────
+  // Диалог пересмотра
 
   openRevisionDialog({ commit, dispatch }, { model, shift, defect, date }) {
     dispatch("fetchWorkers");
@@ -395,7 +395,7 @@ const actions = {
     }
   },
 
-  // ───── Ручное добавление в журнал ─────
+  // Ручное добавление в журнал
 
   async fetchWorkers({ commit }) {
     try {
@@ -492,7 +492,7 @@ const actions = {
     dispatch("fetchJournal");
   },
 
-  // ───── Данные для других экранов ─────
+  // Данные для других экранов
 
   /** Сумма годного для кнопки группового пересмотра несоответствующей продукции в списке участков. */
   async fetchOkSum(_context, params) {

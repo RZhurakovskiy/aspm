@@ -9,6 +9,9 @@ export const TAB_RESPONSIBLE = "responsible";
 export const TAB_DEFECTS = "types-downtime";
 export const TAB_EMAIL_LIST = "email-list";
 export const TAB_DOWNTIME_MAILING = "downtime-mailing";
+/** Данные этих двух вкладок грузят и сохраняют свои панели. */
+export const TAB_INTEGRATIONS = "integrations";
+export const TAB_SETTINGS = "settings";
 /** Служебное значение: открыт диалог добавления простоя, содержимое вкладок скрыто. */
 export const TAB_ADD_DOWNTIME_DIALOG = "new-type-downtime";
 
@@ -104,7 +107,7 @@ const mutations = {
 };
 
 const actions = {
-  // ───── Открытие экрана ─────
+  // Открытие экрана
 
   /** Три независимых запроса идут параллельно, как и раньше. */
   init({ commit, dispatch }, layoutId) {
@@ -146,7 +149,7 @@ const actions = {
     }
   },
 
-  // ───── Статус точки ─────
+  // Статус точки
 
   /**
    * Включает или выключает точку. Повторный вызов, пока идёт запрос, игнорируется.
@@ -172,7 +175,7 @@ const actions = {
     dispatch("fetchPoints", { silent: true });
   },
 
-  // ───── Вкладки карточки точки ─────
+  // Вкладки карточки точки
 
   /**
    * Открывает вкладку точки и грузит её данные. Повторный клик по уже открытой вкладке сворачивает её.
@@ -273,7 +276,7 @@ const actions = {
     }
   },
 
-  // ───── Типы простоев ─────
+  // Типы простоев
 
   /** Открывает диалог добавления простоя: вкладки скрываются, справочник грузится отдельно. */
   openAddDowntimeDialog({ commit }, pointId) {
@@ -324,14 +327,14 @@ const actions = {
     }
   },
 
-  // ───── Ответственные ─────
+  // Ответственные
 
   async saveResponsibles({ state, dispatch }, { problemId, userIds }) {
     await controlPointsApi.changeResponsibles({ problemId, userIds });
     dispatch("fetchResponsibles", state.activePointId);
   },
 
-  // ───── Рассылка отчёта по email ─────
+  // Рассылка отчёта по email
 
   async addEmail({ state, dispatch }, mail) {
     await controlPointsApi.addEmail({ areaId: state.activePointId, mail });
@@ -343,7 +346,7 @@ const actions = {
     dispatch("fetchEmails", state.activePointId);
   },
 
-  // ───── Рассылка по простоям ─────
+  // Рассылка по простоям
 
   async addDowntimeMailing({ state, dispatch }, { problemId, email, notifyStart, notifyEnd }) {
     await controlPointsApi.addDowntimeMailing({ problemId, email, notifyStart, notifyEnd });

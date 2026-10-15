@@ -17,7 +17,7 @@ class ControlPointsService {
 		this.http = httpClient
 	}
 
-	// ───── Дефекты участка (используются модулями getDefectsArea и editDefectsArea) ─────
+	// Дефекты участка (используются модулями getDefectsArea и editDefectsArea)
 
 	async fetchDefectsArea(payload) {
 		const response = await this.http.post('/defects/defects_get_area', payload)
@@ -31,7 +31,7 @@ class ControlPointsService {
 		return response.data
 	}
 
-	// ───── Участок и точки ─────
+	// Участок и точки
 
 	/** Лейаут (название и данные для шапки). */
 	async getLayoutById(layoutId) {
@@ -65,7 +65,7 @@ class ControlPointsService {
 		return response.data
 	}
 
-	// ───── Типы простоев ─────
+	// Типы простоев
 
 	/** Типы простоев точки по порядку. */
 	async getProblemsByArea(pointId) {
@@ -99,7 +99,7 @@ class ControlPointsService {
 		return response.data
 	}
 
-	// ───── Ответственные ─────
+	// Ответственные
 
 	/** Типы простоев точки вместе с ответственными. */
 	async getResponsibles(pointId) {
@@ -125,7 +125,7 @@ class ControlPointsService {
 		return response.data
 	}
 
-	// ───── Рассылка отчёта по email ─────
+	// Рассылка отчёта по email
 
 	async getEmails(areaId) {
 		const response = await this.http.post('/andon/mailing_MW_get2area', { area_id: areaId })
@@ -145,7 +145,7 @@ class ControlPointsService {
 		return response.data
 	}
 
-	// ───── Рассылка по простоям ─────
+	// Рассылка по простоям
 
 	async getDowntimeMailing(areaId) {
 		const response = await this.http.post('/andon/downtimeMailingGetByArea', {
