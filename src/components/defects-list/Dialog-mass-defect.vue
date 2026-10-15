@@ -73,7 +73,7 @@
 						></v-autocomplete>
 					</v-col>
 					<v-col>
-						<span>Выберите тип {{ isLocation ? "NRFT" : "РЕМОНТ" }}/БРАК:</span>
+						<span>Выберите тип {{ terms.nrftUpper }}/БРАК:</span>
 						<v-autocomplete
 							:items="typeDefect"
 							item-text="title"
@@ -124,6 +124,7 @@
 <script>
 import { mapGetters } from "vuex"
 import { BASE_LOCATION } from "@/config/appEnv"
+import { getTerms } from "@/constants/terminology"
 
 export default {
 	name: "DialogMassDefect",
@@ -196,6 +197,9 @@ export default {
 		},
 	},
 	computed: {
+		terms() {
+			return getTerms()
+		},
 		...mapGetters("getTop16Defects", ["getDefectSecondLevel"]),
 		/**
 		 * @computed getLocation

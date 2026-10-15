@@ -10,7 +10,7 @@
 			@click="changeListStatus()"
 			v-if="isLocation"
 		>
-			{{ statusNrftOrScrap ? "NRFT" : "БРАК" }}
+			{{ statusNrftOrScrap ? terms.nrftUpper : "БРАК" }}
 		</v-btn>
 
 		<v-btn
@@ -19,7 +19,7 @@
 			@click="changeListStatus()"
 			v-if="!isLocation"
 		>
-			{{ statusNrftOrScrap ? "РЕМОНТ" : "БРАК" }}
+			{{ statusNrftOrScrap ? terms.nrftUpper : "БРАК" }}
 		</v-btn>
 
 		<v-btn
@@ -32,7 +32,7 @@
 		<div class="text-start ml-2">
 			<div>
 				<span
-					>Кол-во зафиксированного - {{ isLocation ? "НП" : "Ремонта" }}:
+					>Кол-во зафиксированного - {{ terms.gen }}:
 				</span>
 				<v-progress-circular
 					v-if="loadingDefectCard"
@@ -60,6 +60,7 @@
 
 <script>
 import { BASE_LOCATION } from "@/config/appEnv"
+import { getTerms } from "@/constants/terminology"
 
 export default {
 	name: "DefectRegistrationGroupButtons",
@@ -88,6 +89,9 @@ export default {
 		},
 	},
 	computed: {
+		terms() {
+			return getTerms()
+		},
 		/**
 		 * @computed getLocation
 		 * @description получение env переменной для определения локации

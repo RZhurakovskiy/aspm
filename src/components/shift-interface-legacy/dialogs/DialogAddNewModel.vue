@@ -560,7 +560,7 @@
 
                     <div class="field-grid__item">
                       <div class="text-left">
-                        <span>{{ isLocation ? "НП" : "Ремонт" }}/Брак:</span>
+                        <span>{{ terms.nomCap }}/Брак:</span>
                       </div>
                       <v-autocomplete
                         :items="isNpOrScrap"
@@ -786,6 +786,7 @@ import { DOWNTIME_TYPES } from "@/constants/downTimeTypes";
 import { mapGetters, mapState } from "vuex";
 import shiftLegacyStoreMixin from "../shiftLegacyStoreMixin.js";
 import { BASE_LOCATION } from "@/config/appEnv";
+import { getTerms } from "@/constants/terminology";
 import { parseDecimalInput } from "@/general-functions/parseDecimalInput";
 
 /**
@@ -919,6 +920,9 @@ export default {
   },
 
   computed: {
+    terms() {
+      return getTerms();
+    },
     ...mapGetters("getAreasInDefects", [
       "getDefectsFirstLevel",
       "getAllDefectsSecondLevelFlat",
@@ -1117,11 +1121,7 @@ export default {
     },
 
     isNpOrScrap() {
-      if (this.isLocation) {
-        return ["НП", "Брак"];
-      } else {
-        return ["Ремонт", "Брак"];
-      }
+      return [getTerms().nomCap, "Брак"]
     },
 
     /**
@@ -1454,13 +1454,7 @@ export default {
           new_id_defect_1lvl: defect.defectFirstLevel,
           new_id_defect_2lvl: defect.defectSecondLevel,
           quant: defect.quantity,
-          type_defect: this.isLocation
-            ? defect.nrftOrScrap === "НП"
-              ? "nrft"
-              : "scrap"
-            : defect.nrftOrScrap === "Ремонт"
-            ? "nrft"
-            : "scrap",
+          type_defect: defect.nrftOrScrap === getTerms().nomCap ? "nrft" : "scrap",
           description: defect.description,
           reason: defect.root,
           measures: defect.measures,

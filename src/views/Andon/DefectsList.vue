@@ -287,6 +287,7 @@ import {
 
 import { mapGetters, mapState } from "vuex"
 import { BASE_LOCATION } from "@/config/appEnv"
+import { getTerms } from "@/constants/terminology"
 
 /** Артикул-заглушка колонок snapshot (как в ShiftInterfaceCopy / ShiftInformationTable). */
 const SNAPSHOT_COPY_ARTICLE_PLACEHOLDER = "0000000"
@@ -1280,9 +1281,8 @@ export default {
 		},
 
 		snapDefectStatusLabel(typeDefect) {
-			const isBor = BASE_LOCATION === "Bor"
 			if (typeDefect === "scrap") return "Брак"
-			return isBor ? "НП" : "Ремонт"
+			return getTerms().nomCap
 		},
 
 		/**

@@ -6,7 +6,7 @@
 				class="text-subtitle-2 text-center white--text mb-10"
 			>
 				<v-col>
-					<h3>Детальная информация о {{ isLocation ? "NRFT" : "РЕМОНТЕ" }}</h3>
+					<h3>Детальная информация о {{ terms.nrftGen }}</h3>
 				</v-col>
 			</v-card-title>
 			<v-card-text class="mt-10">
@@ -44,6 +44,7 @@
 import { cardBackground } from "@/constans/colors.js"
 import { mapGetters } from "vuex"
 import { BASE_LOCATION } from "@/config/appEnv"
+import { getTerms } from "@/constants/terminology"
 
 export default {
 	props: {
@@ -84,6 +85,9 @@ export default {
 		},
 	},
 	computed: {
+		terms() {
+			return getTerms()
+		},
 		...mapGetters("getNrftWeek", ["getNrftWeekData"]),
 		...mapGetters("getNrftDay", ["getNrftDayData"]),
 		...mapGetters("getNrftShift", ["getNrftShiftData"]),

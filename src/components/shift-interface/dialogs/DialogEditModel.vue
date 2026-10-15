@@ -587,7 +587,7 @@
                     </div>
                     <div class="field-grid__item">
                       <div class="text-left">
-                        <span>{{ isLocation ? "НП" : "Ремонт" }}/Брак:</span>
+                        <span>{{ terms.nomCap }}/Брак:</span>
                       </div>
                       <v-autocomplete
                         :items="isNpOrScrap"
@@ -1278,6 +1278,7 @@ import {
 } from "@/utils/dateTimeMask";
 import { mapGetters, mapState } from "vuex";
 import { BASE_LOCATION } from "@/config/appEnv";
+import { getTerms } from "@/constants/terminology";
 import { parseDecimalInput } from "@/general-functions/parseDecimalInput";
 /**
  * @component EditModelDialog
@@ -1756,9 +1757,7 @@ export default {
             quantity: defect.quant || null,
             nrftOrScrap:
               defect.type_defect === "nrft"
-                ? this.isLocation
-                  ? "НП"
-                  : "Ремонт"
+                ? getTerms().nomCap
                 : "Брак",
             description: defect.description || "",
             root: defect.reason || "",
@@ -2766,13 +2765,7 @@ export default {
             new_id_defect_1lvl: defect.defectFirstLevel,
             new_id_defect_2lvl: defect.defectSecondLevel,
             quant: defect.quantity,
-            type_defect: this.isLocation
-              ? defect.nrftOrScrap === "НП"
-                ? "nrft"
-                : "scrap"
-              : defect.nrftOrScrap === "Ремонт"
-              ? "nrft"
-              : "scrap",
+            type_defect: defect.nrftOrScrap === getTerms().nomCap ? "nrft" : "scrap",
             description: defect.description,
             reason: defect.root,
             measures: defect.measures,
@@ -2821,13 +2814,7 @@ export default {
           new_id_defect_1lvl: defect.defectFirstLevel,
           new_id_defect_2lvl: defect.defectSecondLevel,
           quant: defect.quantity,
-          type_defect: this.isLocation
-            ? defect.nrftOrScrap === "НП"
-              ? "nrft"
-              : "scrap"
-            : defect.nrftOrScrap === "Ремонт"
-            ? "nrft"
-            : "scrap",
+          type_defect: defect.nrftOrScrap === getTerms().nomCap ? "nrft" : "scrap",
           description: defect.description,
           reason: defect.root,
           measures: defect.measures,
@@ -2905,6 +2892,9 @@ export default {
   },
 
   computed: {
+    terms() {
+      return getTerms();
+    },
     /**
      * @computed correctiveActionTimeLossFieldClass
      * @description Подсветка «Потери в шт.» и «Потеря по времени, мин»:
@@ -3045,7 +3035,7 @@ export default {
     },
 
     isNpOrScrap() {
-      return this.isLocation ? ["НП", "Брак"] : ["Ремонт", "Брак"];
+      return [getTerms().nomCap, "Брак"];
     },
 
     isFormValid() {
