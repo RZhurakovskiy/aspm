@@ -153,6 +153,7 @@
 			:category="category"
 			:categories="categories"
 			:articles="articles"
+			:articlesLoading="articlesLoading"
 			:selectedItem="selectedItem"
 			:workers="workers"
 		/>
@@ -176,6 +177,7 @@ import DialogAddJournalNP from '@/components/revision-np/DialogAddJournalNP.vue'
 // импорт функции проверки аторизации
 
 import { getMaterialName } from '@/api/general-api/getMaterialName.js'
+import { BASE_LOCATION } from '@/config/appEnv'
 import {
 	accentBackground,
 	accentBackgroundColor,
@@ -260,6 +262,7 @@ export default {
 			arrayLengthStatus: false, // индикация для проверки длины массива. Используется в условной отрисовки сообщения, что данные пустые, взамен на прямую проверку длины массива в v-if
 			defectId: null,
 			articles: [],
+			articlesLoading: false,
 			flagManual: false,
 			manualId: null,
 			objectRevision: null,
@@ -287,6 +290,8 @@ export default {
 	},
 	watch: {
 		searchInput(newVal) {
+			// вне Бора артикулы берутся из справочника целиком, удалённый поиск не нужен
+			if (!this.isBorLocation) return
 			if (newVal != null) {
 				if (newVal.length > 6) {
 					this.getAutocompleteItems(newVal)
@@ -355,6 +360,26 @@ export default {
 					this.articles = response.data
 				})
 				.catch(() => {})
+		},
+		/**
+		 * Загружает справочник артикулов целиком (пустой запрос) для локаций, кроме Бора.
+		 * Повторно не запрашивается, пока в списке уже есть данные.
+		 */
+		async loadArticlesCatalog() {
+			if (this.articlesLoading || this.articles.length) return
+			this.articlesLoading = true
+			try {
+				const response = await getMaterialName('')
+				this.articles = Array.isArray(response?.data) ? response.data : []
+			} catch (error) {
+				console.error('Не удалось загрузить справочник артикулов:', error)
+				this.articles = []
+				this.showSnackbar = true
+				this.backgroundSnackbarMessage = 'error'
+				this.textSnackbarMessage = 'Не удалось загрузить справочник артикулов'
+			} finally {
+				this.articlesLoading = false
+			}
 		},
 		filterCheckerTable(checkerValue) {
 			this.checkerValue = checkerValue
@@ -475,6 +500,9 @@ export default {
 		isShowDialogAddJournalNP() {
 			this.getWorkers()
 			this.isShowDialogAddJournal = true
+			if (!this.isBorLocation) {
+				this.loadArticlesCatalog()
+			}
 		},
 		completeAddJournalNP(
 			date,
@@ -654,6 +682,9 @@ export default {
 		},
 	},
 	computed: {
+		isBorLocation() {
+			return BASE_LOCATION === 'Bor'
+		},
 		selectedAreaTitle() {
 			if (!this.areaId) return ''
 			const selectedArea = (this.areasList || []).find(

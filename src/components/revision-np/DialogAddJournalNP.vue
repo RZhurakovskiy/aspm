@@ -64,15 +64,17 @@
 					<v-col>
 						<span>Артикль:</span>
 						<v-autocomplete
-							no-data-text="Введите артикль"
+							:no-data-text="articleNoDataText"
 							v-model="localArticle"
 							:search-input.sync="localSearchInput"
 							:items="localArticles"
-							item-text="materialoldid"
+							:item-text="articleItemText"
 							item-value="materialoldid"
+							:loading="!isBorLocation && articlesLoading"
 							:label="localArticle"
 							solo
 							dense
+							@change="onArticleChange"
 						></v-autocomplete>
 					</v-col>
 				</v-row>
@@ -128,6 +130,7 @@
 
 <script>
 import CalendarLine from '@/components/CalendarLine.vue'
+import { BASE_LOCATION } from '@/config/appEnv'
 
 export default {
 	// пропсы из родительского компонента
@@ -146,6 +149,7 @@ export default {
 		nokItems: Array,
 		categories: Array,
 		articles: Array,
+		articlesLoading: Boolean,
 		searchInput: String,
 		selectedItem: Object,
 		workers: Array,
@@ -257,6 +261,17 @@ export default {
 			)
 			this.resetForm()
 		},
+		/**
+		 * Вне Бора модель подставляется из выбранного артикула справочника.
+		 * На Боре модель приходит от родителя после удалённого поиска.
+		 */
+		onArticleChange(value) {
+			if (this.isBorLocation) return
+			const selected = (this.localArticles || []).find(
+				item => item.materialoldid === value
+			)
+			this.localModel = selected?.materialname || null
+		},
 		addNokItem() {
 			this.$emit('addNokItem')
 		},
@@ -265,6 +280,25 @@ export default {
 		},
 	},
 	computed: {
+		isBorLocation() {
+			return BASE_LOCATION === 'Bor'
+		},
+		/** На Боре — поле для удалённого поиска, вне Бора — «артикул — название», по обеим частям работает поиск */
+		articleItemText() {
+			if (this.isBorLocation) return 'materialoldid'
+			return item => {
+				const article = item?.materialoldid || ''
+				const name = (item?.materialname || '').trim()
+				return article && name ? `${article} — ${name}` : article || name
+			}
+		},
+		articleNoDataText() {
+			if (this.isBorLocation) return 'Введите артикль'
+			if (this.articlesLoading) return 'Загрузка справочника...'
+			return this.localArticles && this.localArticles.length
+				? 'Нет совпадений'
+				: 'Справочник пуст'
+		},
 		isFormValid() {
 			const quantity = Number(this.localRevisionQuantity)
 			return Boolean(
