@@ -15,7 +15,7 @@ export const TAB_SETTINGS = "settings";
 /** Служебное значение: открыт диалог добавления простоя, содержимое вкладок скрыто. */
 export const TAB_ADD_DOWNTIME_DIALOG = "new-type-downtime";
 
-const POINT_STATUS_ACTIVE = "active";
+export const POINT_STATUS_ACTIVE = "active";
 const POINT_STATUS_NOT_ACTIVE = "not_active";
 const POINT_STATUS_DELETED = "delete";
 

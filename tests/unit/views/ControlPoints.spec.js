@@ -304,7 +304,7 @@ describe("ControlPoints: экран точек контроля", () => {
 		it("диалог добавления открывается и грузит справочник простоев", async () => {
 			const { wrapper, store } = await mountScreen()
 
-			wrapper.vm.showDialogSimple(POINT_ID)
+			wrapper.vm.showDialogAddDowntime(POINT_ID)
 			await flushPromises()
 
 			expect(wrapper.vm.dialogAddIdlePoint).toBe(true)
@@ -316,7 +316,7 @@ describe("ControlPoints: экран точек контроля", () => {
 			const { wrapper } = await mountScreen()
 			fetchDowntimes.mockRejectedValue(new Error("network"))
 
-			wrapper.vm.showDialogSimple(POINT_ID)
+			wrapper.vm.showDialogAddDowntime(POINT_ID)
 			await flushPromises()
 
 			expect(toast.error).toHaveBeenCalledWith("Ошибка загрузки справочника простоев")
@@ -324,7 +324,7 @@ describe("ControlPoints: экран точек контроля", () => {
 
 		it("выбранный из справочника простой добавляется в открытую точку", async () => {
 			const { wrapper } = await mountScreen()
-			wrapper.vm.showDialogSimple(POINT_ID)
+			wrapper.vm.showDialogAddDowntime(POINT_ID)
 			await flushPromises()
 
 			await wrapper.vm.newIdlePoint({ id_downtime: 9, users: [5, 6] })
@@ -335,7 +335,7 @@ describe("ControlPoints: экран точек контроля", () => {
 
 		it("при ошибке добавления показывает сообщение сервера, а без него общий текст", async () => {
 			const { wrapper } = await mountScreen()
-			wrapper.vm.showDialogSimple(POINT_ID)
+			wrapper.vm.showDialogAddDowntime(POINT_ID)
 			await flushPromises()
 
 			controlPointsApi.addProblem.mockRejectedValueOnce({ response: { data: { message: "Такой простой уже есть" } } })

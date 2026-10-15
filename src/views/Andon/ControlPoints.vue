@@ -22,7 +22,7 @@
 						</div>
 
 						<div class="card-row__switch">
-							<span class="text-caption" v-if="point.status === 'active'">ВКЛ.</span>
+							<span class="text-caption" v-if="isPointActive(point)">ВКЛ.</span>
 							<span class="text-caption" v-else>ВЫКЛ.</span>
 							<div
 								class="switch-wrapper"
@@ -32,7 +32,7 @@
 									:key="`switch-${point.id}-${switchRevision}`"
 									color="#A79B64"
 									:disabled="togglingPointId === point.id"
-									:input-value="point.status === 'active'"
+									:input-value="isPointActive(point)"
 									@click="togglePoint(point)"
 								></v-switch>
 								<v-progress-circular
@@ -117,7 +117,7 @@
 					<div class="d-flex justify-end mb-5">
 						<AddButton
 							label="Добавить простой из справочника"
-							@click="showDialogSimple(point.id)"
+							@click="showDialogAddDowntime(point.id)"
 						/>
 					</div>
 					<div v-if="isTabLoading" class="text-center pa-4">
@@ -434,6 +434,7 @@ import DialogAddResponsible from "@/components/controlPoints/dialogs/DialogAddRe
 import ContolPointsHeader from "@/components/controlPoints/header/ContolPointsHeader.vue"
 
 import {
+	POINT_STATUS_ACTIVE,
 	TAB_DEFECTS,
 	TAB_DOWNTIME_MAILING,
 	TAB_DOWNTIME_TYPES,
@@ -445,8 +446,18 @@ import {
 import { accentBackground } from "@/constans/colors.js"
 import { isValidEmail } from "@/utils/email"
 
-// Вкладки карточки точки в порядке иконок
-const CARD_TABS = [
+const TABS = Object.freeze({
+	downtimeTypes: TAB_DOWNTIME_TYPES,
+	responsible: TAB_RESPONSIBLE,
+	defects: TAB_DEFECTS,
+	emailList: TAB_EMAIL_LIST,
+	downtimeMailing: TAB_DOWNTIME_MAILING,
+	integrations: TAB_INTEGRATIONS,
+	settings: TAB_SETTINGS,
+})
+
+// Вкладки карточки точки в порядке иконок (заморожены: Vue не обходит статический список)
+const CARD_TABS = Object.freeze([
 	{ tab: TAB_DOWNTIME_TYPES, title: "Типы простоев", caption: "Типы простоев", icon: "mdi-list-box", iconColor: "black" },
 	{ tab: TAB_RESPONSIBLE, title: "Ответственный", caption: "Ответственный", icon: "mdi-account-box", iconColor: "black" },
 	{ tab: TAB_DEFECTS, title: "Типы дефектов", caption: "Типы дефектов", icon: "mdi-alert-box", iconColor: "black" },
@@ -460,7 +471,7 @@ const CARD_TABS = [
 		iconColor: "#2d2d2d",
 	},
 	{ tab: TAB_SETTINGS, title: "Настройки участка: потоки и SBS", caption: "Настройки", icon: "mdi-cog", iconColor: "#2d2d2d" },
-]
+])
 
 export default {
 	name: "ControlPoints",
@@ -481,15 +492,7 @@ export default {
 		return {
 			accentBackground,
 			cardTabs: CARD_TABS,
-			tabs: {
-				downtimeTypes: TAB_DOWNTIME_TYPES,
-				responsible: TAB_RESPONSIBLE,
-				defects: TAB_DEFECTS,
-				emailList: TAB_EMAIL_LIST,
-				downtimeMailing: TAB_DOWNTIME_MAILING,
-				integrations: TAB_INTEGRATIONS,
-				settings: TAB_SETTINGS,
-			},
+			tabs: TABS,
 			// «Показать выключенные» в шапке: по умолчанию видны только включённые точки
 			showInactivePoints: false,
 			// растёт после неудачного переключения, чтобы переключатель вернулся в состояние точки
@@ -591,7 +594,7 @@ export default {
 		filteredPoints() {
 			return this.showInactivePoints
 				? this.points
-				: this.points.filter(point => point.status === "active")
+				: this.points.filter(this.isPointActive)
 		},
 		isAddButtonDisabled() {
 			return !isValidEmail(this.emailValue)
@@ -647,9 +650,23 @@ export default {
 			return title.substring(0, maxLength) + "..."
 		},
 
+		// Показывает успех или ошибку снэкбаром. Ошибку не пробрасывает: экран продолжает работать.
+		async runWithSnackbar(request, successText, errorText) {
+			try {
+				await request()
+				this.showSnackbarMessage("success", successText)
+			} catch (error) {
+				this.showSnackbarMessage("error", errorText)
+			}
+		},
+
+		isPointActive(point) {
+			return point.status === POINT_STATUS_ACTIVE
+		},
 		isTabActive(tab, pointId) {
 			return this.activeTab === tab && this.activePointId === pointId
 		},
+
 		// Точки
 
 		async togglePoint(point) {
@@ -674,19 +691,17 @@ export default {
 			this.isDeleteDialogOpen = false
 		},
 		async deleteConfirmedPoint() {
-			try {
-				await this.deletePoint(this.pointToDelete.id)
-				this.showSnackbarMessage("success", "Контрольная точка успешно удалена")
-			} catch (error) {
-				this.showSnackbarMessage("error", "Ошибка удаления")
-			} finally {
-				this.isDeleteDialogOpen = false
-			}
+			await this.runWithSnackbar(
+				() => this.deletePoint(this.pointToDelete.id),
+				"Контрольная точка успешно удалена",
+				"Ошибка удаления"
+			)
+			this.isDeleteDialogOpen = false
 		},
 
 		// Типы простоев
 
-		showDialogSimple(pointId) {
+		showDialogAddDowntime(pointId) {
 			this.openAddDowntimeDialog(pointId)
 			this.dialogAddIdlePoint = true
 			this.loadDowntimes()
@@ -711,24 +726,19 @@ export default {
 				)
 			}
 		},
-		async deleteProblem(problemId, pointId) {
-			try {
-				await this.deleteDowntimeType({ problemId, pointId })
-				this.showSnackbarMessage("success", "Успешно удалено")
-			} catch (error) {
-				this.showSnackbarMessage("error", "Ошибка удаления")
-			}
+		deleteProblem(problemId, pointId) {
+			return this.runWithSnackbar(
+				() => this.deleteDowntimeType({ problemId, pointId }),
+				"Успешно удалено",
+				"Ошибка удаления"
+			)
 		},
-		async onDowntimeTypesReorder(evt) {
-			try {
-				await this.reorderDowntimeTypes({ position: evt.newIndex })
-				this.showSnackbarMessage("success", "Порядок типов простоя сохранён")
-			} catch (error) {
-				this.showSnackbarMessage(
-					"error",
-					"Не удалось сохранить порядок, список восстановлен"
-				)
-			}
+		onDowntimeTypesReorder(evt) {
+			return this.runWithSnackbar(
+				() => this.reorderDowntimeTypes({ position: evt.newIndex }),
+				"Порядок типов простоя сохранён",
+				"Не удалось сохранить порядок, список восстановлен"
+			)
 		},
 
 		// Ответственные
@@ -740,15 +750,14 @@ export default {
 				.filter(problem => problem.id == problemId)
 				.flatMap(problem => problem.people.map(person => Number(person.id_users)))
 		},
-		async saveResponsible(selectedUsers) {
+		saveResponsible(selectedUsers) {
 			const problemId = this.responsibleProblemId
 			this.selectedUsers = []
-			try {
-				await this.saveResponsibles({ problemId, userIds: selectedUsers })
-				this.showSnackbarMessage("success", "Успешно сохранено")
-			} catch (error) {
-				this.showSnackbarMessage("error", "Ошибка сохранения")
-			}
+			return this.runWithSnackbar(
+				() => this.saveResponsibles({ problemId, userIds: selectedUsers }),
+				"Успешно сохранено",
+				"Ошибка сохранения"
+			)
 		},
 
 		// Рассылка отчёта
