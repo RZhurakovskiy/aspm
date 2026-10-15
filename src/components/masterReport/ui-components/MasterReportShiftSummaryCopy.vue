@@ -35,6 +35,7 @@
 
 <script>
 import { BASE_LOCATION } from "@/config/appEnv"
+import { getTerms } from "@/constants/terminology"
 
 /** Сводка по строке мастер-отчёта (логика расчётов на backend; оформление в духе почтового ShiftReport для JSS/Copy). */
 export default {
@@ -119,7 +120,7 @@ export default {
 				},
 				{
 					key: "repair",
-					label: "Ремонт, шт.",
+					label: `${getTerms().nomCap}, шт.`,
 					value: this.display(s.nrft),
 				},
 				{

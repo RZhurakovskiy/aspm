@@ -85,7 +85,7 @@ describe("RevisionNp: экран журнала", () => {
 
 		expect(revisionNpApi.getAreaContext).toHaveBeenCalledWith("42")
 		expect(store.state.revisionNp.journalDays).toEqual(filledJournal.dataModel)
-		expect(wrapper.vm.journalPageTitle).toBe("Журнал НП / Печь №1")
+		expect(wrapper.vm.journalPageTitle).toBe("Журнал несоответствующей продукции / Печь №1")
 		expect(wrapper.vm.isEmptyResultShown).toBe(false)
 	})
 
@@ -96,6 +96,25 @@ describe("RevisionNp: экран журнала", () => {
 
 		expect(store.state.revisionNp.journalDays).toEqual([])
 		expect(store.state.revisionNp.layoutId).toBe(null)
+	})
+
+	it("на Бору надписи остаются прежними (НП)", async () => {
+		mockLocation = "Bor"
+		const { wrapper } = await mountScreen()
+		wrapper.vm.isShowDialogAddJournal = true
+
+		await wrapper.vm.submitManualEntry({
+			date: "2026-10-14",
+			where: "Печь №1",
+			model: "Модель",
+			article: "ART-1",
+			quantity: "3",
+			category: { id: 12, title: "Царапина" },
+			workerId: 77,
+		})
+
+		expect(wrapper.vm.journalPageTitle).toBe("Журнал НП / Печь №1")
+		expect(wrapper.vm.textSnackbarMessage).toBe("Успешное ручное добавление в журнал НП")
 	})
 
 	describe("фильтры", () => {
@@ -173,7 +192,7 @@ describe("RevisionNp: экран журнала", () => {
 
 			expect(store.state.revisionNp.isJournalLoading).toBe(false)
 			expect(wrapper.vm.backgroundSnackbarMessage).toBe("error")
-			expect(wrapper.vm.textSnackbarMessage).toBe("Не удалось загрузить журнал НП")
+			expect(wrapper.vm.textSnackbarMessage).toBe("Не удалось загрузить журнал несоответствующей продукции")
 		})
 
 		it("переключатель «пересмотренные» запрашивает журнал с нужным статусом", async () => {
@@ -265,7 +284,7 @@ describe("RevisionNp: экран журнала", () => {
 			)
 			expect(wrapper.vm.isShowDialogAddJournal).toBe(false)
 			expect(wrapper.vm.backgroundSnackbarMessage).toBe("success")
-			expect(wrapper.vm.textSnackbarMessage).toBe("Успешное ручное добавление в журнал НП")
+			expect(wrapper.vm.textSnackbarMessage).toBe("Успешное ручное добавление в журнал несоответствующей продукции")
 		})
 
 		it("ошибка отправки показывает сообщение, диалог остаётся открытым", async () => {
@@ -277,7 +296,7 @@ describe("RevisionNp: экран журнала", () => {
 
 			expect(wrapper.vm.isShowDialogAddJournal).toBe(true)
 			expect(wrapper.vm.backgroundSnackbarMessage).toBe("error")
-			expect(wrapper.vm.textSnackbarMessage).toBe("Ошибка ручного добавления в журнал НП")
+			expect(wrapper.vm.textSnackbarMessage).toBe("Ошибка ручного добавления в журнал несоответствующей продукции")
 		})
 	})
 })

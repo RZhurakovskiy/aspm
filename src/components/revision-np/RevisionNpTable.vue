@@ -124,7 +124,7 @@
 							<v-col cols="1">
 								<div class="defect-cell">
 									<span v-if="defect.is_manual" class="manual-badge">
-										Ручной НП
+										{{ terms.manual }}
 									</span>
 									<div v-if="defect.defect_1lvl">{{ defect.defect_1lvl }}</div>
 									<div v-if="defect.defect_2lvl">{{ defect.defect_2lvl }}</div>
@@ -193,6 +193,7 @@
 <script>
 import { mapActions, mapState } from "vuex"
 import RevisionHistoryButton from "@/components/general-ui/RevisionHistoryButton.vue"
+import { getTerms } from "@/constants/terminology"
 
 export default {
 	components: {
@@ -206,6 +207,9 @@ export default {
 		},
 	},
 
+	data() {
+		return { terms: getTerms() }
+	},
 	computed: {
 		...mapState("revisionNp", [
 			"historyByRevisionId",

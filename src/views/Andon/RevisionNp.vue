@@ -43,7 +43,7 @@
           class="add-btn"
           @click="openManualEntryDialog()"
         >
-          Добавление в ручной журнал НП
+          Добавление в ручной журнал {{ terms.gen }}
         </v-btn>
       </div>
     </div>
@@ -112,6 +112,7 @@ import RevisionNpTable from "@/components/revision-np/RevisionNpTable.vue";
 import FilterChecker from "@/components/general-ui/FilterChecker.vue";
 import MessageSnackbar from "@/components/general-ui/message-ui/MessageSnackbar.vue";
 import DialogAddJournalNP from "@/components/revision-np/DialogAddJournalNP.vue";
+import { getTerms } from "@/constants/terminology";
 
 export default {
   components: {
@@ -128,6 +129,7 @@ export default {
   },
   data() {
     return {
+      terms: getTerms(),
       isShowFilter: false,
       isShowDialogAddJournal: false,
 
@@ -194,7 +196,7 @@ export default {
     },
     isJournalLoadFailed(isFailed) {
       if (isFailed) {
-        this.showSnackbarMessage("error", "Не удалось загрузить журнал НП");
+        this.showSnackbarMessage("error", `Не удалось загрузить журнал ${this.terms.gen}`);
       }
     },
   },
@@ -272,13 +274,13 @@ export default {
         await this.addManualEntry(manualEntry);
         this.showSnackbarMessage(
           "success",
-          "Успешное ручное добавление в журнал НП",
+          `Успешное ручное добавление в журнал ${this.terms.gen}`,
         );
         this.isShowDialogAddJournal = false;
       } catch (error) {
         this.showSnackbarMessage(
           "error",
-          "Ошибка ручного добавления в журнал НП",
+          `Ошибка ручного добавления в журнал ${this.terms.gen}`,
         );
       }
     },

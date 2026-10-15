@@ -415,7 +415,7 @@
 													v-if="!isLocation && Array.isArray(shiftNpCache[shiftItem.id])"
 													class="mt-3 mb-3"
 												>
-													<div class="text-subtitle-2 font-weight-bold mb-2">НП (пересмотр)</div>
+													<div class="text-subtitle-2 font-weight-bold mb-2">{{ terms.nomCap }} (пересмотр)</div>
 													<v-simple-table dense>
 														<template v-slot:default>
 															<thead>
@@ -465,7 +465,7 @@
 																	</td>
 																</tr>
 																<tr v-if="shiftNpCache[shiftItem.id].length === 0">
-																	<td colspan="8" class="text-center grey--text text-caption">НП отсутствуют</td>
+																	<td colspan="8" class="text-center grey--text text-caption">{{ terms.absent }}</td>
 																</tr>
 															</tbody>
 														</template>
@@ -619,6 +619,7 @@ import { BASE_LOCATION } from "@/config/appEnv"
 import { httpServer } from "@/api/httpClient"
 import { formatScheduleRange } from "@/general-functions/shiftScheduleRange"
 import RevisionHistoryButton from "@/components/general-ui/RevisionHistoryButton.vue"
+import { getTerms } from "@/constants/terminology"
 export default {
 	components: {
 		EmptyState,
@@ -648,6 +649,7 @@ export default {
 	},
 	data() {
 		return {
+			terms: getTerms(),
 			loadingWeek: {},
 			loadingDay: {},
 			downTimersArray: [
@@ -742,7 +744,7 @@ export default {
 				{ value: "ГОДНОЕ, шт." },
 				{ value: "Брак, шт." },
 				{
-					value: this.isLocation ? "НП, шт." : "Ремонт, шт.",
+					value: `${this.terms.nomCap}, шт.`,
 				},
 
 				...(this.isLocation ? [{ value: "NetPack, шт" }] : []),
@@ -777,7 +779,7 @@ export default {
 					cellClass: "text-caption",
 				},
 				{
-					text: this.isLocation ? "НП/Брак" : "Ремонт/Брак",
+					text: `${this.terms.nomCap}/Брак`,
 					value: "type_defect",
 					cellClass: "text-caption",
 				},

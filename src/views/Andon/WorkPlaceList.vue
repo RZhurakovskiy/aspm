@@ -42,7 +42,7 @@
                 class="init-group-shift-btn mr-2"
                 @click="goToGroupRevisionNp"
               >
-                Групповое пересмотр НП
+                Групповое пересмотр {{ terms.gen }}
               </div>
               <div class="init-group-shift-btn" @click="openGroupShiftDialog">
                 Групповое открытие смен
@@ -1045,6 +1045,7 @@
 <script>
 import { httpServer } from "@/api/httpClient";
 import { BASE_LOCATION, externalAppUrl } from "@/config/appEnv";
+import { getTerms } from "@/constants/terminology";
 import { driver } from "driver.js";
 import "driver.js/dist/driver.css";
 import { mapGetters } from "vuex";
@@ -1126,6 +1127,7 @@ export default {
       selectedShiftNumber: null,
       customCalendarDate: null,
       groupRevisionNpOkSum: 0,
+      terms: getTerms(),
       shiftOptions: [
         { label: "1 смена", value: 1 },
         { label: "2 смена", value: 2 },
@@ -1307,7 +1309,7 @@ export default {
       return firstLayout?.id || null;
     },
     groupRevisionNpButtonLabel() {
-      return `Групповое пересмотр НП (${this.groupRevisionNpOkSum})`;
+      return `Групповое пересмотр ${this.terms.gen} (${this.groupRevisionNpOkSum})`;
     },
     todayAreasData() {
       if (
@@ -1489,7 +1491,7 @@ export default {
         );
       } catch (error) {
         console.error(
-          "Не удалось получить сумму годного для группового пересмотра НП:",
+          `Не удалось получить сумму годного для группового пересмотра ${this.terms.gen}:`,
           error,
         );
         this.groupRevisionNpOkSum = 0;

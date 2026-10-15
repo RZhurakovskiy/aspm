@@ -6,7 +6,7 @@
 				class="text-subtitle-2 text-center white--text mb-5"
 			>
 				<v-row>
-					<v-col>Добавление в ручной журнал НП:</v-col>
+					<v-col>Добавление в ручной журнал {{ terms.gen }}:</v-col>
 				</v-row>
 			</v-card-title>
 
@@ -132,6 +132,7 @@
 import { mapActions, mapState } from 'vuex'
 import CalendarLine from '@/components/CalendarLine.vue'
 import { BASE_LOCATION } from '@/config/appEnv'
+import { getTerms } from '@/constants/terminology'
 import {
 	accentBackground,
 	accentBackgroundColor,
@@ -150,6 +151,7 @@ export default {
 			accentBackground,
 			buttonCanselBackground,
 			accentBackgroundColor,
+			terms: getTerms(),
 			localDate: null,
 			localRevisionQuantity: null,
 			localAreaId: null,

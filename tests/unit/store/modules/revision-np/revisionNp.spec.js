@@ -245,22 +245,29 @@ describe("revisionNp store", () => {
 			expect(store.getters["revisionNp/isDateRangeInvalid"]).toBe(false)
 		})
 
+		it("на Бору заголовок страницы остаётся «Журнал НП»", () => {
+			mockLocation = "Bor"
+			store.commit("revisionNp/SET_AREA_TITLE", "Печь №1")
+
+			expect(store.getters["revisionNp/journalPageTitle"]).toBe("Журнал НП / Печь №1")
+		})
+
 		it("заголовок страницы: участок из фильтра, иначе производство, иначе участок", () => {
-			expect(store.getters["revisionNp/journalPageTitle"]).toBe("Журнал НП / ")
+			expect(store.getters["revisionNp/journalPageTitle"]).toBe("Журнал несоответствующей продукции / ")
 
 			store.commit("revisionNp/SET_AREA_TITLE", "Печь №1")
-			expect(store.getters["revisionNp/journalPageTitle"]).toBe("Журнал НП / Печь №1")
+			expect(store.getters["revisionNp/journalPageTitle"]).toBe("Журнал несоответствующей продукции / Печь №1")
 
 			store.commit("revisionNp/SET_AREA_CONTEXT", {
 				layoutId: 7,
 				areaTitle: "Печь №1",
 				productionTitle: "Линия A",
 			})
-			expect(store.getters["revisionNp/journalPageTitle"]).toBe("Журнал НП / Линия A")
+			expect(store.getters["revisionNp/journalPageTitle"]).toBe("Журнал несоответствующей продукции / Линия A")
 
 			store.commit("revisionNp/SET_LAYOUT_AREAS", [{ id: 5, area_title: "Печь №5" }])
 			store.commit("revisionNp/SET_FILTER_AREA_ID", 5)
-			expect(store.getters["revisionNp/journalPageTitle"]).toBe("Журнал НП / Печь №5")
+			expect(store.getters["revisionNp/journalPageTitle"]).toBe("Журнал несоответствующей продукции / Печь №5")
 		})
 	})
 

@@ -81,7 +81,7 @@
 							>
 								<span>
 									{{ scrapItem.defect_title || 'Без названия' }}
-									<span v-if="scrapItem.np_nrft">({{ scrapItem.np_nrft }})</span>
+									<span v-if="scrapItem.np_nrft">({{ labelForNpType(scrapItem.np_nrft) }})</span>
 								</span>
 								<b>{{ scrapItem.qty }}</b>
 							</div>
@@ -96,6 +96,8 @@
 </template>
 
 <script>
+import { labelForNpType } from "@/constants/terminology"
+
 export default {
 	name: "RevisionHistoryButton",
 	props: {
@@ -122,6 +124,7 @@ export default {
 		},
 	},
 	methods: {
+		labelForNpType,
 		onOpen() {
 			if (typeof this.fetchHistory === "function") {
 				this.fetchHistory(this.revisionNpId)

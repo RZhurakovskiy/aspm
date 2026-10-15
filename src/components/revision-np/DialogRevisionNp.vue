@@ -11,7 +11,7 @@
 				class="text-subtitle-2 text-center white--text mb-5"
 			>
 				<v-row>
-					<v-col>Пересмотр НП:</v-col>
+					<v-col>Пересмотр {{ terms.gen }}:</v-col>
 				</v-row>
 			</v-card-title>
 
@@ -139,7 +139,7 @@
 
 				<v-row v-for="(item, index) in nokItems" :key="index" dense>
 					<v-col cols="2">
-						<span>Брак/НП (кол-во):</span>
+						<span>Брак/{{ terms.nom }} (кол-во):</span>
 						<v-text-field v-model="item.quantity" solo dense></v-text-field>
 					</v-col>
 					<v-col cols="3">
@@ -167,7 +167,7 @@
 						></v-autocomplete>
 					</v-col>
 					<v-col cols="3">
-						<span>Брак/НП:</span>
+						<span>Брак/{{ terms.nom }}:</span>
 						<v-autocomplete
 							v-model="item.npNrft"
 							:items="npNrftOptions"
@@ -247,16 +247,12 @@
 import { mapActions, mapState } from 'vuex'
 import AddButton from '@/components/general-ui/AddButton.vue'
 import { getFirstLevelParentId } from '@/store/modules/revision-np/revisionNpHelpers'
+import { getTerms } from '@/constants/terminology'
 import {
 	accentBackground,
 	accentBackgroundColor,
 	buttonCanselBackground,
 } from '@/constans/colors.js'
-
-const NP_NRFT_OPTIONS = [
-	{ value: 'НП', title: 'НП' },
-	{ value: 'Брак', title: 'Брак' },
-]
 
 const createEmptyNokItem = () => ({
 	quantity: '',
@@ -276,7 +272,12 @@ export default {
 			accentBackground,
 			buttonCanselBackground,
 			accentBackgroundColor,
-			npNrftOptions: NP_NRFT_OPTIONS,
+			terms: getTerms(),
+			// значения 'НП' и 'Брак' уходят на бэкенд, меняется только подпись
+			npNrftOptions: [
+				{ value: 'НП', title: getTerms().nomCap },
+				{ value: 'Брак', title: 'Брак' },
+			],
 			nokItems: [createEmptyNokItem()],
 			localOkProductsQuantity: null,
 			localWorker: '',

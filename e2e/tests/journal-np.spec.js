@@ -5,7 +5,12 @@ const { test, expect } = require("../fixtures")
 const AREA_ID = process.env.E2E_AREA_ID || "35"
 const JOURNAL_URL = `/LayoutsList/WorkPlaceList/OperatorWorkPlace/RevisionNp/${AREA_ID}`
 
-const manualEntryButton = (page) => page.getByRole("button", { name: "Добавление в ручной журнал НП" })
+// на Бору остаётся «НП», на остальных площадках пишется «несоответствующая продукция»
+const np = (location) => (location === "Bor" ? "НП" : "несоответствующей продукции")
+const journalTitle = (location) => new RegExp("^Журнал " + np(location) + " /")
+const manualEntryTitle = (location) => "Добавление в ручной журнал " + np(location) + ":"
+const manualEntryButton = (page, location) =>
+	page.getByRole("button", { name: "Добавление в ручной журнал " + np(location) })
 const dialog = (page) => page.locator(".v-dialog--active")
 
 // поле диалога по подписи: в разметке это <div.col><span>Подпись:</span><v-input/></div>
@@ -13,9 +18,9 @@ const field = (page, label) =>
 	dialog(page).locator("div.col", { has: page.locator("span", { hasText: new RegExp(`^${label}:?\\s*$`) }) }).first()
 
 test.describe("журнал НП", () => {
-	test.beforeEach(async ({ page }) => {
+	test.beforeEach(async ({ page, location }) => {
 		await page.goto(JOURNAL_URL)
-		await expect(page.getByText(/^Журнал НП \//)).toBeVisible()
+		await expect(page.getByText(journalTitle(location))).toBeVisible()
 		await expect(page.getByText("Загрузка данных...")).toBeHidden()
 	})
 
@@ -35,9 +40,9 @@ test.describe("журнал НП", () => {
 	})
 
 	test.describe("ручное добавление в журнал НП", () => {
-		test.beforeEach(async ({ page }) => {
-			await manualEntryButton(page).click()
-			await expect(page.getByText("Добавление в ручной журнал НП:")).toBeVisible()
+		test.beforeEach(async ({ page, location }) => {
+			await manualEntryButton(page, location).click()
+			await expect(page.getByText(manualEntryTitle(location))).toBeVisible()
 		})
 
 		test("поле «Артикль» стоит выше поля «Модель»", async ({ page }) => {
@@ -82,7 +87,7 @@ test.describe("журнал НП", () => {
 				request.url().endsWith("/ControlList/getmaterialname2articlelike") &&
 				request.postDataJSON()?.article === ""
 		)
-		await manualEntryButton(page).click()
+		await manualEntryButton(page, location).click()
 
 		await catalogRequest
 	})
@@ -97,8 +102,8 @@ test.describe("журнал НП", () => {
 			}
 		})
 
-		await manualEntryButton(page).click()
-		await expect(page.getByText("Добавление в ручной журнал НП:")).toBeVisible()
+		await manualEntryButton(page, location).click()
+		await expect(page.getByText(manualEntryTitle(location))).toBeVisible()
 		expect(searches).toEqual([])
 
 		await field(page, "Артикль").locator('input[type="text"]').pressSequentially("123456")
@@ -110,11 +115,11 @@ test.describe("журнал НП", () => {
 	})
 })
 
-test("кнопка «Групповое пересмотр НП» ведёт в журнал", async ({ page }) => {
+test("кнопка группового пересмотра ведёт в журнал", async ({ page, location }) => {
 	await page.goto("/LayoutsList/")
 	await page.getByRole("button", { name: "Рабочее место" }).nth(7).click()
-	await page.getByText(/^Групповое пересмотр НП/).click()
+	await page.getByText(new RegExp("^Групповое пересмотр " + np(location))).click()
 
 	await expect(page).toHaveURL(/\/RevisionNp\/\d+/)
-	await expect(page.getByText(/^Журнал НП \//)).toBeVisible()
+	await expect(page.getByText(journalTitle(location))).toBeVisible()
 })

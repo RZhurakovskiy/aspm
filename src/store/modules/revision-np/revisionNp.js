@@ -1,5 +1,6 @@
 import Vue from "vue";
 import { BASE_LOCATION } from "@/config/appEnv";
+import { getTerms } from "@/constants/terminology";
 import { defectsAdministrationApi, revisionNpApi } from "@/store/services/api";
 import {
   createEmptyRevisionItem,
@@ -40,7 +41,7 @@ const createDefaultState = () => ({
     isReviewedShown: false,
   },
 
-  // история пересмотров по id записи НП
+  // история пересмотров по id записи о несоответствующей продукции
   historyByRevisionId: {},
   historyLoadingByRevisionId: {},
 
@@ -86,7 +87,7 @@ const getters = {
       state.productionTitle ||
       state.areaTitle ||
       "";
-    return "Журнал НП / " + headerTarget;
+    return "Журнал " + getTerms().gen + " / " + headerTarget;
   },
 };
 
@@ -493,13 +494,13 @@ const actions = {
 
   // ───── Данные для других экранов ─────
 
-  /** Сумма годного для кнопки «Групповое пересмотр НП» в списке участков. */
+  /** Сумма годного для кнопки группового пересмотра несоответствующей продукции в списке участков. */
   async fetchOkSum(_context, params) {
     const sums = await revisionNpApi.getOkSum(params);
     return Number(sums?.ok_sum || 0);
   },
 
-  /** Дефекты НП смены для отчёта мастера. */
+  /** Дефекты несоответствующей продукции смены для отчёта мастера. */
   async fetchShiftNpDefects(_context, shiftId) {
     if (!shiftId) return [];
     const shiftDefects = await revisionNpApi.getShiftNpDefects(shiftId);
