@@ -145,6 +145,7 @@ const SHIFT_IF_BASE =
 	"/LayoutsList/WorkPlaceList/OperatorWorkPlace/MasterReport/ShiftInterface"
 const SHIFT_IF_COPY_BASE =
 	"/LayoutsList/WorkPlaceList/OperatorWorkPlace/MasterReport/ShiftInterfaceCopy"
+import { getTerms } from "@/constants/terminology"
 export default {
 	components: {
 		OpenShiftButton,
@@ -532,7 +533,7 @@ export default {
 		isShowNrftDetailDialogShift(shiftId, key) {
 			this.showPreloader(
 				"Загрузка детальной информации",
-				"Получение данных NRFT..."
+				`Получение данных ${getTerms().nrftGen}...`
 			)
 
 			this.showNrftDetailDialog = true

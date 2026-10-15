@@ -241,7 +241,7 @@
 							class="mb-2 text-left pl-2 text--primary font-weight-bold"
 							width="250"
 							dark
-							>NRFT</v-sheet
+							>{{ terms.nrftUpper }}</v-sheet
 						>
 						<GraphicsCurrentNrft
 							:number="layout_id"
@@ -256,7 +256,7 @@
 							class="mb-2 text-left pl-2 text--primary font-weight-bold"
 							width="250"
 							dar
-							>SCRAP + NRFT</v-sheet
+							>SCRAP + {{ terms.nrftUpper }}</v-sheet
 						>
 						<GraphicsCurrentNrftScrap
 							:number="layout_id"
@@ -421,7 +421,7 @@
 
 				<v-card-text>
 					<v-row>
-						<v-col> NRFT </v-col>
+						<v-col> {{ terms.nrftUpper }} </v-col>
 					</v-row>
 					<v-row>
 						<v-col>
@@ -511,9 +511,11 @@ import { buttonBackground, cardBackground } from "@/constans/colors.js"
 import PageHeader from "@/components/general-ui/PageHeader.vue"
 ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale)
 
+import { getTerms } from "@/constants/terminology"
 export default {
 	data() {
 		return {
+			terms: getTerms(),
 			isLoading: true,
 			isLoading1: true,
 			save_layout_title: "",
@@ -628,7 +630,7 @@ export default {
 					value: "qnt_glass",
 				},
 				{
-					text: "NRFT",
+					text: getTerms().nrftUpper,
 					value: "nrft",
 				},
 				{
@@ -654,7 +656,7 @@ export default {
 					value: "quantity",
 				},
 				{
-					text: "NRFT",
+					text: getTerms().nrftUpper,
 					value: "nrft",
 				},
 				{
