@@ -131,6 +131,57 @@ describe("controlPoints store", () => {
 			expect(loadingStates).toEqual([false])
 		})
 
+		it("ответ, пришедший после закрытия экрана, в store не попадает", async () => {
+			let resolvePoints
+			controlPointsApi.getControlPoints.mockReturnValue(
+				new Promise(resolve => {
+					resolvePoints = resolve
+				})
+			)
+			const request = store.dispatch("controlPoints/fetchPoints")
+
+			store.dispatch("controlPoints/resetScreen")
+			resolvePoints(points)
+			await request
+
+			expect(store.state.controlPoints.points).toEqual([])
+			expect(store.state.controlPoints.isPointsLoading).toBe(true)
+		})
+
+		it("ответ по прежнему лейауту не затирает точки нового лейаута", async () => {
+			let resolveOld
+			controlPointsApi.getControlPoints.mockReturnValueOnce(
+				new Promise(resolve => {
+					resolveOld = resolve
+				})
+			)
+			const oldRequest = store.dispatch("controlPoints/fetchPoints")
+
+			store.commit("controlPoints/SET_LAYOUT_ID", "4")
+			controlPointsApi.getControlPoints.mockResolvedValueOnce([points[1]])
+			await store.dispatch("controlPoints/fetchPoints")
+			resolveOld(points)
+			await oldRequest
+
+			expect(store.state.controlPoints.points).toEqual([points[1]])
+		})
+
+		it("лейаут, пришедший после закрытия экрана, в store не попадает", async () => {
+			let resolveLayout
+			controlPointsApi.getLayoutById.mockReturnValue(
+				new Promise(resolve => {
+					resolveLayout = resolve
+				})
+			)
+			const request = store.dispatch("controlPoints/fetchLayout")
+
+			store.dispatch("controlPoints/resetScreen")
+			resolveLayout({ id: 3, title: "BRL1" })
+			await request
+
+			expect(store.state.controlPoints.layout).toEqual({})
+		})
+
 		it("при ошибке точки не меняются, индикатор гаснет", async () => {
 			controlPointsApi.getControlPoints.mockRejectedValue(new Error("network"))
 
@@ -153,6 +204,25 @@ describe("controlPoints store", () => {
 				expect(done).toBe(true)
 				expect(controlPointsApi.changePointStatus).toHaveBeenCalledWith({ pointId: 35, status: "not_active" })
 				expect(controlPointsApi.getControlPoints).toHaveBeenCalledTimes(1)
+				expect(store.state.controlPoints.togglingPointId).toBe(null)
+			})
+
+			it("блокировка держится, пока перечитывается список точек", async () => {
+				controlPointsApi.changePointStatus.mockResolvedValue({})
+				let resolvePoints
+				controlPointsApi.getControlPoints.mockReturnValue(
+					new Promise(resolve => {
+						resolvePoints = resolve
+					})
+				)
+
+				const request = store.dispatch("controlPoints/togglePointStatus", { pointId: 35, currentStatus: "active" })
+				await flushPromises()
+				expect(store.state.controlPoints.togglingPointId).toBe(35)
+
+				resolvePoints(points)
+				await request
+
 				expect(store.state.controlPoints.togglingPointId).toBe(null)
 			})
 

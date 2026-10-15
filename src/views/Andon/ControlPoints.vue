@@ -22,17 +22,16 @@
 						</div>
 
 						<div class="card-row__switch">
-							<span class="text-caption" v-if="isPointActive(point)">ВКЛ.</span>
+							<span class="text-caption" v-if="isSwitchOn(point)">ВКЛ.</span>
 							<span class="text-caption" v-else>ВЫКЛ.</span>
 							<div
 								class="switch-wrapper"
 								:class="{ 'switch-wrapper--loading': togglingPointId === point.id }"
 							>
 								<v-switch
-									:key="`switch-${point.id}-${switchRevision}`"
 									color="#A79B64"
 									:disabled="togglingPointId === point.id"
-									:input-value="isPointActive(point)"
+									:input-value="isSwitchOn(point)"
 									@click="togglePoint(point)"
 								></v-switch>
 								<v-progress-circular
@@ -64,7 +63,7 @@
 								}"
 								>{{ cardTab.icon }}</v-icon
 							>
-							<span class="caption mt-1 font-weight-bold">{{ cardTab.caption }}</span>
+							<span class="caption mt-1 font-weight-bold">{{ cardTab.caption || cardTab.title }}</span>
 						</div>
 					</div>
 
@@ -171,7 +170,7 @@
 					</div>
 
 					<v-data-table
-						:headers="headersEmailAdministration"
+						:headers="headersEmails"
 						:items="emails"
 						:loading="isTabLoading"
 						loading-text="Загрузка..."
@@ -456,13 +455,14 @@ const TABS = Object.freeze({
 	settings: TAB_SETTINGS,
 })
 
-// Вкладки карточки точки в порядке иконок (заморожены: Vue не обходит статический список)
+// Вкладки карточки точки в порядке иконок (заморожены: Vue не обходит статический список).
+// Подпись под иконкой по умолчанию равна title.
 const CARD_TABS = Object.freeze([
-	{ tab: TAB_DOWNTIME_TYPES, title: "Типы простоев", caption: "Типы простоев", icon: "mdi-list-box", iconColor: "black" },
-	{ tab: TAB_RESPONSIBLE, title: "Ответственный", caption: "Ответственный", icon: "mdi-account-box", iconColor: "black" },
-	{ tab: TAB_DEFECTS, title: "Типы дефектов", caption: "Типы дефектов", icon: "mdi-alert-box", iconColor: "black" },
-	{ tab: TAB_EMAIL_LIST, title: "Рассылка отчета", caption: "Рассылка отчета", icon: "mdi-email-plus", iconColor: "#2d2d2d" },
-	{ tab: TAB_DOWNTIME_MAILING, title: "Рассылка простоев", caption: "Рассылка простоев", icon: "mdi-email-alert", iconColor: "#2d2d2d" },
+	{ tab: TAB_DOWNTIME_TYPES, title: "Типы простоев", icon: "mdi-list-box", iconColor: "black" },
+	{ tab: TAB_RESPONSIBLE, title: "Ответственный", icon: "mdi-account-box", iconColor: "black" },
+	{ tab: TAB_DEFECTS, title: "Типы дефектов", icon: "mdi-alert-box", iconColor: "black" },
+	{ tab: TAB_EMAIL_LIST, title: "Рассылка отчета", icon: "mdi-email-plus", iconColor: "#2d2d2d" },
+	{ tab: TAB_DOWNTIME_MAILING, title: "Рассылка простоев", icon: "mdi-email-alert", iconColor: "#2d2d2d" },
 	{
 		tab: TAB_INTEGRATIONS,
 		title: "Связка участка со сторонними системами",
@@ -495,8 +495,6 @@ export default {
 			tabs: TABS,
 			// «Показать выключенные» в шапке: по умолчанию видны только включённые точки
 			showInactivePoints: false,
-			// растёт после неудачного переключения, чтобы переключатель вернулся в состояние точки
-			switchRevision: 0,
 
 			isDeleteDialogOpen: false,
 			pointToDelete: { id: null, title: "" },
@@ -539,7 +537,7 @@ export default {
 					align: "end",
 				},
 			],
-			headersEmailAdministration: [
+			headersEmails: [
 				{
 					text: "email",
 					value: "mail_url",
@@ -663,6 +661,11 @@ export default {
 		isPointActive(point) {
 			return point.status === POINT_STATUS_ACTIVE
 		},
+		// Переключатель Vuetify переворачивается сразу по клику, пока запрос идёт: подпись и положение
+		// показывают состояние, в которое точка переключается. После ошибки вернётся статус точки.
+		isSwitchOn(point) {
+			return this.togglingPointId === point.id ? !this.isPointActive(point) : this.isPointActive(point)
+		},
 		isTabActive(tab, pointId) {
 			return this.activeTab === tab && this.activePointId === pointId
 		},
@@ -679,7 +682,6 @@ export default {
 					this.showSnackbarMessage("success", "Статус контрольной точки успешно изменен")
 				}
 			} catch (error) {
-				this.switchRevision += 1
 				this.showSnackbarMessage("error", "Ошибка изменения статуса контрольной точки")
 			}
 		},

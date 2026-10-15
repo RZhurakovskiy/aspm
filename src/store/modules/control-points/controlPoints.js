@@ -130,8 +130,11 @@ const actions = {
   },
 
   async fetchLayout({ state, commit }) {
+    const { layoutId } = state;
     try {
-      commit("SET_LAYOUT", await controlPointsApi.getLayoutById(state.layoutId));
+      const layout = await controlPointsApi.getLayoutById(layoutId);
+      // экран уже закрыт или открыт другой лейаут: устаревший ответ в store не пишем
+      if (state.layoutId === layoutId) commit("SET_LAYOUT", layout);
     } catch (error) {
       console.log(error);
     }
@@ -139,20 +142,25 @@ const actions = {
 
   /** @param {{silent?: boolean}} [options] - без индикатора загрузки списка (обновление после изменения) */
   async fetchPoints({ state, commit }, { silent = false } = {}) {
+    const { layoutId } = state;
+    const isCurrentLayout = () => state.layoutId === layoutId;
     if (!silent) commit("SET_POINTS_LOADING", true);
     try {
-      commit("SET_POINTS", await controlPointsApi.getControlPoints(state.layoutId));
+      const points = await controlPointsApi.getControlPoints(layoutId);
+      // устаревший ответ (экран закрыт или открыт другой лейаут) в store не пишем
+      if (isCurrentLayout()) commit("SET_POINTS", points);
     } catch (error) {
       console.error("Error fetching control points:", error);
     } finally {
-      commit("SET_POINTS_LOADING", false);
+      if (isCurrentLayout()) commit("SET_POINTS_LOADING", false);
     }
   },
 
   // Статус точки
 
   /**
-   * Включает или выключает точку. Повторный вызов, пока идёт запрос, игнорируется.
+   * Включает или выключает точку. Блокировка `togglingPointId` держится до конца перечитывания списка,
+   * поэтому повторный вызов, пока идёт запрос, игнорируется, а переключатель не мигает старым состоянием.
    * @returns {Promise<boolean>} false, если вызов проигнорирован
    */
   async togglePointStatus({ state, commit, dispatch }, { pointId, currentStatus }) {
@@ -163,7 +171,7 @@ const actions = {
     commit("SET_TOGGLING_POINT_ID", pointId);
     try {
       await controlPointsApi.changePointStatus({ pointId, status: newStatus });
-      dispatch("fetchPoints", { silent: true });
+      await dispatch("fetchPoints", { silent: true });
       return true;
     } finally {
       commit("SET_TOGGLING_POINT_ID", null);

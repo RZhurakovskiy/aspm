@@ -35,6 +35,8 @@ import { controlPointsApi } from "@/store/services/api"
 import { fetchDowntimes } from "@/api/downtime-directory/downtimeDirectoryService"
 import controlPoints from "@/store/modules/control-points/controlPoints"
 import ContolPointsHeader from "@/components/controlPoints/header/ContolPointsHeader.vue"
+import AreaIntegrationsPanel from "@/components/controlPoints/AreaIntegrationsPanel.vue"
+import AreaSettingsPanel from "@/components/controlPoints/AreaSettingsPanel.vue"
 import ControlPoints from "@/views/Andon/ControlPoints.vue"
 
 const localVue = createLocalVue()
@@ -110,10 +112,13 @@ describe("ControlPoints: экран точек контроля", () => {
 	})
 
 	afterEach(() => {
-		// шаблон не должен обращаться к полям, которых нет в экране
-		expect(vueWarnings()).toEqual([])
-		console.log.mockRestore()
-		console.error.mockRestore()
+		try {
+			// шаблон не должен обращаться к полям, которых нет в экране
+			expect(vueWarnings()).toEqual([])
+		} finally {
+			console.log.mockRestore()
+			console.error.mockRestore()
+		}
 	})
 
 	describe("открытие экрана", () => {
@@ -162,16 +167,41 @@ describe("ControlPoints: экран точек контроля", () => {
 			expect(wrapper.vm.backgroundSnackbarMessage).toBe("success")
 		})
 
-		it("при ошибке показывает сообщение и пересоздаёт переключатель, чтобы он вернулся в состояние точки", async () => {
+		it("пока идёт запрос, подпись и переключатель показывают целевое состояние, а после ошибки возвращаются к статусу точки", async () => {
 			const { wrapper } = await mountScreen()
-			controlPointsApi.changePointStatus.mockRejectedValue(new Error("network"))
-			const revisionBefore = wrapper.vm.switchRevision
+			let rejectRequest
+			controlPointsApi.changePointStatus.mockReturnValue(
+				new Promise((resolve, reject) => {
+					rejectRequest = reject
+				})
+			)
+			const captionOf = () => wrapper.find(".card-row__switch .text-caption").text()
+			expect(captionOf()).toBe("ВКЛ.")
 
-			await wrapper.vm.togglePoint(activePoint)
+			const request = wrapper.vm.togglePoint(activePoint)
+			await flushPromises()
+			expect(wrapper.vm.isSwitchOn(activePoint)).toBe(false)
+			expect(captionOf()).toBe("ВЫКЛ.")
 
+			rejectRequest(new Error("network"))
+			await request
+			await flushPromises()
+
+			expect(wrapper.vm.isSwitchOn(activePoint)).toBe(true)
+			expect(captionOf()).toBe("ВКЛ.")
 			expect(wrapper.vm.textSnackbarMessage).toBe("Ошибка изменения статуса контрольной точки")
 			expect(wrapper.vm.backgroundSnackbarMessage).toBe("error")
-			expect(wrapper.vm.switchRevision).toBe(revisionBefore + 1)
+		})
+
+		it("после успеха состояние берётся из обновлённого списка точек", async () => {
+			const { wrapper } = await mountScreen()
+			controlPointsApi.getControlPoints.mockResolvedValue([{ ...activePoint, status: "not_active" }, disabledPoint])
+
+			await wrapper.vm.togglePoint(activePoint)
+			await flushPromises()
+
+			expect(wrapper.vm.togglingPointId).toBe(null)
+			expect(wrapper.vm.isSwitchOn(wrapper.vm.points[0])).toBe(false)
 		})
 
 		it("подпись ВКЛ./ВЫКЛ. берётся из статуса точки", async () => {
@@ -617,6 +647,72 @@ describe("ControlPoints: экран точек контроля", () => {
 			await flushPromises()
 
 			expect(toast.error).toHaveBeenCalledWith("Ошибка загрузки рассылки простоев")
+		})
+	})
+
+	describe("привязки шаблона", () => {
+		const findButton = (wrapper, text) => wrapper.findAll("button").wrappers.find(item => item.text() === text)
+
+		it("переключатель точки запускает смену статуса", async () => {
+			const { wrapper } = await mountScreen()
+
+			wrapper.find('.switch-wrapper input[type="checkbox"]').vm.$emit("click")
+			await flushPromises()
+
+			expect(controlPointsApi.changePointStatus).toHaveBeenCalledWith({ pointId: POINT_ID, status: "not_active" })
+		})
+
+		it("кнопка «Удалить» открывает подтверждение для своей точки", async () => {
+			const { wrapper } = await mountScreen()
+
+			findButton(wrapper, "Удалить").vm.$emit("click")
+
+			expect(wrapper.vm.isDeleteDialogOpen).toBe(true)
+			expect(wrapper.vm.pointToDelete).toEqual({ id: POINT_ID, title: "ПЕЧЬ 1" })
+		})
+
+		describe("список типов простоев (draggable)", () => {
+			async function openDowntimeTypesList() {
+				const screen = await mountScreen()
+				await screen.wrapper.find('[title="Типы простоев"]').trigger("click")
+				await flushPromises()
+				return { ...screen, list: screen.wrapper.findComponent({ name: "draggable" }) }
+			}
+
+			it("новый порядок из draggable попадает в store (v-model)", async () => {
+				const { store, list } = await openDowntimeTypesList()
+
+				list.vm.$emit("input", [problems[1], problems[0]])
+
+				expect(store.state.controlPoints.problems).toEqual([problems[1], problems[0]])
+			})
+
+			it("событие end сохраняет позицию перенесённого типа простоя", async () => {
+				const { list } = await openDowntimeTypesList()
+				list.vm.$emit("input", [problems[1], problems[0]])
+
+				list.vm.$emit("end", { newIndex: 0 })
+				await flushPromises()
+
+				expect(controlPointsApi.moveProblem).toHaveBeenCalledWith({ problemId: 853, position: 0 })
+			})
+		})
+
+		it("панели «Сторонние системы» и «Настройки» после сохранения перечитывают точки без индикатора", async () => {
+			const { wrapper, store } = await mountScreen()
+
+			await wrapper.find('[title="Связка участка со сторонними системами"]').trigger("click")
+			controlPointsApi.getControlPoints.mockClear()
+			wrapper.findComponent(AreaIntegrationsPanel).vm.$emit("maintenanceSaved")
+			await flushPromises()
+			expect(controlPointsApi.getControlPoints).toHaveBeenCalledTimes(1)
+
+			await wrapper.find('[title="Настройки участка: потоки и SBS"]').trigger("click")
+			controlPointsApi.getControlPoints.mockClear()
+			wrapper.findComponent(AreaSettingsPanel).vm.$emit("saved")
+			await flushPromises()
+			expect(controlPointsApi.getControlPoints).toHaveBeenCalledTimes(1)
+			expect(store.state.controlPoints.isPointsLoading).toBe(false)
 		})
 	})
 
