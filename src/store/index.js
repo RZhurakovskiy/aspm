@@ -7,6 +7,7 @@ import getModel2ShiftLite from "./modules/getModel2ShiftLite";
 import projectInfo from "./modules/projectInfo";
 import operatorsDialogView from "./modules/work-place-list/operatorsDialogView";
 import revisionNp from "./modules/revision-np/revisionNp";
+import controlPoints from "./modules/control-points/controlPoints";
 
 import deleteModel from "./modules/shift-interface/deleteModel";
 import getAreaListModelWork from "./modules/shift-interface/getAreaListModelWork";
@@ -128,6 +129,7 @@ export default new Vuex.Store({
     getModel2ShiftLite,
     operatorsDialogView,
     revisionNp,
+    controlPoints,
 
     // shift-interface
     getModelToShift,

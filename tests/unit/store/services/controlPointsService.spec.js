@@ -26,21 +26,6 @@ describe("ControlPointsService", () => {
 			["getLayoutById", "/andon/getLayoutById", [3], { id: 3 }],
 			["getControlPoints", "/andon/getControlPoinsByLayoutId", ["3"], { id: "3" }],
 			["getResponsibles", "/andon/responsibleArea", [35], { point_id: 35 }],
-			["getFreeFirstLevelDefects", "/ControlList/defects_1lvl_get_area_free2add", [35], { area_id: 35 }],
-			["getAreaFirstLevelDefects", "/ControlList/defects_1lvl_get_area", [35], { area_id: 35 }],
-			["deleteDefect", "/ControlList/del_defects", [77], { id: 77 }],
-			[
-				"addDefectLevelOne",
-				"/ControlList/add_defects_lvl1",
-				[{ areaId: 35, firstLevelId: 4 }],
-				{ prod_area_id: 35, id_lvl1: 4 },
-			],
-			[
-				"addDefectLevelTwo",
-				"/ControlList/add_defects_lvl2",
-				[{ areaId: 35, name: "Скол", firstLevelId: 4 }],
-				{ prod_area_id: 35, defects_name: "Скол", id_lvl1: 4 },
-			],
 		])("%s", async (method, url, args, body) => {
 			const { http, service } = createService({ ok: true })
 
@@ -70,12 +55,6 @@ describe("ControlPointsService", () => {
 				{ id: 852, users: [5] },
 			],
 			["getAppsUsers", "/Auth/getAppsUsers", [1], { app_id: 1 }],
-			[
-				"setFirstVisibleDefects",
-				"/ControlList/set_status_first_visible_defects",
-				[{ areaId: 35, defectIds: [10, 11] }],
-				{ array_id_defects: [10, 11], area_id: 35 },
-			],
 			["getEmails", "/andon/mailing_MW_get2area", [35], { area_id: 35 }],
 			["addEmail", "/andon/mailing_MW_insert", [{ areaId: 35, mail: "a@b.ru" }], { area_id: 35, mail: "a@b.ru" }],
 			["deleteEmail", "/andon/mailing_MW_delete", [30], { id: 30 }],
@@ -103,12 +82,10 @@ describe("ControlPointsService", () => {
 		const { http, service } = createService()
 
 		await service.addDowntimeMailing({ problemId: 1, email: "a@b.ru", notifyStart: true, notifyEnd: true })
-		await service.setFirstVisibleDefects({ areaId: 35, defectIds: [1] })
 
 		expect(JSON.stringify(http.post.mock.calls[0][1])).toBe(
 			'{"problem_id":1,"email":"a@b.ru","notify_start":true,"notify_end":true}'
 		)
-		expect(JSON.stringify(http.post.mock.calls[1][1])).toBe('{"array_id_defects":[1],"area_id":35}')
 	})
 
 	it("пробрасывает ошибку запроса вызывающему коду", async () => {

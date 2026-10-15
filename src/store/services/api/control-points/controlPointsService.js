@@ -125,64 +125,6 @@ class ControlPointsService {
 		return response.data
 	}
 
-	// ───── Дефекты точки ─────
-
-	/** Дефекты 1 уровня, которые ещё можно добавить в точку. */
-	async getFreeFirstLevelDefects(areaId) {
-		const response = await this.http.post(
-			'/ControlList/defects_1lvl_get_area_free2add',
-			{ area_id: areaId },
-			withBearerAuthorization()
-		)
-		return response.data
-	}
-
-	/** Дефекты 1 уровня, уже добавленные в точку. */
-	async getAreaFirstLevelDefects(areaId) {
-		const response = await this.http.post(
-			'/ControlList/defects_1lvl_get_area',
-			{ area_id: areaId },
-			withBearerAuthorization()
-		)
-		return response.data
-	}
-
-	async addDefectLevelOne({ areaId, firstLevelId }) {
-		const response = await this.http.post(
-			'/ControlList/add_defects_lvl1',
-			{ prod_area_id: areaId, id_lvl1: firstLevelId },
-			withBearerAuthorization()
-		)
-		return response.data
-	}
-
-	async addDefectLevelTwo({ areaId, name, firstLevelId }) {
-		const response = await this.http.post(
-			'/ControlList/add_defects_lvl2',
-			{ prod_area_id: areaId, defects_name: name, id_lvl1: firstLevelId },
-			withBearerAuthorization()
-		)
-		return response.data
-	}
-
-	async deleteDefect(defectId) {
-		const response = await this.http.post(
-			'/ControlList/del_defects',
-			{ id: defectId },
-			withBearerAuthorization()
-		)
-		return response.data
-	}
-
-	/** Сохраняет, какие дефекты показываются на экране оператора первыми. */
-	async setFirstVisibleDefects({ areaId, defectIds }) {
-		const response = await this.http.post(
-			'/ControlList/set_status_first_visible_defects',
-			{ array_id_defects: defectIds, area_id: areaId }
-		)
-		return response.data
-	}
-
 	// ───── Рассылка отчёта по email ─────
 
 	async getEmails(areaId) {
