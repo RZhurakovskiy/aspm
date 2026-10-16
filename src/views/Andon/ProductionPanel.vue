@@ -13,7 +13,8 @@
 
     <PrintLabelsDialog
       v-model="isPrintLabelsDialogOpen"
-      :models="printLabelsModels"
+      :models="inWorkModelData"
+      :tare-type="printLabelsTareType || 'standard'"
     />
 
     <WorkBatchPanel
@@ -165,7 +166,6 @@ import ShiftTimeline from "@/components/production-panel/ui-components/ShiftTime
 import WorkBatchPanel from "@/components/production-panel/ui-components/WorkBatchPanel.vue";
 
 import { httpServer } from "@/api/httpClient";
-import { isNonStandardTare } from "@/general-functions/tareLabelCount";
 
 export default {
   components: {
@@ -300,9 +300,9 @@ export default {
       isPrintLabelsDialogOpen: false,
 
       /**
-       * @type {'standard'|'non_standard'|null} Тип тары, по которому отфильтрован список
-       *   моделей в открытом `PrintLabelsDialog` — какая из двух кнопок («Стандартная тара» /
-       *   «Нестандартная тара» в `WorkBatchPanel`) его открыла
+       * @type {'standard'|'non_standard'|null} Какая из двух кнопок («Стандартная тара» /
+       *   «Нестандартная тара» в `WorkBatchPanel`) открыла `PrintLabelsDialog`: стандартная —
+       *   количество из справочника артикула, нестандартная — вводит оператор
        */
       printLabelsTareType: null,
 
@@ -357,19 +357,6 @@ export default {
      */
     hasInWorkModel() {
       return this.inWorkModelData.length > 0;
-    },
-
-    /**
-     * Модели в наработке, отфильтрованные по типу тары — для `PrintLabelsDialog`, открытого
-     * одной из двух кнопок в `WorkBatchPanel` (см. `openPrintLabels`/`printLabelsTareType`)
-     * @returns {Array<Object>}
-     */
-    printLabelsModels() {
-      if (!this.printLabelsTareType) return [];
-      const wantNonStandard = this.printLabelsTareType === "non_standard";
-      return this.inWorkModelData.filter(
-        (model) => isNonStandardTare(model) === wantNonStandard,
-      );
     },
 
     /**

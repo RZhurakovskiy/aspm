@@ -1,4 +1,12 @@
-const MAX_LABELS = 100
+/**
+ * Бирки тары для моделей в наработке (кнопки «Стандартная тара» / «Нестандартная тара»
+ * на ProductionPanel). На бирке — модель, штрихкод артикула и количество штук в таре:
+ * - стандартная тара — количество из справочника артикула (`standard_tare_qty`, задаётся
+ *   на экране «Администрирование моделей и артиклей»);
+ * - нестандартная тара — количество вводит оператор при печати.
+ */
+
+/** @typedef {'standard'|'non_standard'} TareType */
 
 function tareSource(model) {
 	return {
@@ -7,56 +15,64 @@ function tareSource(model) {
 	}
 }
 
-/**
- * @param {Object} [model]
- * @returns {boolean} Настроена ли для модели нестандартная тара
- */
-export function isNonStandardTare(model) {
-	return Boolean(tareSource(model).non_standard_tare)
+/** Целое > 0 или null. */
+function toQty(value) {
+	if (value == null || String(value).trim() === "") return null
+	const qty = Number(String(value).trim())
+	return Number.isInteger(qty) && qty > 0 ? qty : null
 }
 
 /**
- * Сколько бирок печатать для модели в наработке:
- * нестандартная тара — указанное количество, стандартная — одна.
- * @param {Object} [model]
- * @returns {number}
+ * Ключ модели в наработке — для ввода количества нестандартной тары и `:key` бирки.
+ * @param {Object} model
+ * @param {number} index
+ * @returns {string}
  */
-export function getTareLabelCount(model) {
+export function tareModelKey(model, index) {
 	const source = tareSource(model)
-	if (source.non_standard_tare) {
-		const qty = Number(source.non_standard_tare_qty)
-		if (Number.isFinite(qty) && qty > 0) {
-			return Math.min(Math.floor(qty), MAX_LABELS)
-		}
-	}
-	return 1
+	return String(model?.model_work_id ?? model?.id ?? source.id ?? index)
 }
 
 /**
- * Разворачивает модели в наработке в список бирок для макета печати.
- * @param {Array<Object>} [models]
- * @returns {Array<{key: string, article: string, model: string, index: number, total: number}>}
+ * @param {Object} model - модель в наработке (строка area_model_work с `data_model`)
+ * @returns {number|null} id модели на смене (andon_master_workplace.model.id) — для журнала печати
  */
-export function buildTareLabels(models) {
+export function tareModelWorkId(model) {
+	const id = Number(model?.model_work_id ?? model?.data_model?.id)
+	return Number.isSafeInteger(id) && id > 0 ? id : null
+}
+
+/**
+ * @param {Object} [model]
+ * @returns {number|null} Штук в стандартной таре по справочнику артикула, null — не задано
+ */
+export function getStandardTareQty(model) {
+	return toQty(tareSource(model).standard_tare_qty)
+}
+
+/**
+ * Бирка на каждую модель в наработке.
+ * @param {Array<Object>} [models] - модели в наработке
+ * @param {TareType} tareType
+ * @param {Object<string, string|number>} [enteredQty] - количество, введённое оператором
+ *   для нестандартной тары, по `tareModelKey`
+ * @returns {Array<{key: string, article: string, model: string, qty: number|null}>}
+ *   qty: null — количество не задано (стандартная — нет в справочнике, нестандартная — не введено)
+ */
+export function buildTareLabels(models, tareType, enteredQty = {}) {
 	const list = Array.isArray(models) ? models : []
-	const labels = []
 
-	list.forEach((model, modelIndex) => {
+	return list.map((model, index) => {
 		const source = tareSource(model)
-		const count = getTareLabelCount(model)
-		const article = String(source.article || "").trim()
-		const modelName = String(source.model || "").trim()
-
-		for (let i = 0; i < count; i += 1) {
-			labels.push({
-				key: `${model.id || modelIndex}-${i}`,
-				article,
-				model: modelName,
-				index: i + 1,
-				total: count,
-			})
+		const key = tareModelKey(model, index)
+		return {
+			key,
+			article: String(source.article || "").trim(),
+			model: String(source.model || "").trim(),
+			qty:
+				tareType === "non_standard"
+					? toQty(enteredQty[key])
+					: getStandardTareQty(model),
 		}
 	})
-
-	return labels
 }

@@ -1,45 +1,64 @@
 import {
 	buildTareLabels,
-	getTareLabelCount,
+	getStandardTareQty,
+	tareModelKey,
 } from "@/general-functions/tareLabelCount"
 
+const inWork = (id, dataModel) => ({ model_work_id: id, data_model: dataModel })
+
 describe("tareLabelCount", () => {
-	test("стандартная тара даёт одну бирку", () => {
-		expect(
-			getTareLabelCount({
-				data_model: { standard_tare: true, article: "321", model: "123" },
-			})
-		).toBe(1)
+	test("стандартная тара — штук в таре из справочника артикула", () => {
+		expect(getStandardTareQty(inWork(1, { standard_tare_qty: 40 }))).toBe(40)
+		expect(getStandardTareQty(inWork(1, { standard_tare_qty: "12" }))).toBe(12)
 	})
 
-	test("нестандартная тара даёт указанное количество", () => {
-		expect(
-			getTareLabelCount({
-				data_model: {
-					non_standard_tare: true,
-					non_standard_tare_qty: "5",
-					article: "321",
-				},
-			})
-		).toBe(5)
+	test("стандартная тара не задана — null", () => {
+		expect(getStandardTareQty(inWork(1, { standard_tare_qty: null }))).toBeNull()
+		expect(getStandardTareQty(inWork(1, {}))).toBeNull()
+		expect(getStandardTareQty(inWork(1, { standard_tare_qty: 0 }))).toBeNull()
 	})
 
-	test("buildTareLabels разворачивает бирки по количеству", () => {
-		const labels = buildTareLabels([
-			{
-				id: "1",
-				data_model: {
-					model: "Модель",
-					article: "A-1",
-					non_standard_tare: true,
-					non_standard_tare_qty: 3,
-				},
-			},
+	test("стандартная тара: по бирке на модель в наработке, количество из справочника", () => {
+		const labels = buildTareLabels(
+			[
+				inWork(7, { model: "Модель А", article: "A-1", standard_tare_qty: 40 }),
+				inWork(8, { model: "Модель Б", article: "B-2", standard_tare_qty: null }),
+			],
+			"standard"
+		)
+
+		expect(labels).toEqual([
+			{ key: "7", article: "A-1", model: "Модель А", qty: 40 },
+			{ key: "8", article: "B-2", model: "Модель Б", qty: null },
 		])
+	})
 
-		expect(labels).toHaveLength(3)
-		expect(labels.map(label => label.article)).toEqual(["A-1", "A-1", "A-1"])
-		expect(labels[2].index).toBe(3)
-		expect(labels[2].total).toBe(3)
+	test("нестандартная тара: количество вводит оператор, справочник не используется", () => {
+		const models = [
+			inWork(7, { model: "Модель А", article: "A-1", standard_tare_qty: 40 }),
+			inWork(8, { model: "Модель Б", article: "B-2" }),
+		]
+
+		const labels = buildTareLabels(models, "non_standard", { 7: "15" })
+
+		expect(labels.map(label => label.qty)).toEqual([15, null])
+	})
+
+	test("нестандартная тара: неверный ввод не считается количеством", () => {
+		const models = [inWork(7, { article: "A-1" })]
+		for (const bad of ["", "0", "-3", "1.5", "abc"]) {
+			expect(buildTareLabels(models, "non_standard", { 7: bad })[0].qty).toBeNull()
+		}
+	})
+
+	test("ключ модели: model_work_id, иначе id, иначе индекс", () => {
+		expect(tareModelKey({ model_work_id: 5, id: 9 }, 0)).toBe("5")
+		expect(tareModelKey({ id: 9 }, 0)).toBe("9")
+		expect(tareModelKey({}, 3)).toBe("3")
+	})
+
+	test("нет моделей — нет бирок", () => {
+		expect(buildTareLabels([], "standard")).toEqual([])
+		expect(buildTareLabels(undefined, "non_standard")).toEqual([])
 	})
 })

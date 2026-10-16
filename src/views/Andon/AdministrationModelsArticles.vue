@@ -23,8 +23,8 @@
 				>
 				<v-icon small @click="deleteItem(item)">mdi-delete</v-icon>
 			</template>
-			<template v-slot:[`item.standard_tare`]="{ item }">
-				{{ item.standard_tare ? "Да" : "—" }}
+			<template v-slot:[`item.standard_tare_qty`]="{ item }">
+				{{ item.standard_tare_qty != null ? item.standard_tare_qty : "—" }}
 			</template>
 		</v-data-table>
 
@@ -93,11 +93,13 @@
 						></v-select>
 
 						<div v-if="!isLocation" class="text-left">
-							<span>Количество:</span>
+							<span>Стандартная тара, шт в таре:</span>
 							<v-text-field
 								v-model="editedItem.tareQty"
 								type="number"
 								min="1"
+								placeholder="Не задано"
+								:error-messages="tareQtyError(editedItem.tareQty)"
 								solo
 								dense
 							></v-text-field>
@@ -189,11 +191,13 @@
 						></v-select>
 
 						<div v-if="!isLocation" class="text-left">
-							<span>Количество:</span>
+							<span>Стандартная тара, шт в таре:</span>
 							<v-text-field
 								v-model="newItem.tareQty"
 								type="number"
 								min="1"
+								placeholder="Не задано"
+								:error-messages="tareQtyError(newItem.tareQty)"
 								solo
 								dense
 							></v-text-field>
@@ -231,6 +235,17 @@ import PageHeader from "@/components/general-ui/PageHeader.vue"
 import AddButton from "@/components/general-ui/AddButton.vue"
 import { BASE_LOCATION } from "@/config/appEnv"
 import { parseDecimalInput } from "@/general-functions/parseDecimalInput"
+
+/**
+ * Поле «Стандартная тара, шт в таре» → значение для бэка (sap_ep6.material_base_d.standard_tare_qty).
+ * @param {string|number|null} value
+ * @returns {number|null|undefined} число — штук в таре, null — не задано, undefined — неверный ввод
+ */
+function tareQtyPayload(value) {
+	if (value == null || String(value).trim() === "") return null
+	const qty = Number(String(value).trim())
+	return Number.isInteger(qty) && qty > 0 ? qty : undefined
+}
 
 export default {
 	name: "AdministrationModelsArticles",
@@ -285,7 +300,7 @@ export default {
 					{ text: "Брак, %", value: "acceptable_marriage" },
 					{ text: "Норма выработки, шт/ч", value: "production_rate" },
 					{ text: "Серия/Новый проект", value: "type_article" },
-					{ text: "Стандартная тара", value: "standard_tare" },
+					{ text: "Стандартная тара, шт", value: "standard_tare_qty" },
 					{ text: "Действия", value: "actions", align: "end", sortable: false },
 				]
 			}
@@ -297,7 +312,8 @@ export default {
 			if (!this.isLocation) {
 				return (
 					!this.editedItem.defectRate.trim() ||
-					!this.editedItem.productionRate.trim()
+					!this.editedItem.productionRate.trim() ||
+					Boolean(this.tareQtyError(this.editedItem.tareQty))
 				)
 			}
 			return false
@@ -310,7 +326,8 @@ export default {
 			if (!this.isLocation) {
 				return (
 					!this.newItem.defectRate.trim() ||
-					!this.newItem.productionRate.trim()
+					!this.newItem.productionRate.trim() ||
+					Boolean(this.tareQtyError(this.newItem.tareQty))
 				)
 			}
 			return false
@@ -345,13 +362,20 @@ export default {
 			this.editedItem.productionRate = item.production_rate
 			this.editedItem.typeArticle = item.type_article
 			this.editedItem.tareQty =
-				item.non_standard_tare_qty != null
-					? String(item.non_standard_tare_qty)
-					: ""
+				item.standard_tare_qty != null ? String(item.standard_tare_qty) : ""
 			this.editDialog = true
 		},
 		closeEditDialog() {
 			this.editDialog = false
+		},
+		/**
+		 * @param {string} value - поле «Стандартная тара, шт в таре»
+		 * @returns {string} Текст ошибки, пусто — значение подходит (пусто = не задано)
+		 */
+		tareQtyError(value) {
+			return tareQtyPayload(value) === undefined
+				? "Целое число штук больше нуля или пусто"
+				: ""
 		},
 		async saveChanges() {
 			try {
@@ -368,6 +392,7 @@ export default {
 									this.editedItem.productionRate
 								),
 								type_article: this.editedItem.typeArticle,
+								standard_tare_qty: tareQtyPayload(this.editedItem.tareQty),
 						  }),
 				}
 
@@ -402,6 +427,7 @@ export default {
 									this.newItem.productionRate
 								),
 								type_article: this.newItem.typeArticle,
+								standard_tare_qty: tareQtyPayload(this.newItem.tareQty),
 						  }),
 				}
 
