@@ -51,6 +51,7 @@ function createStore(state = {}) {
 					],
 					workers: [],
 					areaDefectCategories: [],
+					isAreaDefectCategoriesLoading: false,
 					articles: [],
 					isArticlesLoading: false,
 					manualEntryModelName: "",
@@ -230,6 +231,47 @@ describe("DialogAddJournalNP: отправка и закрытие", () => {
 		expect(wrapper.vm.localArticle).toBe(null)
 		expect(wrapper.vm.localModel).toBe(null)
 		expect(resetManualEntryDraft).toHaveBeenCalled()
+	})
+})
+
+function findCategoryField(wrapper) {
+	return wrapper
+		.findAllComponents(AutocompleteStub)
+		.wrappers.find((field) => field.props("itemText") === "title")
+}
+
+describe("DialogAddJournalNP: надпись в списке категорий брака", () => {
+	it("пока участок не выбран, надпись не подменяется (остаётся стандартная)", async () => {
+		const { wrapper } = await mountDialog("Jss")
+
+		expect(wrapper.vm.categoryNoDataText).toBeUndefined()
+	})
+
+	it("у выбранного участка без категорий явно сообщает об этом", async () => {
+		const { wrapper } = await mountDialog("Jss")
+
+		await wrapper.setData({ localAreaId: 6 })
+
+		expect(findCategoryField(wrapper).props("noDataText")).toBe("На этом участке нет категорий брака")
+	})
+
+	it("пока категории грузятся, не утверждает, что их нет", async () => {
+		const { wrapper, store } = await mountDialog("Jss", { isAreaDefectCategoriesLoading: true })
+		await wrapper.setData({ localAreaId: 6 })
+		expect(findCategoryField(wrapper).props("noDataText")).toBe("Загрузка...")
+
+		store.state.revisionNp.isAreaDefectCategoriesLoading = false
+		await wrapper.vm.$nextTick()
+
+		expect(findCategoryField(wrapper).props("noDataText")).toBe("На этом участке нет категорий брака")
+	})
+
+	it("на Бору надпись та же (в ней нет названия журнала)", async () => {
+		const { wrapper } = await mountDialog("Bor")
+
+		await wrapper.setData({ localAreaId: 6 })
+
+		expect(findCategoryField(wrapper).props("noDataText")).toBe("На этом участке нет категорий брака")
 	})
 })
 

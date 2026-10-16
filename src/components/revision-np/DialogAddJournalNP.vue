@@ -94,6 +94,7 @@
 						<span>Категория брака:</span>
 						<v-autocomplete
 							v-model="localSelectedItem"
+							:no-data-text="categoryNoDataText"
 							:items="areaDefectCategories"
 							item-text="title"
 							item-value="id"
@@ -231,6 +232,7 @@ export default {
 			'layoutAreas',
 			'workers',
 			'areaDefectCategories',
+			'isAreaDefectCategoriesLoading',
 			'articles',
 			'isArticlesLoading',
 			'manualEntryModelName',
@@ -262,6 +264,15 @@ export default {
 			if (this.isBorLocation) return 'Введите артикль'
 			if (this.isArticlesLoading) return 'Загрузка справочника...'
 			return this.articles.length ? 'Нет совпадений' : 'Справочник пуст'
+		},
+		/**
+		 * Пустой список у выбранного участка - это «категорий брака нет», а не «данных нет».
+		 * Пока участок не выбран, остаётся стандартная надпись.
+		 */
+		categoryNoDataText() {
+			if (!this.localAreaId) return undefined
+			if (this.isAreaDefectCategoriesLoading) return 'Загрузка...'
+			return 'На этом участке нет категорий брака'
 		},
 		isFormValid() {
 			const quantity = Number(this.localRevisionQuantity)

@@ -49,6 +49,7 @@ const createDefaultState = () => ({
   workers: [],
   areaDefectCategories: [],
   areaDefectCategoriesAreaId: null,
+  isAreaDefectCategoriesLoading: false,
   defectsFirstLevel: [],
   defectsSecondLevelByParentId: {},
 
@@ -168,6 +169,9 @@ const mutations = {
   SET_AREA_DEFECT_CATEGORIES(state, categories) {
     state.areaDefectCategories = categories;
   },
+  SET_AREA_DEFECT_CATEGORIES_LOADING(state, isLoading) {
+    state.isAreaDefectCategoriesLoading = isLoading;
+  },
   SET_DEFECTS_FIRST_LEVEL(state, defects) {
     state.defectsFirstLevel = defects;
   },
@@ -249,18 +253,25 @@ const actions = {
    * Категории брака участка. Без аргумента берётся участок открытой страницы,
    * в ручном добавлении - участок, выбранный в «Откуда».
    * Ответ для участка, который уже не актуален, отбрасывается.
+   * Пока идёт запрос, `isAreaDefectCategoriesLoading` поднят: по нему диалог отличает загрузку от
+   * участка без категорий.
    */
   async fetchAreaDefectCategories(
     { state, commit },
     areaId = state.currentAreaId,
   ) {
+    const isCurrentArea = () =>
+      String(state.areaDefectCategoriesAreaId) === String(areaId);
     commit("SET_AREA_DEFECT_CATEGORIES_AREA_ID", areaId);
+    commit("SET_AREA_DEFECT_CATEGORIES_LOADING", true);
     try {
       const { defects } = await revisionNpApi.getAreaDefectCategories(areaId);
-      if (String(state.areaDefectCategoriesAreaId) !== String(areaId)) return;
+      if (!isCurrentArea()) return;
       commit("SET_AREA_DEFECT_CATEGORIES", defects);
     } catch (error) {
       console.log(error);
+    } finally {
+      if (isCurrentArea()) commit("SET_AREA_DEFECT_CATEGORIES_LOADING", false);
     }
   },
 

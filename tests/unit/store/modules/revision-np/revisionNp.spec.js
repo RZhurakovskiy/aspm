@@ -501,6 +501,40 @@ describe("revisionNp store", () => {
 				expect(store.state.revisionNp.areaDefectCategories).toEqual([{ id: 2 }])
 			})
 
+			it("пока идёт запрос, признак загрузки поднят, после ответа и после ошибки снят", async () => {
+				let resolveRequest
+				revisionNpApi.getAreaDefectCategories.mockReturnValueOnce(new Promise(resolve => (resolveRequest = resolve)))
+
+				const request = store.dispatch("revisionNp/fetchAreaDefectCategories", 6)
+				expect(store.state.revisionNp.isAreaDefectCategoriesLoading).toBe(true)
+				resolveRequest({ defects: [] })
+				await request
+				expect(store.state.revisionNp.isAreaDefectCategoriesLoading).toBe(false)
+				expect(store.state.revisionNp.areaDefectCategories).toEqual([])
+
+				revisionNpApi.getAreaDefectCategories.mockRejectedValueOnce(new Error("network"))
+				await store.dispatch("revisionNp/fetchAreaDefectCategories", 7)
+				expect(store.state.revisionNp.isAreaDefectCategoriesLoading).toBe(false)
+			})
+
+			it("ответ по прежнему участку не снимает признак загрузки нового", async () => {
+				let resolveSlow
+				let resolveNew
+				revisionNpApi.getAreaDefectCategories
+					.mockReturnValueOnce(new Promise(resolve => (resolveSlow = resolve)))
+					.mockReturnValueOnce(new Promise(resolve => (resolveNew = resolve)))
+
+				const slow = store.dispatch("revisionNp/fetchAreaDefectCategories", 5)
+				const current = store.dispatch("revisionNp/fetchAreaDefectCategories", 6)
+				resolveSlow({ defects: [{ id: "старый" }] })
+				await slow
+				expect(store.state.revisionNp.isAreaDefectCategoriesLoading).toBe(true)
+
+				resolveNew({ defects: [] })
+				await current
+				expect(store.state.revisionNp.isAreaDefectCategoriesLoading).toBe(false)
+			})
+
 			it("устаревший ответ по ранее выбранному участку отбрасывается", async () => {
 				let resolveSlow
 				revisionNpApi.getAreaDefectCategories
