@@ -11,7 +11,7 @@
     <div class="controls-bar">
       <div class="controls-left">
         <div class="control-item">
-          <span>Показать фильтры</span>
+          <span class="control-label">Показать фильтры</span>
           <v-switch
             class="ml-3"
             @change="toggleFilters()"
@@ -30,6 +30,7 @@
         <v-btn
           v-if="isShowFilter"
           small
+          depressed
           class="white--text mr-3"
           color="#718896"
           @click="resetFilters()"
@@ -38,12 +39,15 @@
         </v-btn>
         <v-btn
           small
+          depressed
           color="#2d2d2d"
           dark
           class="add-btn"
+          :title="`Добавление в ручной журнал ${terms.gen}`"
           @click="openManualEntryDialog()"
         >
-          Добавление в ручной журнал {{ terms.gen }}
+          <v-icon small left>mdi-plus</v-icon>
+          Добавить вручную
         </v-btn>
       </div>
     </div>
@@ -295,17 +299,25 @@ export default {
 </script>
 <style scoped>
 .add-btn {
-  letter-spacing: 0.2px;
+  letter-spacing: 0.4px;
+  font-weight: 600;
+  border-radius: 8px;
+}
+.control-label,
+.controls-left >>> .text-caption {
+  font-size: 13px !important;
+  color: #2d2d2d;
 }
 .controls-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 12px 16px;
+  padding: 10px 20px;
   background: #f5f6f7;
-  border-radius: 10px;
-  margin-bottom: 12px;
+  border: 1px solid #e8eaed;
+  border-radius: 12px;
+  margin-bottom: 16px;
 }
 .controls-left {
   display: flex;
@@ -323,8 +335,11 @@ export default {
   align-items: center;
 }
 .filters-card {
-  padding: 12px 16px;
+  padding: 12px 20px;
   margin-bottom: 16px;
+  border: 1px solid #e3e6e9;
+  border-radius: 12px;
+  box-shadow: none !important;
 }
 .table-container {
   position: relative;

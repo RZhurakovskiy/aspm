@@ -1,7 +1,7 @@
 <template>
 	<!-- Верстка повторяется в компоненте ReportsFilter на странице ProgressReport.vue. Можно вынести в general-ui -->
-	<div class="d-flex">
-		<span class="text-caption mr-3 mt-3">Выбор участка</span>
+	<div class="d-flex align-center">
+		<span class="text-caption mr-3">Выбор участка</span>
 		<v-autocomplete
 			class="custom-autocomplete mr-2"
 			outlined
@@ -10,10 +10,11 @@
 			:items="areasList"
 			item-text="area_title"
 			item-value="id"
+			hide-details
 			v-model="localAreaId"
 		>
 		</v-autocomplete>
-		<span class="text-caption mr-3 mt-3">Выберите период дат:</span>
+		<span class="text-caption mr-3">Выберите период дат:</span>
 		<v-menu
 			v-model="rangeMenu"
 			:close-on-content-click="false"
@@ -27,6 +28,7 @@
 					readonly
 					solo
 					dense
+					hide-details
 					class="range-input"
 					background-color="grey lighten-5"
 					prepend-icon="mdi-calendar"

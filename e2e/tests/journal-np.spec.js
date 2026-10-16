@@ -9,8 +9,8 @@ const JOURNAL_URL = `/LayoutsList/WorkPlaceList/OperatorWorkPlace/RevisionNp/${A
 const np = (location) => (location === "Bor" ? "НП" : "несоответствующей продукции")
 const journalTitle = (location) => new RegExp("^Журнал " + np(location) + " /")
 const manualEntryTitle = (location) => "Добавление в ручной журнал " + np(location) + ":"
-const manualEntryButton = (page, location) =>
-	page.getByRole("button", { name: "Добавление в ручной журнал " + np(location) })
+// на кнопке короткая подпись, полная фраза - во всплывающей подсказке и в заголовке диалога
+const manualEntryButton = (page) => page.getByRole("button", { name: "Добавить вручную" })
 const dialog = (page) => page.locator(".v-dialog--active")
 
 // поле диалога по подписи: в разметке это <div.col><span>Подпись:</span><v-input/></div>
@@ -41,7 +41,7 @@ test.describe("журнал НП", () => {
 
 	test.describe("ручное добавление в журнал НП", () => {
 		test.beforeEach(async ({ page, location }) => {
-			await manualEntryButton(page, location).click()
+			await manualEntryButton(page).click()
 			await expect(page.getByText(manualEntryTitle(location))).toBeVisible()
 		})
 
@@ -87,7 +87,7 @@ test.describe("журнал НП", () => {
 				request.url().endsWith("/ControlList/getmaterialname2articlelike") &&
 				request.postDataJSON()?.article === ""
 		)
-		await manualEntryButton(page, location).click()
+		await manualEntryButton(page).click()
 
 		await catalogRequest
 	})
@@ -102,7 +102,7 @@ test.describe("журнал НП", () => {
 			}
 		})
 
-		await manualEntryButton(page, location).click()
+		await manualEntryButton(page).click()
 		await expect(page.getByText(manualEntryTitle(location))).toBeVisible()
 		expect(searches).toEqual([])
 
