@@ -241,10 +241,31 @@ function findCategoryField(wrapper) {
 }
 
 describe("DialogAddJournalNP: надпись в списке категорий брака", () => {
-	it("пока участок не выбран, надпись не подменяется (остаётся стандартная)", async () => {
-		const { wrapper } = await mountDialog("Jss")
+	it("пока участок не выбран, список пуст и подсказывает выбрать участок (категории страницы не показываются)", async () => {
+		const { wrapper } = await mountDialog("Jss", { areaDefectCategories: [{ id: 1, title: "Бой" }] })
 
-		expect(wrapper.vm.categoryNoDataText).toBeUndefined()
+		const field = findCategoryField(wrapper)
+		expect(field.props("items")).toEqual([])
+		expect(field.props("noDataText")).toBe("Сначала выберите участок в поле «Откуда»")
+	})
+
+	it("после выбора участка показывает его категории", async () => {
+		const { wrapper } = await mountDialog("Jss", { areaDefectCategories: [{ id: 1, title: "Бой" }] })
+
+		await wrapper.setData({ localAreaId: 6 })
+
+		expect(findCategoryField(wrapper).props("items")).toEqual([{ id: 1, title: "Бой" }])
+	})
+
+	it("пока категории нового участка грузятся, категории прежнего не показываются", async () => {
+		const { wrapper } = await mountDialog("Jss", {
+			areaDefectCategories: [{ id: 1, title: "Бой" }],
+			isAreaDefectCategoriesLoading: true,
+		})
+
+		await wrapper.setData({ localAreaId: 6 })
+
+		expect(findCategoryField(wrapper).props("items")).toEqual([])
 	})
 
 	it("у выбранного участка без категорий явно сообщает об этом", async () => {

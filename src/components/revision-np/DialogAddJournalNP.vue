@@ -95,7 +95,7 @@
 						<v-autocomplete
 							v-model="localSelectedItem"
 							:no-data-text="categoryNoDataText"
-							:items="areaDefectCategories"
+							:items="categoryItems"
 							item-text="title"
 							item-value="id"
 							return-object
@@ -266,11 +266,15 @@ export default {
 			return this.articles.length ? 'Нет совпадений' : 'Справочник пуст'
 		},
 		/**
-		 * Пустой список у выбранного участка - это «категорий брака нет», а не «данных нет».
-		 * Пока участок не выбран, остаётся стандартная надпись.
+		 * Категории показываются только для участка, выбранного в «Откуда»: в store до этого лежат категории
+		 * участка самой страницы, а на время загрузки - категории прежнего участка.
 		 */
+		categoryItems() {
+			return this.localAreaId && !this.isAreaDefectCategoriesLoading ? this.areaDefectCategories : []
+		},
+		/** Пустой список - это «выберите участок», «идёт загрузка» или «у участка нет категорий». */
 		categoryNoDataText() {
-			if (!this.localAreaId) return undefined
+			if (!this.localAreaId) return 'Сначала выберите участок в поле «Откуда»'
 			if (this.isAreaDefectCategoriesLoading) return 'Загрузка...'
 			return 'На этом участке нет категорий брака'
 		},
