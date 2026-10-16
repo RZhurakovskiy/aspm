@@ -107,19 +107,6 @@ export const instructionLibrary = [
 		]
 	},
 	{
-		"section": "Отчёты",
-		"items": [
-			{
-				"title": "Отчёт по простоям",
-				"pdf": "/instruction/22-report-downtimes.pdf"
-			},
-			{
-				"title": "Отчёт по наработкам",
-				"pdf": "/instruction/23-progress-report.pdf"
-			}
-		]
-	},
-	{
 		"section": "Администрирование",
 		"items": [
 			{

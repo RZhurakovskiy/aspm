@@ -2,6 +2,7 @@
 routes: [Report]
 section: Отчёты
 title: Отчёт по простоям
+internal: true
 ---
 
 ← [Оглавление](README.md)

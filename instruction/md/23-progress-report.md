@@ -2,6 +2,7 @@
 routes: [ProgressReport, ShiftReportProgress]
 section: Отчёты
 title: Отчёт по наработкам
+internal: true
 ---
 
 ← [Оглавление](README.md)
