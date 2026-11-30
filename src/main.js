@@ -25,7 +25,7 @@ import { startTokenExpirationCheck } from "@/auth/tokenExpiration";
 import { setupPlugins } from "@/plugins";
 import { initNetworkMonitoring } from "@/utils/networkMonitor";
 import { connectWebSocket } from "@/utils/websocket";
-import { BASE_LOCATION } from "@/config/appEnv";
+import { BASE_LOCATION, DEMO_MODE } from "@/config/appEnv";
 
 document.title =
   BASE_LOCATION === "Bor"
@@ -52,18 +52,20 @@ setupPlugins();
 setupResponseInterceptor(httpServer);
 setupResponseInterceptor(httpServerBlob);
 
-initNetworkMonitoring();
-startTokenExpirationCheck();
-
-const params = "browser";
-
-connectWebSocket(Vue, params);
-
 Vue.config.productionTip = false;
 
-new Vue({
-  router,
-  store,
-  vuetify,
-  render: (h) => h(App),
-}).$mount("#app");
+function mountApp() {
+  new Vue({ router, store, vuetify, render: (h) => h(App) }).$mount("#app");
+}
+
+if (DEMO_MODE) {
+  import('@/mock-data/demoApi').then(({ installDemoApi }) => {
+    installDemoApi(Vue);
+    mountApp();
+  });
+} else {
+  initNetworkMonitoring();
+  startTokenExpirationCheck();
+  connectWebSocket(Vue, 'browser');
+  mountApp();
+}

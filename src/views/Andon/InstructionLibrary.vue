@@ -1,5 +1,6 @@
 <template>
-  <div class="instruction-library">
+  <div v-if="demoMode" class="pa-6">Библиотека производственных инструкций недоступна в деморежиме.</div>
+  <div v-else class="instruction-library">
     <aside class="instruction-library__list">
       <div class="instruction-library__list-header">
         <span>Библиотека инструкций</span>
@@ -77,12 +78,14 @@ import {
 } from "@/config/instructionLibrary";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfjsWorker from "pdfjs-dist/build/pdf.worker.entry";
+import { DEMO_MODE } from '@/config/appEnv';
 
 export default {
   name: "InstructionLibrary",
   data() {
     return {
       instructionLibrary,
+      demoMode: DEMO_MODE,
       currentPdfUrl: null,
       currentLibraryItemTitle: "",
       pdfErrorText: null,
@@ -90,6 +93,7 @@ export default {
     };
   },
   mounted() {
+    if (DEMO_MODE) return;
     const firstGroup = instructionLibrary[0];
     const firstItem = firstGroup && firstGroup.items[0];
     if (firstItem) {

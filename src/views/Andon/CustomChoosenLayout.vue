@@ -148,7 +148,7 @@
 								<div class="downtime-static">
 									{{
 										Math.floor(
-											(new Date() - new Date(station.start_problem)) / 60000
+											(new Date(station.demo_now || Date.now()) - new Date(station.start_problem)) / 60000
 										)
 									}}
 									мин.
@@ -524,7 +524,7 @@ export default {
 		},
 		boardImageSrc(image, size = "small") {
 			const baseUrl = baseUri
-			if (image.startsWith("http")) return image
+			if (image.startsWith("http") || image.startsWith("data:image/")) return image
 			let filename = image
 			if (image.includes("/images/")) {
 				filename = image.split("/images/")[1]

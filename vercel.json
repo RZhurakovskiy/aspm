@@ -1,0 +1,9 @@
+{
+  "framework": null,
+  "buildCommand": "pnpm run build:demo",
+  "outputDirectory": "dist-demo",
+  "routes": [
+    { "handle": "filesystem" },
+    { "src": "/(?:[^./]+/)*[^./]*", "dest": "/index.html" }
+  ]
+}

@@ -195,7 +195,7 @@ export default {
     },
     boardImageSrc(image) {
       const baseUrl = baseUri;
-      if (image.startsWith("http")) {
+      if (image.startsWith("http") || image.startsWith("data:image/")) {
         return image;
       }
 

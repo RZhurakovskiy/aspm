@@ -7,6 +7,6 @@ const path = require('path')
 const packageJson = require('../package.json')
 
 fs.writeFileSync(
-	path.join(__dirname, '../dist/version.json'),
+	path.join(__dirname, '..', process.argv[2] || 'dist', 'version.json'),
 	JSON.stringify({ version: packageJson.version })
 )

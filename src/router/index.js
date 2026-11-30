@@ -1,5 +1,5 @@
 ﻿import { httpServer } from "@/api/httpClient";
-import { BASE_LOCATION } from "@/config/appEnv";
+import { BASE_LOCATION, DEMO_MODE } from "@/config/appEnv";
 import store from "@/store";
 import { checkAppVersion } from "@/utils/checkAppVersion";
 import Vue from "vue";
@@ -269,7 +269,7 @@ const router = new Router({
     },
     {
       path: "/",
-      redirect: { name: defaultLoginRouteName },
+      redirect: { name: DEMO_MODE ? 'LayoutsList' : defaultLoginRouteName },
     },
     {
       path: "*",
@@ -317,7 +317,7 @@ router.beforeEach(async (to, from, next) => {
     store.dispatch("updateInformer/evaluate", {
       missedReleases: response.data.missedReleases,
     });
-    checkAppVersion();
+    if (!DEMO_MODE) checkAppVersion();
     if (isJssLocation) {
       await store.dispatch("systemLoader/updateProgress", 75);
     }

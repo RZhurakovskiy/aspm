@@ -5,7 +5,9 @@
 	"packageManager": "pnpm@10.34.1",
 	"scripts": {
 		"serve": "vue-cli-service serve",
+		"serve:demo": "vue-cli-service serve --mode demo --host 127.0.0.1 --port 8081",
 		"build": "vue-cli-service build && node scripts/generate-version-file.js",
+		"build:demo": "node scripts/build-demo.js && node scripts/generate-version-file.js dist-demo",
 		"docs": "jsdoc -c jsdoc.json",
 		"docs:pdf": "node instruction/generate.js",
 		"test:unit": "jest",

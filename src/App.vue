@@ -43,6 +43,9 @@
     <UpdateInformerDialog v-if="!isLoginRoute" />
     <AllReleasesDialog v-model="showAllReleases" />
     <AppNotifications />
+    <button v-if="demoMode" class="demo-reset" type="button" @click="resetDemo">
+      Сбросить демоданные
+    </button>
   </v-app>
 </template>
 
@@ -56,7 +59,7 @@ import AppNotifications from "@/components/general-ui/AppNotifications.vue";
 // "@/components/general-ui/AllReleasesDialog.vue" (файл не удалён, лежит рядом).
 import AllReleasesDialog from "@/components/general-ui/AllReleasesDialogGlass.vue";
 import { mapGetters } from "vuex";
-import { BASE_LOCATION } from "@/config/appEnv";
+import { BASE_LOCATION, DEMO_MODE } from "@/config/appEnv";
 
 export default {
   name: "App",
@@ -72,7 +75,15 @@ export default {
     return {
       width: 0,
       showAllReleases: false,
+      demoMode: DEMO_MODE,
     };
+  },
+  methods: {
+    async resetDemo() {
+      const { resetDemoData } = await import('@/mock-data/demoApi');
+      resetDemoData();
+      window.location.assign('/');
+    },
   },
   created() {
     const onResize = () => (this.width = window.innerWidth);
@@ -158,6 +169,19 @@ a {
 
 .app-version-badge:hover {
   background: rgba(0, 0, 0, 0.12);
+}
+
+.demo-reset {
+  position: fixed;
+  right: 8px;
+  bottom: 34px;
+  z-index: 49;
+  padding: 4px 10px;
+  border: 1px solid #9aaab4;
+  border-radius: 6px;
+  background: #fff;
+  color: #364d5b;
+  font-size: 12px;
 }
 
 .fade-enter-active,

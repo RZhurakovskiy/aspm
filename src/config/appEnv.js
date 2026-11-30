@@ -5,9 +5,11 @@ export function normalizeBaseUri(uri = DEFAULT_BASE_URI) {
 }
 
 const runtimeConfig = (typeof window !== "undefined" && window.APP_CONFIG) || {}
+export const DEMO_MODE = process.env.VUE_APP_DEMO_MODE === '1'
+const demoOrigin = typeof window !== 'undefined' ? window.location.origin : DEFAULT_BASE_URI
 
 /** Базовый URL бэкенда (без /api) */
-export const baseUri = normalizeBaseUri(
+export const baseUri = DEMO_MODE ? demoOrigin : normalizeBaseUri(
 	runtimeConfig.BASE_URI || process.env.VUE_APP_BASE_URI || DEFAULT_BASE_URI
 )
 
@@ -23,6 +25,7 @@ export const BASE_LOCATION = runtimeConfig.BASE_LOCATION || process.env.VUE_APP_
  * HTTPS-URL для соседних приложений на том же домене (sidebar, production-board, …).
  */
 export function externalAppUrl(subdomain, path = "") {
+	if (DEMO_MODE) return '/not-found'
 	const domain =
 		BASE_DOMAIN ||
 		(typeof window !== "undefined" ? window.location.hostname : "")
@@ -48,7 +51,7 @@ export const LABEL_DRIVER_URL = normalizeBaseUri(
 		"http://127.0.0.1:8790"
 )
 
-export const SIDEBAR_API_URL = runtimeConfig.SIDEBAR_URL
+export const SIDEBAR_API_URL = DEMO_MODE ? `${demoOrigin}/api/sidebar` : runtimeConfig.SIDEBAR_URL
 	? normalizeBaseUri(runtimeConfig.SIDEBAR_URL)
 	: process.env.VUE_APP_SIDEBAR_URL
 		? normalizeBaseUri(process.env.VUE_APP_SIDEBAR_URL)

@@ -10,12 +10,18 @@
  *
  * Все методы бросают Error с понятным русским текстом: его можно показывать оператору.
  */
+import { DEMO_MODE } from '@/config/appEnv';
+
 export class Mark3Driver {
   constructor(baseUrl = "http://127.0.0.1:8790") {
     this.baseUrl = baseUrl.replace(/\/+$/, "");
   }
 
   async _call(path, options) {
+    if (DEMO_MODE) {
+      if (path === '/api/printers') return { printers: [] };
+      throw new Error('Печать этикеток недоступна в деморежиме.');
+    }
     let response;
     try {
       response = await fetch(this.baseUrl + path, options);

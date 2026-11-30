@@ -117,7 +117,7 @@ export default {
 	methods: {
 		boardImageSrc(image, size = 'small') {
 			const baseUrl = baseUri
-			if (image && image.startsWith('http')) return image
+			if (image && (image.startsWith('http') || image.startsWith('data:image/'))) return image
 			let filename = image || ''
 			if (filename.includes('/images/')) {
 				filename = filename.split('/images/')[1]
