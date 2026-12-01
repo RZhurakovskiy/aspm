@@ -2,7 +2,9 @@ import axios from 'axios';
 import { httpServer, httpServerBlob, httpServerMaitanence } from '@/api/httpClient';
 import { BASE_LOCATION } from '@/config/appEnv';
 import { createAndonDemoData, DEMO_DATA_VERSION, getDemoDate } from './andonDemoData';
+import { administrationHandlers, dayOpen, initialStopDirectory } from './demoAdministration';
 import { legacyArea, legacyDowntime, legacyLayout, legacyModel, legacyQuality, legacyShift, reportTotals } from './demoLegacyData';
+import { DEMO_USER_ID, equalId, failure, find, nextId, success, toAxiosResponse } from './demoResponse';
 
 const STORAGE_KEY = 'andon.demo.state';
 function initial() {
@@ -10,11 +12,9 @@ function initial() {
   result.schedules = [{ id: 1, title: 'Две смены по 12 часов', items: [
     { id: 1, shift: 1, time_start: '08:00', time_end: '20:00', days_of_week: null },
     { id: 2, shift: 2, time_start: '20:00', time_end: '08:00', days_of_week: null },
-  ], areas: result.workstations.map((station) => ({ id_area: station.id, area_title: station.title })) }];
-  result.stopDirectory = result.downtimeTypes.map((type, index) => ({
-    id: index + 1, code: `DEMO-${index + 1}`, title: type.title, classification_downtime: type.mgcType,
-    sound_delay_minutes: 0, melody: null, call_duty: false, id_duty_sip_external: null, points: [],
-  }));
+  ], areas: result.workstations.map((station) => ({ id_area: station.id, area_title: station.title })),
+  created_at: result.now, created_by: DEMO_USER_ID, updated_at: null, updated_by: null }];
+  result.stopDirectory = initialStopDirectory(result);
   return result;
 }
 
@@ -43,8 +43,6 @@ export function resetDemoData() {
   persist();
 }
 
-const equalId = (left, right) => String(left) === String(right);
-const find = (items, id) => items.find((item) => equalId(item.id, id));
 const runsFor = (shifts) => data.modelRuns.filter((run) => shifts.some((shift) => shift.id === run.shiftId));
 const areaShifts = (areaId) => data.shifts.filter((shift) => equalId(shift.workstationId, areaId));
 const areaStations = (layoutId) => data.workstations.filter((station) => equalId(station.layoutId, layoutId));
@@ -55,7 +53,6 @@ const qualityRow = (event) => legacyQuality(data, event);
 const stopRow = (event) => legacyDowntime(data, event, BASE_LOCATION);
 const areaRow = (station) => legacyArea(data, station);
 const layoutRow = (layout) => legacyLayout(data, layout);
-const success = (message = 'Успешно') => ({ message });
 const shiftId = (body) => body.id_shift ?? body.shift_id ?? body.id;
 const areaId = (body) => body.id_area ?? body.area_id ?? body.point_id ?? body.prod_area_id ?? body.id;
 const modelId = (body) => body.id_model ?? body.id_model_work ?? body.model_id ?? body.id;
@@ -215,47 +212,24 @@ function logs(body) {
   };
 }
 
-function scheduleAreas() {
-  return data.workstations.map((station) => {
-    const schedule = data.schedules.find((item) => item.areas.some((area) => equalId(area.id_area, station.id)));
-    return { id: station.id, area_title: station.title, id_schedule: schedule?.id ?? null, schedule_title: schedule?.title ?? null };
-  });
-}
-
-function saveSchedule(body) {
-  const schedule = find(data.schedules, body.id);
-  if (!body.title?.trim() || !body.items?.length) return failure(400, 'Укажите название и смены графика.');
-  const ids = new Set((body.area_ids || []).map(String));
-  const areas = data.workstations.filter((station) => ids.has(String(station.id)))
-    .map((station) => ({ id_area: station.id, area_title: station.title }));
-  const next = { id: schedule?.id ?? nextId(data.schedules), title: body.title, items: body.items, areas };
-  const otherSchedules = data.schedules.filter((item) => item.id !== next.id);
-  const conflicts = otherSchedules.filter((item) => item.areas.some((area) => ids.has(String(area.id_area))));
-  if (conflicts.length && !body.move_areas) return failure(409, 'Выбранные участки уже назначены другому графику.');
-  for (const other of conflicts) other.areas = other.areas.filter((area) => !ids.has(String(area.id_area)));
-  data.schedules = [...otherSchedules, next];
-  persist();
-  return next;
-}
-
-function deleteSchedule(body) {
-  const schedule = find(data.schedules, body.id);
-  if (!schedule) return failure(404, 'График не найден.');
-  if (schedule.areas.length && !body.unassign_areas) return failure(409, 'У графика есть назначенные участки.');
-  data.schedules = data.schedules.filter((item) => item.id !== schedule.id);
-  persist();
-  return success('График удалён');
-}
-
-function saveLayout(body) {
-  const layout = find(data.layouts, body.id);
+async function saveLayout(body, editing = false) {
+  const layout = editing ? find(data.layouts, body.id) : null;
   const title = String(body.title || '').trim();
   if (!title) return failure(400, 'Введите название лейаута.');
+  if (editing && !layout) return failure(404, 'Лейаут не найден.');
+  let image = body.image;
+  if (body.file instanceof Blob) {
+    const upload = await uploadLayoutImage(body);
+    if (!upload.file) return upload;
+    image = upload.file;
+  }
   if (layout) {
     layout.title = title;
-    if (typeof body.image === 'string') layout.image = body.image;
+    if (typeof image === 'string') layout.image = image;
+    persist();
+    return { message: 'Layout успешно отредактирован', image: layoutRow(layout).image };
   } else {
-    data.layouts.push({ id: nextId(data.layouts), title, image: body.image });
+    data.layouts.push({ id: nextId(data.layouts), title, image });
   }
   persist();
   return success('Лейаут сохранён');
@@ -269,10 +243,6 @@ function uploadLayoutImage(body) {
     reader.onerror = () => resolve(failure(400, 'Не удалось прочитать изображение.'));
     reader.readAsDataURL(body.file);
   });
-}
-
-function nextId(items) {
-  return Math.max(0, ...items.map((item) => Number(item.id))) + 1;
 }
 
 function addModel(body) {
@@ -365,11 +335,12 @@ function switchShift(body) {
 }
 
 const auth = () => ({
-  id: 801, role: 'администратор', fullname: 'Андрей Берестов', expiresIn: Date.now() + 86_400_000,
+  id: DEMO_USER_ID, role: 'администратор', fullname: 'Андрей Берестов', expiresIn: Date.now() + 86_400_000,
   interfaces_access: { flag_defects_admin: true }, missedReleases: 0,
 });
 
 const handlers = {
+  ...administrationHandlers(() => data, persist),
   '/auth/checkauth': auth,
   '/auth/login': auth,
   '/auth/login_guest': auth,
@@ -403,7 +374,7 @@ const handlers = {
     const station = find(data.workstations, areaId(body));
     return station ? areaRow(station) : failure(404, 'Участок не найден.');
   },
-  '/andon/updatenewlayout': saveLayout,
+  '/andon/updatenewlayout': (body) => saveLayout(body, true),
   '/andon/savenewlayout': saveLayout,
   '/andon/saveimagelayout': uploadLayoutImage,
   '/andon/updatecontrolpointposition': savePositions,
@@ -479,22 +450,12 @@ const handlers = {
     database: 'Демонстрационные данные', environment: { name: 'demo' } }),
   '/software': () => [],
   '/maitanence/get_sip_external': () => ({ data: [] }),
-  '/downtime-directory/list': () => data.stopDirectory,
-  '/shift-schedule/list': () => data.schedules,
-  '/shift-schedule/areas': scheduleAreas,
-  '/shift-schedule/create': saveSchedule,
-  '/shift-schedule/update': saveSchedule,
-  '/shift-schedule/delete': deleteSchedule,
   '/andon_monitoring/logs_scrap_nrft': logs,
   '/revision_np_full/revision_np_ok_sum_get': () => ({ sum: 0, qty_ok_sum: 0 }),
   '/revision_np_full/revision_np_shift_defects': () => ({ data: [] }),
   '/revision_np/revision_np_get': revisionJournal,
   '/revision_np/revision_np_history_get': () => ({ history: null, tries: [] }),
 };
-
-function failure(status, message) {
-  return { status, body: { message } };
-}
 
 function requestBody(raw) {
   if (raw instanceof FormData) return Object.fromEntries(raw.entries());
@@ -513,22 +474,15 @@ function resolveRequest(config) {
   const path = url.pathname.replace(/^\/api(?:\/proxy\/maitanence)?/i, '').replace(/\/$/, '').toLowerCase();
   const body = { ...Object.fromEntries(url.searchParams), ...config.params, ...requestBody(config.data) };
   if (handlers[path]) return handlers[path](body);
+  const dayOpenMatch = path.match(/^\/shift-schedule\/day-open\/([^/]+)$/);
+  if (dayOpenMatch && config.method === 'get') return dayOpen(data, dayOpenMatch[1]);
   if (/^\/master_workplace\/get_(scrap|nrft|down_time(?:_plan)?)_(shift|day|week)$/.test(path)) return reportEvents(path, body);
   if (process.env.NODE_ENV === 'development') console.warn(`[Андон демо] ${config.method.toUpperCase()} ${path}`);
   return failure(501, `В деморежиме нет сценария для ${config.method.toUpperCase()} ${path}`);
 }
 
 async function demoAdapter(config) {
-  const result = await resolveRequest(config);
-  const status = result?.body && result?.status >= 400 ? result.status : 200;
-  const response = {
-    config, status, statusText: status === 200 ? 'OK' : 'Demo request unavailable',
-    headers: {}, data: status === 200 ? result : result.body,
-  };
-  if (config.validateStatus && !config.validateStatus(status)) {
-    throw new axios.AxiosError(response.data.message, axios.AxiosError.ERR_BAD_RESPONSE, config, null, response);
-  }
-  return response;
+  return toAxiosResponse(await resolveRequest(config), config);
 }
 
 export function installDemoApi(Vue) {
