@@ -1011,7 +1011,9 @@ export default {
 				this.$emit("shiftClosed", this.resolvedShiftId)
 
 				if (this.shiftId === null) {
-					const prodId = this.modelInfoLabelObject.area_id || localStorage.getItem("productionId")
+					const prodId = this.modelInfoLabelObject.demo_now
+						? this.modelInfoLabelObject.area_id
+						: localStorage.getItem("productionId")
 					this.$router.push(
 						"/LayoutsList/WorkPlaceList/OperatorWorkPlace/MasterReport/" + prodId
 					)

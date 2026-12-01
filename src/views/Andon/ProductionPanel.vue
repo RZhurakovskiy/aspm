@@ -961,11 +961,10 @@ export default {
         this.$toast.error("Ошибка при смене статуса простоя");
         console.error("ProductionPanel: setDowntimeStatus", error);
       } finally {
-        await Promise.all([
-          this.$store.dispatch("getDowntimesList/fetchDowntimesList", { areaId: this.areaId }),
-          this.fetchShiftTimelineData(),
-          this.fetchShiftDowntimeTotals(),
-        ]);
+        await this.$store.dispatch("getDowntimesList/fetchDowntimesList", { areaId: this.areaId });
+        if (this.getShiftData?.demo_now) {
+          await Promise.all([this.fetchShiftTimelineData(), this.fetchShiftDowntimeTotals()]);
+        }
       }
     },
 
