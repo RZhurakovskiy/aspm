@@ -74,7 +74,7 @@
 				<div
 					text
 					color="green"
-					class="white--text"
+					class="white--text shift-unallocated-empty"
 					v-if="
 						getModelInfoLabelObject.another2 == 0 &&
 						getModelInfoLabelObject.status

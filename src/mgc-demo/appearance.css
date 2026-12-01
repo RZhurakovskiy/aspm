@@ -4,7 +4,6 @@
 @layer mgc-andon {
   [data-ui-kit="mgc"] {
     color-scheme: light;
-    --mg-focus: #496675;
   }
 
   .mg-btn.andon-control {
@@ -36,3 +35,171 @@
     font-size: inherit;
   }
 }
+
+[data-ui-kit="mgc"] .v-application {
+  color: var(--mg-ink);
+  background:
+    radial-gradient(65rem 34rem at 10% 0%, var(--mg-blob-a), transparent 76%),
+    radial-gradient(54rem 36rem at 92% 20%, var(--mg-blob-b), transparent 78%),
+    var(--mg-bg);
+  font-family: var(--mg-sans);
+}
+
+[data-ui-kit="mgc"] .v-application :is(.app-nav, .v-btn, .shift-timeline, .work-batch-panel) {
+  font-family: var(--mg-sans);
+}
+
+[data-ui-kit="mgc"] .v-application .app-nav {
+  border-bottom: 1px solid var(--mg-edge);
+  background: var(--mg-glass-3);
+  box-shadow: var(--mg-shadow-1);
+  backdrop-filter: blur(var(--mg-blur-2));
+  color: var(--mg-ink);
+}
+
+[data-ui-kit="mgc"] .v-application .app-nav__item-trigger {
+  padding-inline: var(--mg-s3);
+  border-radius: var(--mg-r-sm);
+  color: var(--mg-ink);
+  font-size: var(--mg-fs-sm);
+  font-weight: 600;
+}
+
+[data-ui-kit="mgc"] .v-application :is(.app-nav__account-trigger, .app-nav__account-name) { color: var(--mg-ink); }
+[data-ui-kit="mgc"] .v-application .app-nav__session-timer { color: var(--mg-sub); }
+[data-ui-kit="mgc"] .v-application .app-nav__item-underline { background: var(--mg-focus); }
+[data-ui-kit="mgc"] .v-application .app-nav__panel {
+  border-color: var(--mg-edge);
+  border-radius: var(--mg-r-md);
+  background: var(--mg-bg-solid);
+  box-shadow: var(--mg-shadow-2);
+}
+[data-ui-kit="mgc"] .v-application .app-nav__panel-item:hover { background: var(--mg-hover); }
+[data-ui-kit="mgc"] .v-application .burger-line { background: var(--mg-ink); }
+[data-ui-kit="mgc"] .v-application .sidebar { background: var(--mg-bg-solid); }
+
+[data-ui-kit="mgc"] .v-application :is(.andon-layout-list, .layout-card, .workplace-card, .work-batch-panel,
+  .collapsible-section, .shift-timeline, .production-output-card, .v-card:has(> .custom-table)) {
+  border: 1px solid var(--mg-edge);
+  border-radius: var(--mg-r-lg) !important;
+  background: linear-gradient(135deg, var(--mg-sheen), transparent 58%), var(--mg-glass-2);
+  box-shadow: var(--mg-shadow-1);
+  color: var(--mg-ink);
+}
+
+[data-ui-kit="mgc"] .v-application .andon-layout-list {
+  background: var(--mg-glass-1);
+}
+
+[data-ui-kit="mgc"] .v-application .title-pill {
+  background: transparent;
+  color: var(--mg-ink);
+  font-size: var(--mg-fs-lg);
+  font-weight: 600;
+}
+
+[data-ui-kit="mgc"] .v-application .andon-layout-list .page-header__title {
+  padding-inline: 0;
+  font-size: var(--mg-fs-2xl);
+  line-height: 1.15;
+}
+
+[data-ui-kit="mgc"] .v-application .layout-card__image-wrap { padding: var(--mg-s2); background: transparent; }
+[data-ui-kit="mgc"] .v-application .layout-card__image {
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-r-md);
+  background: var(--mg-field);
+  object-fit: contain;
+}
+
+[data-ui-kit="mgc"] .v-application .layout-card__header { padding: var(--mg-s3) var(--mg-s4); font-size: var(--mg-fs-xl); }
+[data-ui-kit="mgc"] .v-application .layout-card__title { text-align: left; }
+[data-ui-kit="mgc"] .v-application .layout-card__actions { gap: var(--mg-s2); }
+
+[data-ui-kit="mgc"] .v-application :is(.layout-card__action-btn, .add-button, .pp-button,
+  .production-panel-header__nav-link, .production-output-action-btn, .demo-reset) {
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-r-sm);
+  background: var(--mg-glass-2);
+  color: var(--mg-ink);
+  box-shadow: var(--mg-shadow-1);
+  font-weight: 600;
+}
+
+[data-ui-kit="mgc"] .v-application :is(.add-button, .layout-card__action-btn) {
+  font-size: var(--mg-fs-base);
+  text-transform: none;
+}
+
+[data-ui-kit="mgc"] .v-application .add-button { min-height: var(--mg-h-md); }
+[data-ui-kit="mgc"] .v-application .layout-card__action-btn { min-height: var(--mg-h-sm); }
+
+[data-ui-kit="mgc"] .v-application :is(.layout-card__action-btn.mg-btn--primary, .pp-button--start) {
+  background: var(--mg-ink);
+  border-color: transparent;
+  color: var(--mg-ink-inv);
+}
+
+[data-ui-kit="mgc"] .v-application .v-btn.andon-control:not(.v-btn--disabled) {
+  border: 1px solid var(--mg-line-strong);
+  border-radius: var(--mg-r-sm);
+  background-color: var(--mg-glass-2) !important;
+  color: var(--mg-ink) !important;
+  box-shadow: var(--mg-shadow-1);
+}
+
+[data-ui-kit="mgc"] .v-application .add-button__icon { background: var(--mg-field); }
+[data-ui-kit="mgc"] .v-application :is(.layout-card__action-btn, .add-button, .production-panel-header__nav-link, .pp-button):hover {
+  filter: brightness(.96);
+}
+
+[data-ui-kit="mgc"] .v-application .workplace-card {
+  background: var(--mg-glass-2) !important;
+  color: var(--mg-ink) !important;
+}
+[data-ui-kit="mgc"] .v-application .workplace-card:hover { background: var(--mg-raise) !important; }
+[data-ui-kit="mgc"] .v-application .andon-fullscreen-wrapper { background: var(--mg-bg); }
+[data-ui-kit="mgc"] .v-application .problem-popup { border: 1px solid var(--mg-err); border-radius: var(--mg-r-md); background-color: var(--mg-err) !important; }
+
+[data-ui-kit="mgc"] .v-application .work-batch-panel__block { border-color: var(--mg-line); }
+[data-ui-kit="mgc"] .v-application :is(.work-batch-panel__label, .work-batch-panel__sub, .work-batch-panel__muted) { color: var(--mg-sub); }
+[data-ui-kit="mgc"] .v-application .work-batch-panel__block--action .pp-button { border-radius: var(--mg-r-md); }
+[data-ui-kit="mgc"] .v-application .pp-button--danger { color: var(--mg-err); border-color: color-mix(in srgb, var(--mg-err) 26%, transparent); }
+
+[data-ui-kit="mgc"] .v-application :is(.downtimes-panel__card, .defect-registration-panel__card) {
+  border: 1px solid var(--mg-line);
+  border-radius: var(--mg-r-md);
+  color: var(--mg-ink) !important;
+}
+[data-ui-kit="mgc"] .v-application .downtimes-panel__card:has(.downtimes-panel__card-timer) {
+  color: var(--mg-err) !important;
+  border-color: color-mix(in srgb, var(--mg-err) 34%, transparent);
+  background: color-mix(in srgb, var(--mg-err) 11%, var(--mg-bg-solid)) !important;
+}
+[data-ui-kit="mgc"] .v-application .downtimes-panel__card:not(:has(.downtimes-panel__card-timer)) { background: var(--mg-field) !important; }
+[data-ui-kit="mgc"] .v-application .downtimes-panel__card-timer { font-family: var(--mg-mono); }
+[data-ui-kit="mgc"] .v-application .collapsible-section__header { border-bottom: 1px solid var(--mg-line); color: var(--mg-ink); }
+
+[data-ui-kit="mgc"] .v-application :is(.header-row-container, .production-output-table__head) {
+  border-bottom: 1px solid var(--mg-line-strong);
+  background: var(--mg-bg-solid);
+}
+[data-ui-kit="mgc"] .v-application :is(.header-row, .production-output-table__head .production-output-col) { color: var(--mg-sub); }
+[data-ui-kit="mgc"] .v-application :is(.shift-operators-btn, .shift-unallocated-empty) { color: var(--mg-ink) !important; }
+[data-ui-kit="mgc"] .v-application :is(.table-row, .data-table-container .data-table td, .production-output-table__row) { border-color: var(--mg-line); }
+[data-ui-kit="mgc"] .v-application .data-table-container { border: 1px solid var(--mg-edge); border-radius: var(--mg-r-md); background: var(--mg-glass-2); }
+[data-ui-kit="mgc"] .v-application .data-table-container .data-table tr:first-child,
+[data-ui-kit="mgc"] .v-application .data-table-container .data-table tr:first-child .sticky-column { background-color: var(--mg-ink) !important; }
+
+[data-ui-kit="mgc"] .v-application .base-dialog { background: var(--mg-scrim); }
+[data-ui-kit="mgc"] .v-application .base-dialog .modal-content:not(.modal-content--fullscreen) { border: 1px solid var(--mg-edge); border-radius: var(--mg-r-lg); }
+[data-ui-kit="mgc"] .v-application .base-dialog .modal-content { background: var(--mg-bg-solid); color: var(--mg-ink); box-shadow: var(--mg-shadow-3); }
+[data-ui-kit="mgc"] .v-application .base-dialog .modal-header { border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+[data-ui-kit="mgc"] .v-application :is(.base-dialog .modal-header, .production-output-header) {
+  border-bottom: 1px solid var(--mg-line);
+  background: var(--mg-glass-3);
+  color: var(--mg-ink);
+}
+[data-ui-kit="mgc"] .v-application .base-dialog :is(.close-button, .esc-hint) { color: var(--mg-sub); }
+[data-ui-kit="mgc"] .v-application :is(.production-output-header__title, .production-output-header__close) { color: var(--mg-ink); }
+[data-ui-kit="mgc"] .v-application :is(.mg-btn, .workplace-link):focus-visible { outline: 2px solid var(--mg-focus); outline-offset: 2px; }

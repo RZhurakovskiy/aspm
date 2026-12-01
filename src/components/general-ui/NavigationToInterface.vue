@@ -224,7 +224,7 @@ export default {
     },
     logoSrc() {
       return this.isJssLocation
-        ? "/PC-simple-defects-white.png"
+        ? this.$andonMgc ? "/PC-simple-defects-black.png" : "/PC-simple-defects-white.png"
         : "/icon-project/logo-aspm.png";
     },
     logoWidth() {

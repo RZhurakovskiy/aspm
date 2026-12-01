@@ -1,5 +1,5 @@
 <template>
-  <v-app>
+  <v-app :data-theme="$andonMgc ? 'light' : null">
     <mg-sprite v-if="$andonMgc" />
     <JssGlobalLoader
       v-if="

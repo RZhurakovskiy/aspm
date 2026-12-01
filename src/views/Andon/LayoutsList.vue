@@ -1,6 +1,6 @@
 <template>
 	<div class="text-subtitle-2" color="E8E8E8">
-		<v-card class="pa-3" rounded="lg">
+		<v-card class="pa-3" :class="{ 'andon-layout-list mg-glass-1': $andonMgc }" rounded="lg">
 			<PageHeader title="Перечень информационных табло" :show-back="false">
 				<template v-if="role != 'наблюдатель'" #actions>
 					<AddButton

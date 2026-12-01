@@ -1,5 +1,5 @@
 <template>
-	<div class="layout-card">
+	<div class="layout-card" :class="{ 'mg-glass-2': $andonMgc }">
 		<div class="layout-card__image-wrap" @click="$emit('image-click')">
 			<img :src="imageSrc" class="layout-card__image" alt="" />
 		</div>
@@ -21,7 +21,7 @@
 				:key="index"
 				type="button"
 				class="layout-card__action-btn"
-				:class="{ 'mg-btn andon-control': $andonMgc }"
+				:class="{ 'mg-btn andon-control': $andonMgc, 'mg-btn--primary': $andonMgc && index === 0 }"
 				@click="action.handler && action.handler()"
 			>
 				{{ action.label }}
