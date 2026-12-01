@@ -5,6 +5,7 @@ import { createAndonDemoData, DEMO_DATA_VERSION, getDemoDate } from './andonDemo
 import { administrationHandlers, dayOpen, initialStopDirectory } from './demoAdministration';
 import { legacyArea, legacyDowntime, legacyLayout, legacyModel, legacyQuality, legacyShift, reportTotals } from './demoLegacyData';
 import { DEMO_USER_ID, equalId, failure, find, nextId, success, toAxiosResponse } from './demoResponse';
+import { qualityDirectory, workplaceHandlers } from './demoWorkplace';
 
 const STORAGE_KEY = 'andon.demo.state';
 function initial() {
@@ -95,25 +96,6 @@ function shiftDetails(shift) {
   };
 }
 
-function workplaceStatus(id) {
-  const shifts = openShifts(id);
-  const runs = runsFor(shifts);
-  const models = runs.map(modelRow);
-  const batches = runs.map((run, index) => ({
-    id: String(run.id), model_work_id: String(run.id), shift_id: String(run.shiftId), area_id: String(id),
-    status: run.end ? 'closed' : 'В_работе', data_in: run.input, data_out: run.good,
-    data_model: models[index],
-  }));
-  const current = batches.filter((batch) => batch.status === 'В_работе');
-  const totals = reportTotals(data, runs);
-  return {
-    shift_data: shifts.length ? shifts.map(shiftRow) : null, all_model_list: batches, inNextModel: [], inWorkModel: current,
-    statusinWork: current.length > 0, statusinNext: false, in_out_model: batches, model_data: models,
-    defects: { defects_nrft_count: totals.nrft, defects_scrap_count: totals.scrap, defects_first: [], defects_another: [] },
-    down_time: { down_time: models.flatMap((model) => model.down_timers) },
-  };
-}
-
 function reportEvents(path, body) {
   const area = areaId(body);
   let shifts = data.shifts.filter((shift) => area == null || equalId(area, shift.workstationId));
@@ -127,16 +109,6 @@ function reportEvents(path, body) {
   }
   const kind = path.includes('/get_scrap') ? 'scrap' : 'nrft';
   return { defects: data.qualityEvents.filter((event) => ids.has(event.runId) && event.kind === kind).map(qualityRow) };
-}
-
-function qualityDirectory(id) {
-  const station = find(data.workstations, id);
-  return data.qualityReasons.filter((reason) => !station || reason.layoutId === station.layoutId)
-    .flatMap((reason) => [reason.scrap, reason.rework].map((title, index) => ({
-      id: String(reason.id * 10 + index), id_defect: String(reason.id * 10 + index), title,
-      area_id: String(id || ''), lvl: 1, id_lvl_1: null, status: 'active', status_first_visible: true,
-      scrap: 0, nrft: 0,
-    })));
 }
 
 function reportSelection(body) {
@@ -245,65 +217,6 @@ function uploadLayoutImage(body) {
   });
 }
 
-function addModel(body) {
-  const shift = find(data.shifts, body.shiftId ?? shiftId(body));
-  if (!shift || shift.status !== 'open') return failure(404, 'Открытая смена не найдена.');
-  const title = body.modelName || body.model || body.model_title;
-  const article = String(body.article || '').trim();
-  if (!title || !article) return failure(400, 'Укажите модель и артикул.');
-  let model = data.vehicleModels.find((item) => item.article === article);
-  if (!model) {
-    model = { id: nextId(data.vehicleModels), title, article, color: '#5579b4' };
-    data.vehicleModels.push(model);
-  }
-  const run = { id: nextId(data.modelRuns), shiftId: shift.id, modelId: model.id,
-    start: data.now, end: data.now, planned: 0, good: 0, input: 0 };
-  data.modelRuns.push(run);
-  persist();
-  return { id: run.id, message: 'Модель добавлена' };
-}
-
-function deleteModel(body) {
-  const run = find(data.modelRuns, modelId(body));
-  if (!run) return failure(404, 'Модель не найдена.');
-  data.modelRuns = data.modelRuns.filter((item) => item.id !== run.id);
-  data.qualityEvents = data.qualityEvents.filter((event) => event.runId !== run.id);
-  data.downtimeEvents = data.downtimeEvents.filter((event) => event.runId !== run.id);
-  persist();
-  return success('Модель удалена');
-}
-
-function saveQuantities(body) {
-  const run = find(data.modelRuns, modelId(body));
-  if (!run) return failure(404, 'Модель не найдена.');
-  const input = Number(body.in_value);
-  const good = Number(body.out_value);
-  if (!Number.isInteger(input) || !Number.isInteger(good) || input < 0 || good < 0 || good > input) {
-    return failure(400, 'Проверьте количество на входе и выходе.');
-  }
-  run.input = input;
-  run.good = good;
-  persist();
-  return success('Вход и выход сохранены');
-}
-
-function saveDefect(body) {
-  const run = find(data.modelRuns, modelId(body));
-  const kind = body.type_defect;
-  if (!run || !['scrap', 'nrft'].includes(kind)) return failure(400, 'Укажите модель и тип дефекта.');
-  const shift = find(data.shifts, run.shiftId);
-  const reason = data.qualityReasons.find((item) => item.layoutId === shift.layoutId);
-  const title = find(qualityDirectory(shift.workstationId), body.id_defect)?.title || (kind === 'scrap' ? reason.scrap : reason.rework);
-  const quantity = Number(body.quant ?? body.quantity ?? 1);
-  if (!Number.isInteger(quantity) || quantity < 1) return failure(400, 'Укажите количество изделий.');
-  const previous = data.qualityEvents.find((event) => event.runId === run.id && event.kind === kind && event.title === title && !event.reviewed);
-  if (previous) previous.quantity += quantity;
-  else data.qualityEvents.push({ id: nextId(data.qualityEvents), runId: run.id, kind, title, quantity, at: run.end || data.now });
-  run.good = Math.max(0, run.good - quantity);
-  persist();
-  return { status: 'Дефект зарегистрирован' };
-}
-
 function stopIncident(body) {
   const event = find(data.downtimeEvents, body.id ?? body.id_timer);
   if (!event) return failure(404, 'Простой не найден.');
@@ -321,19 +234,6 @@ function savePositions(body) {
   return success();
 }
 
-function switchShift(body) {
-  const shift = find(data.shifts, shiftId(body));
-  if (!shift) return failure(404, 'Смена не найдена.');
-  shift.status = body.status === true ? 'open' : 'closed';
-  if (shift.status === 'closed') {
-    for (const run of runsFor([shift]).filter((item) => !item.end)) run.end = data.now;
-    const ids = new Set(runsFor([shift]).map((run) => run.id));
-    for (const stop of data.downtimeEvents.filter((item) => ids.has(item.runId) && !item.end)) stop.end = data.now;
-  }
-  persist();
-  return success('Статус смены обновлён');
-}
-
 const auth = () => ({
   id: DEMO_USER_ID, role: 'администратор', fullname: 'Андрей Берестов', expiresIn: Date.now() + 86_400_000,
   interfaces_access: { flag_defects_admin: true }, missedReleases: 0,
@@ -341,6 +241,7 @@ const auth = () => ({
 
 const handlers = {
   ...administrationHandlers(() => data, persist),
+  ...workplaceHandlers(() => data, persist),
   '/auth/checkauth': auth,
   '/auth/login': auth,
   '/auth/login_guest': auth,
@@ -412,23 +313,20 @@ const handlers = {
     const run = find(data.modelRuns, modelId(body));
     return run ? { model: modelRow(run) } : failure(404, 'Модель не найдена.');
   },
-  '/master_workplace/addmodel2shift': addModel,
-  '/master_workplace/del_model2id': deleteModel,
-  '/master_workplace/close_work_batch_model_in_out': saveQuantities,
-  '/master_workplace/model_work_2_fix_work_batch_status': (body) => workplaceStatus(areaId(body)),
-  '/master_workplace/statusswitchshift': switchShift,
   '/master_workplace/getsettingsformspeed': () => [],
-  '/master_workplace/get_area_list_2_model_work': () => ({ message: [] }),
   '/master_workplace/getarticlebudgetdefaults': () => ({ data: { yeld: 96, ku: 88, speed: 26 } }),
   '/master_workplace/get_previos_model_shift': () => ({ f_r: [], data_h: [] }),
-  '/master_workplace/list_defects_area': (body) => ({ defects: qualityDirectory(areaId(body)) }),
-  '/controllist/getworkers': () => data.people.map((person) => ({ ...person, name: person.fullname.split(' ')[0], surname: person.fullname.split(' ')[1], title: person.fullname })),
+  '/master_workplace/list_defects_area': (body) => ({ defects: qualityDirectory(data, areaId(body), 1) }),
+  '/controllist/getworkers': () => data.people.map((person) => ({
+    ...person, full_name: person.fullname, name: person.fullname.split(' ')[0],
+    surname: person.fullname.split(' ')[1], title: person.fullname,
+  })),
   '/controllist/getmaterialname2articlelike': (body) => data.vehicleModels
     .filter((model) => !body.article || model.article.toLowerCase().includes(String(body.article).toLowerCase()))
-    .map((model) => ({ ...model, model: model.title, materialname: model.title, materialoldid: model.article })),
-  '/controllist/list_defects': (body) => ({ defects: qualityDirectory(areaId(body)) }),
+    .map((model) => ({ ...model, model: model.title, materialname: model.title, materialoldid: model.article,
+      type_article: 'Серия', acceptable_marriage: 2, production_rate: 26 })),
+  '/controllist/list_defects': (body) => ({ defects: qualityDirectory(data, areaId(body)), final_total: { nrft: 0, scrap: 0 } }),
   '/controllist/datafordefectstable': qualityBatches,
-  '/controllist/scrap_nrft_defect': saveDefect,
   '/controllist/gettopdefectbyarticle': qualityReport,
   '/controllist/reportchecklistsbyarea': (body) => data.workstations.map((station) => ({
     ...areaRow(station), ...reportTotals(data, reportSelection({ ...body, area_id: station.id })),
@@ -436,10 +334,12 @@ const handlers = {
   '/controllist/getchartdefectsbyarticle': qualityReport,
   '/controllist/openchartbyareaui': qualityReport,
   '/controllist/getdefectsbychecklist': (body) => qualityReport(body).filter((event) => equalId(event.id, body.checklist_id)),
-  '/defects/defects_1lvl_get': () => qualityDirectory(),
-  '/defects/defects_2lvl_get': () => [],
-  '/defects/defects_2lvl_get2id_1lvl': () => [],
-  '/defects/defects_get_area_2lvl': (body) => qualityDirectory(areaId(body)),
+  '/defects/defects_1lvl_get': () => qualityDirectory(data, null, 1),
+  '/defects/defects_2lvl_get': () => qualityDirectory(data),
+  '/defects/defects_2lvl_get2id_1lvl': (body) => qualityDirectory(data)
+    .filter((defect) => body.id1lvl == null || equalId(defect.id_1lvl, body.id1lvl)),
+  '/defects/defects_get_area_2lvl': (body) => qualityDirectory(data, areaId(body))
+    .filter((defect) => body.id_defects_1lvl == null || equalId(defect.id_1lvl, body.id_defects_1lvl)),
   '/documentation/get_file_instruction_name_search': () => ({ result: [] }),
   '/auto_downtime/get_interval_work_area': () => ({ interval_dt: [], intervals: [], status: false }),
   '/auto_downtime/list_auto_dt': () => [],

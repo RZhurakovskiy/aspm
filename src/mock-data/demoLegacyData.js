@@ -89,10 +89,12 @@ export function legacyShift(data, shift) {
     id: String(shift.id), area_id: String(station.id), id_area: String(station.id),
     area_title: station.title, title_area: station.title, id_layouts: String(layout.id),
     layouts_title: layout.title, title_layouts: layout.title, date: `${shift.date}T00:00:00+03:00`,
-    shift: String(shift.number), year: shift.date.slice(0, 4), time_shift: '720',
+    shift: String(shift.number), year: shift.date.slice(0, 4),
+    time_shift: String((Date.parse(shift.end) - Date.parse(shift.start)) / 60_000),
     master, title_master: master, id_master: shift.masterId, id_operator_jss: shift.operatorId,
-    title_operator: operator, quantity_personnel: 2, status: shift.status === 'open',
-    shift_schedule_datetime_start: shift.start, shift_schedule_datetime_end: shift.end,
+    title_operator: operator, quantity_personnel: shift.personnel ?? 2, status: shift.status === 'open',
+    shift_schedule_datetime_start: shift.scheduled === false ? null : shift.start,
+    shift_schedule_datetime_end: shift.scheduled === false ? null : shift.end,
     flag_one_way: true, flag_two_way: false, flag_18_way: false, flag_sbs: false,
     flag_avalible_edit: true, flag_avalible_del: true, another2: '0',
   };
@@ -110,6 +112,7 @@ export function legacyQuality(data, event) {
     quant: event.quantity, quantity: event.quantity, type_defect: event.kind, scrap_nrft: event.kind,
     defect: event.title, title: event.title, description: event.title, is_completed: true,
     new_id_defect_1lvl: data.qualityReasons.find((reason) => reason.layoutId === shift.layoutId)?.id,
+    new_id_defect_2lvl: event.defectId,
     new_id_area: station.id, show_in_week_report: true,
   };
 }
@@ -136,15 +139,16 @@ export function legacyDowntime(data, event, location) {
 export function legacyModel(data, run, location) {
   const model = data.vehicleModels.find((item) => item.id === run.modelId);
   const total = summarizeRuns(data, [run]);
-  const workTime = Math.round((Date.parse(run.end || data.now) - Date.parse(run.start)) / 60_000);
+  const workTime = run.status === 'planned' ? 0
+    : Math.max(0, Math.round((Date.parse(run.end || data.now) - Date.parse(run.start)) / 60_000));
   const stops = data.downtimeEvents.filter((event) => event.runId === run.id);
   const minutes = (type) => stops.filter((stop) => stop.type === type)
     .reduce((sum, stop) => sum + getDowntimeMinutes(stop, data.now), 0);
   const yieldRate = (total.input ? (total.good / total.input) * 100 : 0).toFixed(2);
   return {
     id: String(run.id), id_shift: String(run.shiftId), model: model.title, article: model.article,
-    model_article_point: `${model.title} — ${model.article}`, series_development: 'Серия',
-    series_development_color: model.color, Series_Development: 'Серия', Series_Development_color: model.color,
+    model_article_point: `${model.title} — ${model.article}`, series_development: run.series || 'Серия',
+    series_development_color: model.color, Series_Development: run.series || 'Серия', Series_Development_color: model.color,
     yield_budget: '96', ku_budget: '88', speed_budget: '26', np_budget: '96',
     work_time: workTime, final_time: Math.max(0, workTime - total.stopMinutes),
     in_series: String(total.input), out_series: String(total.good), scrap: String(total.scrap),
@@ -154,7 +158,7 @@ export function legacyModel(data, run, location) {
     another_setup: 0, another_setting: 0, time_model_version_setup_maint: 0, jc_percent: 0,
     speed: '26.00', ku: '88.00', np: yieldRate, NetPack: yieldRate,
     related_model_id: null, related_model_id_point: null, related_model_article: null, related_model_title: null,
-    status_related_development_and_procesed: false, status_in_work: !run.end,
+    status_related_development_and_procesed: false, status_in_work: run.status ? run.status === 'active' : !run.end,
     status_2way_hiden_dt: false, flag_avalible_edit: true, flag_avalible_del: true, flag_avalible_tech_list: false,
     flag_one_way: true, flag_two_way: false, flag_18_way: false,
     datetime_first_add: run.start, datetime_last_edit: run.end || data.now, datetime_cache_start: data.now,
