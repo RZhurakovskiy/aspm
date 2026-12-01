@@ -1,7 +1,9 @@
 <template>
-	<button type="button" class="add-button" @click="$emit('click')">
+	<button type="button" class="add-button" :class="{ 'mg-btn andon-control': $andonMgc }" @click="$emit('click')">
 		<span class="add-button__label">{{ label }}</span>
-		<span class="add-button__icon" aria-hidden="true"></span>
+		<span class="add-button__icon" :class="{ 'add-button__icon--mgc': $andonMgc }" aria-hidden="true">
+			<mg-icon v-if="$andonMgc" name="plus" />
+		</span>
 	</button>
 </template>
 
@@ -62,5 +64,16 @@ export default {
 .add-button__icon::after {
 	width: 2px;
 	height: 12px;
+}
+.add-button__icon--mgc::before,
+.add-button__icon--mgc::after {
+	content: none;
+}
+.add-button__icon--mgc .mg-ic {
+	width: 18px;
+	height: 18px;
+	margin: 4px;
+	stroke-linecap: square;
+	stroke-width: 2.67;
 }
 </style>

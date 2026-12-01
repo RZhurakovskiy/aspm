@@ -37,6 +37,7 @@
               <button
                 type="button"
                 class="close-button"
+                :class="{ 'mg-btn andon-control': $andonMgc }"
                 @click="close"
                 aria-label="Закрыть"
               >
@@ -51,6 +52,7 @@
           v-else-if="!hideCloseButton"
           type="button"
           class="close-button close-button--floating"
+          :class="{ 'mg-btn andon-control': $andonMgc }"
           @click="close"
           aria-label="Закрыть"
         >

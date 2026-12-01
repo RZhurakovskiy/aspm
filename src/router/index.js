@@ -36,6 +36,7 @@ let jssRouteLoaderActive = false;
 
 const router = new Router({
   mode: "history",
+  base: process.env.BASE_URL,
   routes: [
     {
       path: "/login",

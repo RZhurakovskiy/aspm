@@ -4,6 +4,7 @@
 			<v-btn
 				text
 				@click="isShowDialogAddModel()"
+				:class="{ 'mg-btn andon-control': $andonMgc }"
 				style="background-color: #d1d1d1"
 				class="text-caption font-weight-bold"
 			>
@@ -15,6 +16,7 @@
 				style="background-color: #d1d1d1"
 				class="text-caption font-weight-bold"
 				@click="closedShift()"
+				:class="{ 'mg-btn andon-control': $andonMgc }"
 				>закрыть смену</v-btn
 			>
 			<v-btn

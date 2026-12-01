@@ -13,6 +13,7 @@
 					:key="problem.id ?? index"
 					type="button"
 					class="downtimes-panel__card"
+					:class="{ 'mg-btn andon-control': $andonMgc }"
 					:style="cardStyle(problem)"
 					:disabled="problem.auto_dt_not_click"
 					@click="$emit('card-click', { index, problem })"

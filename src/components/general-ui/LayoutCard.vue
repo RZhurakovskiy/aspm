@@ -21,6 +21,7 @@
 				:key="index"
 				type="button"
 				class="layout-card__action-btn"
+				:class="{ 'mg-btn andon-control': $andonMgc }"
 				@click="action.handler && action.handler()"
 			>
 				{{ action.label }}

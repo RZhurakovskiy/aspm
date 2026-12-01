@@ -1,0 +1,38 @@
+@layer mgc-andon;
+@import '@andon-kit/styles/vuetify.css' layer(mgc-andon);
+
+@layer mgc-andon {
+  [data-ui-kit="mgc"] {
+    color-scheme: light;
+    --mg-focus: #496675;
+  }
+
+  .mg-btn.andon-control {
+    display: inline-block;
+    position: static;
+    height: auto;
+    min-width: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: normal;
+    white-space: normal;
+    gap: 0;
+  }
+
+  .mg-btn.andon-control:active {
+    transform: none;
+  }
+
+  .mg-btn.andon-control::after {
+    content: none;
+  }
+
+  .mg-table.data-table {
+    font-size: inherit;
+  }
+}

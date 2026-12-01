@@ -1,5 +1,6 @@
 <template>
   <v-app>
+    <mg-sprite v-if="$andonMgc" />
     <JssGlobalLoader
       v-if="
         isJssLocation &&
@@ -43,7 +44,7 @@
     <UpdateInformerDialog v-if="!isLoginRoute" />
     <AllReleasesDialog v-model="showAllReleases" />
     <AppNotifications />
-    <button v-if="demoMode" class="demo-reset" type="button" @click="resetDemo">
+    <button v-if="demoMode" class="demo-reset" :class="{ 'mg-btn andon-control': $andonMgc }" type="button" @click="resetDemo">
       Сбросить демоданные
     </button>
   </v-app>

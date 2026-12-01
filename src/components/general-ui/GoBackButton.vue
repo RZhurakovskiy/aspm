@@ -2,6 +2,7 @@
 	<button
 		type="button"
 		class="go-back-button"
+		:class="{ 'mg-btn andon-control': $andonMgc }"
 		id="tour-go-back-button"
 		@click="$router.go(-1)"
 	>

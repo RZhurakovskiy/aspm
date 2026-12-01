@@ -31,6 +31,7 @@
 			>
 				<table
 					class="data-table"
+					:class="{ 'mg-table': $andonMgc }"
 					v-if="displayedModelInfoArray.length !== 0"
 					ref="dataTable"
 				>

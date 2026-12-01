@@ -19,6 +19,7 @@
         <button
           type="button"
           class="app-nav__item-trigger"
+          :class="{ 'mg-btn andon-control': $andonMgc }"
           @click="toggleDropdown(menu.title)"
         >
           <span class="app-nav__item-title">{{ menu.title }}</span>
@@ -36,6 +37,7 @@
             :key="itemIndex"
             type="button"
             class="app-nav__panel-item"
+            :class="{ 'mg-btn andon-control': $andonMgc }"
             @click="onPanelItemClick(item)"
           >
             {{ item.label }}

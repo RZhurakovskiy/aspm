@@ -26,6 +26,7 @@ import { setupPlugins } from "@/plugins";
 import { initNetworkMonitoring } from "@/utils/networkMonitor";
 import { connectWebSocket } from "@/utils/websocket";
 import { BASE_LOCATION, DEMO_MODE } from "@/config/appEnv";
+import { installMgcDemo } from "@andon-ui";
 
 document.title =
   BASE_LOCATION === "Bor"
@@ -53,6 +54,8 @@ setupResponseInterceptor(httpServer);
 setupResponseInterceptor(httpServerBlob);
 
 Vue.config.productionTip = false;
+Vue.prototype.$andonMgc = process.env.VUE_APP_ANDON_MGC === '1';
+installMgcDemo(Vue);
 
 function mountApp() {
   new Vue({ router, store, vuetify, render: (h) => h(App) }).$mount("#app");

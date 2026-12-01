@@ -31,6 +31,7 @@
       <button
         type="button"
         class="production-panel-header__nav-link production-panel-header__nav-link--button"
+        :class="{ 'mg-btn andon-control': $andonMgc }"
         @click="$emit('show-model-list')"
       >
         ИНФОРМАЦИЯ О НАРАБОТКЕ
@@ -39,6 +40,7 @@
       <button
         type="button"
         class="pp-button pp-button--danger production-panel-header__logout"
+        :class="{ 'mg-btn andon-control': $andonMgc }"
         @click="$emit('logout')"
       >
         ЗАВЕРШИТЬ СМЕНУ

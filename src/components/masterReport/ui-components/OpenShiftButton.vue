@@ -3,6 +3,7 @@
 		<v-btn
 			:style="{ backgroundColor: accentBackground }"
 			class="white--text mr-2"
+			:class="{ 'mg-btn andon-control': $andonMgc }"
 			@click="isDialogOpen()"
 			:disabled="!status"
 		>
@@ -11,6 +12,7 @@
 		<v-btn
 			:style="{ backgroundColor: accentBackground }"
 			class="white--text"
+			:class="{ 'mg-btn andon-control': $andonMgc }"
 			@click="isDialogShiftOpen()"
 			v-if="!status"
 		>
