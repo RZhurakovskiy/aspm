@@ -70,9 +70,10 @@
         </div>
       </div>
 
-      <span class="app-nav__trailing-sep" aria-hidden="true"></span>
+      <span v-if="!isDemoMode" class="app-nav__trailing-sep" aria-hidden="true"></span>
 
       <button
+        v-if="!isDemoMode"
         type="button"
         class="app-nav__library"
         title="Библиотека инструкций"
@@ -90,7 +91,7 @@
 <script>
 import { httpServer } from "@/api/httpClient";
 import { mapState } from "vuex";
-import { BASE_LOCATION } from "@/config/appEnv";
+import { BASE_LOCATION, DEMO_MODE } from "@/config/appEnv";
 
 export default {
   data() {
@@ -236,6 +237,9 @@ export default {
         this.$route.path.startsWith("/InstructionLibrary")
       );
     },
+    isDemoMode() {
+      return DEMO_MODE;
+    },
     navMenu() {
       return [
         {
@@ -333,7 +337,13 @@ export default {
     },
     /** Пункты верхнего меню, отфильтрованные по роли текущего пользователя. */
     visibleNavMenu() {
-      return this.navMenu.filter((menu) => menu.roles.includes(this.role));
+      const menus = this.navMenu.filter((menu) => menu.roles.includes(this.role));
+      if (!DEMO_MODE) return menus;
+      return menus.filter((menu) => menu.route.includes("/LayoutsList/")).map((menu) => ({
+        ...menu,
+        route: ["/LayoutsList/"],
+        items: menu.items.filter((item) => item.route === "/LayoutsList/"),
+      }));
     },
   },
   mounted() {

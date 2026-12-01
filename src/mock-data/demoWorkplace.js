@@ -1,4 +1,5 @@
 import { BASE_LOCATION } from '@/config/appEnv';
+import { eventClock } from './demoDowntime';
 import { legacyModel, legacyShift, reportTotals } from './demoLegacyData';
 import { equalId, failure, find, nextId, success } from './demoResponse';
 
@@ -74,7 +75,9 @@ function deleteShift(data, body, persist) {
 function closeRun(data, shift, run) {
   run.status = 'closed';
   run.end = workspaceNow(data, shift, run.start);
-  for (const stop of data.downtimeEvents.filter((item) => item.runId === run.id && !item.end)) stop.end = run.end;
+  for (const stop of data.downtimeEvents.filter((item) => item.runId === run.id && !item.end)) {
+    stop.end = eventClock(data, stop);
+  }
 }
 
 function closeShift(data, body, persist) {
@@ -82,6 +85,9 @@ function closeShift(data, body, persist) {
   if (!shift) return failure(404, 'Смена не найдена');
   shift.status = 'closed';
   for (const run of shiftRuns(data, shift).filter((item) => runStatus(item) !== 'closed')) closeRun(data, shift, run);
+  for (const stop of data.downtimeEvents.filter((item) => item.runId == null && item.shiftId === shift.id && !item.end)) {
+    stop.end = eventClock(data, stop);
+  }
   persist();
   return success();
 }

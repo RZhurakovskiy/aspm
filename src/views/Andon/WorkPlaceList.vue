@@ -26,7 +26,7 @@
               </div>
             </div>
           </div>
-          <div>
+          <div v-if="!isDemoMode">
             <v-divider class="mt-2 mb-2"></v-divider>
 
             <div class="d-flex justify-end align-center">
@@ -1044,7 +1044,7 @@
 
 <script>
 import { httpServer } from "@/api/httpClient";
-import { BASE_LOCATION, externalAppUrl } from "@/config/appEnv";
+import { BASE_LOCATION, DEMO_MODE, externalAppUrl } from "@/config/appEnv";
 import { getTerms } from "@/constants/terminology";
 import { driver } from "driver.js";
 import "driver.js/dist/driver.css";
@@ -1155,13 +1155,16 @@ export default {
       )
       .then(async (res) => {
         this.layouts = res.data;
-        await this.refreshGroupRevisionNpSummary();
+        if (!DEMO_MODE) await this.refreshGroupRevisionNpSummary();
       })
       .catch((error) => {
         console.log(error);
       });
   },
   computed: {
+    isDemoMode() {
+      return DEMO_MODE;
+    },
     ...mapGetters("operatorsDialogView", [
       "getOperatorsDialogToday",
       "getOperatorsDialogActiveNonToday",

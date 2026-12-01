@@ -1,4 +1,5 @@
 import { getDowntimeMinutes, summarizeRuns } from './andonDemoData';
+import { eventClock, getDowntimeContext } from './demoDowntime';
 
 const COLORS = ['#4a6480', '#4c746c', '#7b647e', '#8b724f', '#52697c'];
 const boardImages = new Map();
@@ -66,15 +67,14 @@ export function legacyLayout(data, layout) {
 
 export function legacyArea(data, station) {
   const title = data.layouts.find((layout) => layout.id === station.layoutId)?.title || '';
-  const runIds = new Set(data.modelRuns.filter((run) => data.shifts.some(
-    (shift) => shift.id === run.shiftId && shift.workstationId === station.id,
-  )).map((run) => run.id));
-  const emergency = data.downtimeEvents.find((event) => !event.end && runIds.has(event.runId));
+  const active = data.downtimeEvents.find((event) => !event.end &&
+    getDowntimeContext(data, event).workstationId === station.id);
   return {
     id: station.id, area_title: station.title, layout_id: station.layoutId, layouts_titlle: title,
-    layouts_title: title, title_layouts: title, status: 'active', color: emergency ? 'red' : 'green',
-    message: emergency ? [emergency.title] : [], melodu: [], start_problem: emergency?.start || null,
-    x_percent: station.x, y_percent: station.y, last_activity_time: data.now, demo_now: data.now,
+    layouts_title: title, title_layouts: title, status: 'active', color: active ? 'red' : 'green',
+    message: active ? [active.title] : [], melodu: [], start_problem: active?.start || null,
+    x_percent: station.x, y_percent: station.y, last_activity_time: data.now,
+    demo_now: active ? eventClock(data, active) : data.now,
     flag_one_way: true, flag_two_way: false, flag_18_way: false, flag_sbs: false,
     flag_auto_downtime: false, shift_working_hours: 12, warning_image: '',
   };
@@ -93,6 +93,7 @@ export function legacyShift(data, shift) {
     time_shift: String((Date.parse(shift.end) - Date.parse(shift.start)) / 60_000),
     master, title_master: master, id_master: shift.masterId, id_operator_jss: shift.operatorId,
     title_operator: operator, quantity_personnel: shift.personnel ?? 2, status: shift.status === 'open',
+    demo_now: data.now,
     shift_schedule_datetime_start: shift.scheduled === false ? null : shift.start,
     shift_schedule_datetime_end: shift.scheduled === false ? null : shift.end,
     flag_one_way: true, flag_two_way: false, flag_18_way: false, flag_sbs: false,
@@ -105,32 +106,33 @@ export function legacyQuality(data, event) {
   const shift = data.shifts.find((item) => item.id === run.shiftId);
   const model = data.vehicleModels.find((item) => item.id === run.modelId);
   const station = data.workstations.find((item) => item.id === shift.workstationId);
+  const reason = data.qualityReasons.find((item) => item.layoutId === shift.layoutId);
   return {
     id: String(event.id), id_model_work: String(run.id), model: model.title, article: model.article,
     id_shift: String(shift.id), date: event.at, date_shift: shift.date, shift: shift.number,
     id_area: station.id, area: station.title, area_title: station.title, id_worker: shift.operatorId,
     quant: event.quantity, quantity: event.quantity, type_defect: event.kind, scrap_nrft: event.kind,
     defect: event.title, title: event.title, description: event.title, is_completed: true,
-    new_id_defect_1lvl: data.qualityReasons.find((reason) => reason.layoutId === shift.layoutId)?.id,
-    new_id_defect_2lvl: event.defectId,
+    new_id_defect_1lvl: reason?.id,
+    new_id_defect_2lvl: event.defectId ?? (reason ? reason.id * 10 + Number(event.kind === 'nrft') : null),
     new_id_area: station.id, show_in_week_report: true,
   };
 }
 
 export function legacyDowntime(data, event, location) {
   const type = data.downtimeTypes.find((item) => item.id === event.type);
-  const run = data.modelRuns.find((item) => item.id === event.runId);
-  const shift = data.shifts.find((item) => item.id === run.shiftId);
-  const model = data.vehicleModels.find((item) => item.id === run.modelId);
-  const station = data.workstations.find((item) => item.id === shift.workstationId);
-  const minutes = getDowntimeMinutes(event, data.now);
-  const title = location === 'Bor' ? type.storedType : type.mgcType;
+  const { run, shift, workstationId } = getDowntimeContext(data, event);
+  const model = data.vehicleModels.find((item) => item.id === run?.modelId);
+  const station = data.workstations.find((item) => item.id === workstationId);
+  const minutes = getDowntimeMinutes(event, eventClock(data, event));
+  const title = event.classification ?? (location === 'Bor' ? type.storedType : type.mgcType);
   return {
-    id: String(event.id), id_model_work: String(run.id), id_shift: String(shift.id),
-    model: model.title, models: [model.title], article: model.article, id_area: station.id,
+    id: String(event.id), id_model_work: run ? String(run.id) : null, id_shift: shift ? String(shift.id) : null,
+    model: model?.title ?? '', models: model ? [model.title] : [], article: model?.article ?? '', id_area: station.id,
+    shift_n: shift?.number, segment: run?.series ?? 'Серия',
     area: station.title, area_title: station.title, title: event.title, description: event.title,
-    root_cause: event.title, measures_taken: event.end ? 'Работа восстановлена' : 'Диагностика оборудования',
-    date: event.start, date_shift: shift.date, time_start: event.start, time_end: event.end,
+    root_cause: event.title, measures_taken: event.comment ?? (event.end ? 'Работа восстановлена' : 'Диагностика оборудования'),
+    date: event.start, date_shift: shift?.date ?? event.start.slice(0, 10), time_start: event.start, time_end: event.end,
     time_downtime: minutes, classification_downtime: title, type_downtime: title,
     losses: 0, is_completed: Boolean(event.end), show_in_week_report: true,
   };
@@ -168,11 +170,26 @@ export function legacyModel(data, run, location) {
   };
 }
 
-export function reportTotals(data, runs) {
+export function reportTotals(data, runs, shifts = []) {
   const total = summarizeRuns(data, runs);
+  const runIds = new Set(runs.map((run) => run.id));
+  const shiftIds = new Set(shifts.map((shift) => shift.id));
+  let planned = 0;
+  let unplanned = 0;
+  for (const event of data.downtimeEvents) {
+    if (!runIds.has(event.runId) && !(event.runId == null && shiftIds.has(event.shiftId))) continue;
+    const minutes = getDowntimeMinutes(event, eventClock(data, event));
+    if (event.type === 'planned') planned += minutes;
+    else unplanned += minutes;
+  }
+  const workTime = runs.reduce((result, run) => result + (run.status === 'planned' ? 0
+    : Math.max(0, Math.round((Date.parse(run.end || data.now) - Date.parse(run.start)) / 60_000))), 0);
   return {
     gp: String(total.good), in_series: total.input, out_series: total.good, scrap: total.scrap,
-    nrft: total.rework, another_status: total.rework, time_downtime: total.stopMinutes,
+    nrft: total.rework, another_status: total.rework, time_downtime: unplanned, time_downtime_plan: planned,
+    time_shift: shifts.reduce((result, shift) => result + (Date.parse(shift.end) - Date.parse(shift.start)) / 60_000, 0),
+    time: Math.max(0, workTime - planned - unplanned),
+    yeld: total.input ? ((total.scrap / total.input) * 100).toFixed(2) : '0.00',
     yield_series: total.input ? ((total.good / total.input) * 100).toFixed(2) : '0.00',
     ku: '88.00', speed: '26.00', np: '96.00', oee: '83.00',
   };

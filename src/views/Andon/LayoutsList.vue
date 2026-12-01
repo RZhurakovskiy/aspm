@@ -26,6 +26,7 @@
 						{
 							label: 'точки контроля',
 							visible:
+								!isDemoMode &&
 								role != 'сотрудник' &&
 								role != 'наблюдатель' &&
 								(role !== 'наблюдатель' || role !== 'пользователь'),
@@ -138,7 +139,7 @@ import { mapGetters, mapState } from 'vuex'
 
 // ✅ Импортируем прелоадер
 import IndustrialPreloader from '@/components/common/SystemPreloaderApp.vue'
-import { baseUri } from '@/config/appEnv'
+import { baseUri, DEMO_MODE } from '@/config/appEnv'
 
 export default {
 	data() {
@@ -174,6 +175,9 @@ export default {
 	},
 
 	computed: {
+		isDemoMode() {
+			return DEMO_MODE
+		},
 		isButtonValid() {
 			if (this.line_title.length > 26) {
 				return (this.isButtonDisabled = true)

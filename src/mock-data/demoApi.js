@@ -3,6 +3,7 @@ import { httpServer, httpServerBlob, httpServerMaitanence } from '@/api/httpClie
 import { BASE_LOCATION } from '@/config/appEnv';
 import { createAndonDemoData, DEMO_DATA_VERSION, getDemoDate } from './andonDemoData';
 import { administrationHandlers, dayOpen, initialStopDirectory } from './demoAdministration';
+import { downtimeHandlers, getDowntimeContext } from './demoDowntime';
 import { legacyArea, legacyDowntime, legacyLayout, legacyModel, legacyQuality, legacyShift, reportTotals } from './demoLegacyData';
 import { DEMO_USER_ID, equalId, failure, find, nextId, success, toAxiosResponse } from './demoResponse';
 import { qualityDirectory, workplaceHandlers } from './demoWorkplace';
@@ -58,6 +59,7 @@ const shiftId = (body) => body.id_shift ?? body.shift_id ?? body.id;
 const areaId = (body) => body.id_area ?? body.area_id ?? body.point_id ?? body.prod_area_id ?? body.id;
 const modelId = (body) => body.id_model ?? body.id_model_work ?? body.model_id ?? body.id;
 const dayId = (date) => Number(date.replaceAll('-', ''));
+const periodId = (area, period) => Number(area) * 100_000_000 + period;
 
 function weekId(date) {
   const day = new Date(`${date}T00:00:00Z`);
@@ -68,27 +70,30 @@ function weekId(date) {
 }
 
 function aggregate(shifts) {
-  const totals = reportTotals(data, runsFor(shifts));
+  const runs = runsFor(shifts);
+  const totals = reportTotals(data, runs, shifts);
   return { ...totals, Seriya: totals, seriya: totals, Razvitie: {}, Vospolnenie: {}, SBS: {} };
 }
 
 function daysResponse(shifts) {
   return [...new Set(shifts.map((shift) => shift.date))].sort().reverse().map((date) => ({
-    id: dayId(date), date: `${date}T00:00:00+03:00`, ...aggregate(shifts.filter((shift) => shift.date === date)),
+    id: periodId(shifts[0].workstationId, dayId(date)), date: `${date}T00:00:00+03:00`,
+    ...aggregate(shifts.filter((shift) => shift.date === date)),
   }));
 }
 
 function weeksResponse(body) {
   const shifts = areaShifts(areaId(body)).filter((shift) => !body.year || shift.date.startsWith(String(body.year)));
-  const week = [...new Set(shifts.map((shift) => weekId(shift.date)))].map((id) => ({
-    id, week: id % 100, year: Math.floor(id / 100), ...aggregate(shifts.filter((shift) => weekId(shift.date) === id)),
+  const week = [...new Set(shifts.map((shift) => weekId(shift.date)))].sort((a, b) => b - a).map((id) => ({
+    id: periodId(areaId(body), id), week: id % 100, year: Math.floor(id / 100),
+    ...aggregate(shifts.filter((shift) => weekId(shift.date) === id)),
   }));
   return { week, day: {} };
 }
 
 function shiftDetails(shift) {
   const runs = runsFor([shift]);
-  const totals = reportTotals(data, runs);
+  const totals = reportTotals(data, runs, [shift]);
   return {
     message: 'Успешно', shift_data: shiftRow(shift), result_refract: runs.map(modelRow),
     total_result_refract: [{ type: 'Серия', Series_Development: 'Серия', ...totals }],
@@ -97,18 +102,31 @@ function shiftDetails(shift) {
 }
 
 function reportEvents(path, body) {
-  const area = areaId(body);
-  let shifts = data.shifts.filter((shift) => area == null || equalId(area, shift.workstationId));
-  if (path.endsWith('_shift')) shifts = shifts.filter((shift) => equalId(shift.id, shiftId(body)));
-  if (path.endsWith('_day') && body.id_day) shifts = shifts.filter((shift) => equalId(dayId(shift.date), body.id_day));
-  if (path.endsWith('_week') && body.id_week) shifts = shifts.filter((shift) => equalId(weekId(shift.date), body.id_week));
+  const area = body.area_id ?? body.id_area;
+  const shifts = data.shifts.filter((shift) => {
+    if (area != null && !equalId(area, shift.workstationId)) return false;
+    if (path.endsWith('_shift')) return equalId(shift.id, shiftId(body));
+    const daily = path.endsWith('_day');
+    const period = daily ? dayId(shift.date) : weekId(shift.date);
+    const requested = body.id ?? (daily ? body.id_day : body.id_week);
+    return equalId(periodId(shift.workstationId, period), requested) ||
+      (area != null && equalId(period, requested));
+  });
   const ids = new Set(runsFor(shifts).map((run) => run.id));
   if (path.includes('/get_down_time')) {
     const planned = path.includes('_plan_');
-    return { result: data.downtimeEvents.filter((event) => ids.has(event.runId) && (event.type === 'planned') === planned).map(stopRow) };
+    const shiftIds = new Set(shifts.map((shift) => shift.id));
+    return { dt: data.downtimeEvents.filter((event) =>
+      shiftIds.has(getDowntimeContext(data, event).shift?.id) && (event.type === 'planned') === planned)
+      .map(stopRow).map((row) => ({ ...row, data: row.date_shift })) };
   }
   const kind = path.includes('/get_scrap') ? 'scrap' : 'nrft';
-  return { defects: data.qualityEvents.filter((event) => ids.has(event.runId) && event.kind === kind).map(qualityRow) };
+  return { defects: data.qualityEvents.filter((event) => ids.has(event.runId) && event.kind === kind)
+    .map(qualityRow).map((row) => ({
+      ...row, data: row.date_shift, shift_n: row.shift, defect_1lvl_title: 'Дефекты качества',
+      defect_1lvl_id: row.new_id_defect_1lvl, defect_2lvl_title: row.title,
+      defect_2lvl_id: row.new_id_defect_2lvl,
+    })) };
 }
 
 function reportSelection(body) {
@@ -170,7 +188,15 @@ function revisionJournal(body) {
 
 function stopsReport(body) {
   const ids = new Set(reportSelection(body).map((run) => run.id));
-  return data.downtimeEvents.filter((event) => ids.has(event.runId)).map(stopRow);
+  return data.downtimeEvents.filter((event) => {
+    if (event.runId != null) return ids.has(event.runId);
+    const { shift, workstationId } = getDowntimeContext(data, event);
+    const date = shift?.date ?? event.start.slice(0, 10);
+    const start = body.date_start || body.time_start || body.date;
+    const end = body.date_end || body.time_end || body.data_end;
+    return !body.article && (!body.area_id || equalId(body.area_id, workstationId)) &&
+      (!start || date >= String(start).slice(0, 10)) && (!end || date <= String(end).slice(0, 10));
+  }).map(stopRow);
 }
 
 function logs(body) {
@@ -217,14 +243,6 @@ function uploadLayoutImage(body) {
   });
 }
 
-function stopIncident(body) {
-  const event = find(data.downtimeEvents, body.id ?? body.id_timer);
-  if (!event) return failure(404, 'Простой не найден.');
-  event.end = event.end || data.now;
-  persist();
-  return success('Простой завершён');
-}
-
 function savePositions(body) {
   const station = find(data.workstations, body.id ?? body.area_id);
   if (!station) return failure(404, 'Участок не найден.');
@@ -241,6 +259,7 @@ const auth = () => ({
 
 const handlers = {
   ...administrationHandlers(() => data, persist),
+  ...downtimeHandlers(() => data, persist, stopRow),
   ...workplaceHandlers(() => data, persist),
   '/auth/checkauth': auth,
   '/auth/login': auth,
@@ -280,17 +299,6 @@ const handlers = {
   '/andon/saveimagelayout': uploadLayoutImage,
   '/andon/updatecontrolpointposition': savePositions,
   '/andon/update_status_activity_area': () => success(),
-  '/andon/getproblemlistbyarea': (body) => {
-    const ids = new Set(runsFor(areaShifts(areaId(body))).map((run) => run.id));
-    return data.downtimeEvents.filter((event) => ids.has(event.runId) && !event.end).map((event) => ({
-      ...stopRow(event), point_active: 'включен', maitanence_status: false, status: 'true', id_timer: String(event.id),
-    }));
-  },
-  '/andon/history_get_area': (body) => {
-    const ids = new Set(runsFor(areaShifts(areaId(body))).map((run) => run.id));
-    return data.downtimeEvents.filter((event) => ids.has(event.runId) && event.end).map(stopRow);
-  },
-  '/andon/changestatusbyproblemtest': stopIncident,
   '/andon/maint_problem': () => ({ message: null }),
   '/andon/getdatadowntimes': (body) => stopsReport({ ...body, area_id: areaId(body) }).filter((item) => item.time_end),
   '/andon/getalltimersbypointidbydate': (body) => stopsReport({ ...body.date, area_id: body.id }),
@@ -300,9 +308,10 @@ const handlers = {
   },
   '/master_workplace/getshift2area_week': weeksResponse,
   '/master_workplace/getshift2area_day': (body) => ({ day: daysResponse(areaShifts(areaId(body))
-    .filter((shift) => !body.id_week || equalId(weekId(shift.date), body.id_week))) }),
+    .filter((shift) => !body.id_week || equalId(periodId(shift.workstationId, weekId(shift.date)), body.id_week))) }),
   '/master_workplace/getshift2area_shift': (body) => ({ shift: areaShifts(areaId(body))
-    .filter((shift) => !body.id_day || equalId(dayId(shift.date), body.id_day))
+    .filter((shift) => (!body.day || shift.date === String(body.day).slice(0, 10)) &&
+      (!body.id_day || equalId(periodId(shift.workstationId, dayId(shift.date)), body.id_day)))
     .map((shift) => ({ ...shiftRow(shift), ...aggregate([shift]) })).reverse() }),
   '/master_workplace/getmodel2shift': (body) => {
     const shift = find(data.shifts, shiftId(body));
@@ -313,6 +322,8 @@ const handlers = {
     const run = find(data.modelRuns, modelId(body));
     return run ? { model: modelRow(run) } : failure(404, 'Модель не найдена.');
   },
+  '/master_workplace/send_email_work_group': () => failure(503, 'Отправка отчёта по почте недоступна в деморежиме'),
+  '/master_workplace/calc_model_shift_day_week': () => success('Ok'),
   '/master_workplace/getsettingsformspeed': () => [],
   '/master_workplace/getarticlebudgetdefaults': () => ({ data: { yeld: 96, ku: 88, speed: 26 } }),
   '/master_workplace/get_previos_model_shift': () => ({ f_r: [], data_h: [] }),
@@ -341,8 +352,13 @@ const handlers = {
   '/defects/defects_get_area_2lvl': (body) => qualityDirectory(data, areaId(body))
     .filter((defect) => body.id_defects_1lvl == null || equalId(defect.id_1lvl, body.id_defects_1lvl)),
   '/documentation/get_file_instruction_name_search': () => ({ result: [] }),
-  '/auto_downtime/get_interval_work_area': () => ({ interval_dt: [], intervals: [], status: false }),
-  '/auto_downtime/list_auto_dt': () => [],
+  '/auto_downtime/get_interval_work_area': (body) => ({
+    interval_dt: [], intervals: [], status: false,
+    model_work: runsFor(openShifts(areaId(body))).filter((run) => run.status !== 'planned').map((run) => {
+      const model = find(data.vehicleModels, run.modelId);
+      return { id: run.id, model_name: model.title, article: model.article, time_start: run.start, time_end: run.end };
+    }),
+  }),
   '/get/maitanence/getworkersbyposition': () => [],
   '/post/maitanence/getequipmentsliststruct': () => [],
   '/sap_ep6/readarticlemodel': () => ({ list: data.vehicleModels.map((model) => ({ ...model, model: model.title })) }),
@@ -387,6 +403,9 @@ async function demoAdapter(config) {
 
 export function installDemoApi(Vue) {
   for (const client of [axios, httpServer, httpServerBlob, httpServerMaitanence]) client.defaults.adapter = demoAdapter;
+  window.addEventListener('storage', (event) => {
+    if (event.key === STORAGE_KEY) data = loadState();
+  });
   const listeners = new Set();
   Vue.mixin({
     created() {

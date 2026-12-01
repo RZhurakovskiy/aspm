@@ -136,7 +136,10 @@ export default {
 		 */
 		getElapsedSeconds(problem) {
 			const startDate = this.getTimerStartDate(problem)
-			const now = new Date(this.currentTime)
+			const now = problem?.demo_now
+				? new Date(Date.parse(problem.demo_now) + (problem.demo_recorded_at == null ? 0
+					: Math.max(0, Date.now() - problem.demo_recorded_at)))
+				: new Date(this.currentTime)
 			if (!startDate || Number.isNaN(now.getTime())) return 0
 			return Math.max(0, Math.floor((now.getTime() - startDate.getTime()) / 1000))
 		},

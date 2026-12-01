@@ -52,7 +52,7 @@
       v-if="isShiftTimelineVisible"
       :shift-data="getShiftTimelineData"
       :model-production-data="getModelProductionData"
-      :current-time="currentTime"
+      :current-time="getShiftData.demo_now ? new Date(getShiftData.demo_now) : currentTime"
       :on-save-downtime-type="onSaveTimelineDowntimeType"
       @status-change="onTimelineStatusChange"
     />
@@ -961,9 +961,11 @@ export default {
         this.$toast.error("Ошибка при смене статуса простоя");
         console.error("ProductionPanel: setDowntimeStatus", error);
       } finally {
-        await this.$store.dispatch("getDowntimesList/fetchDowntimesList", {
-          areaId: this.areaId,
-        });
+        await Promise.all([
+          this.$store.dispatch("getDowntimesList/fetchDowntimesList", { areaId: this.areaId }),
+          this.fetchShiftTimelineData(),
+          this.fetchShiftDowntimeTotals(),
+        ]);
       }
     },
 
